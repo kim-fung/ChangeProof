@@ -40,6 +40,8 @@ internal static class Cli
                     --allow-isolated-gui explicitly permits isolated Win32 GUI initialization
                     only when the backend can keep host GUI resources isolated. Default: denied.
                     --timeout-seconds N bounds the session wall-clock time using cancellation.
+                    --copilot-acp wraps the selected executable in the named Copilot ACP
+                    integration: --task becomes an initial prompt; later input is line-oriented.
                     Enforced containment is the default. No silent fallback is performed.
                     Observation-only runs are NOT sandboxed. Agent network behavior is independent.
                     Exports may contain sensitive evidence despite best-effort redaction; explicit confirmation is required.
@@ -184,6 +186,7 @@ internal static class Cli
                     }
                     var observationOnly = options.Contains("--observation-only");
                     IExecutionBackend backend = observationOnly ? new ObservationOnlyBackend() : new MxcExecutionBackend();
+                    if (options.Contains("--copilot-acp")) backend = new CopilotAcpBackend(backend);
                     Console.Error.WriteLine(observationOnly
                         ? "WARNING: Observation-only is not isolation. The workload has your host permissions."
                         : "Requested MXC enforcement. No unrestricted fallback is permitted.");

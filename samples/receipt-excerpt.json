@@ -1,0 +1,35 @@
+{
+  "artifactKind": "receipt-excerpt-not-an-attestation",
+  "source": "Actual synthetic acceptance run; host metadata and streams omitted",
+  "schemaVersion": "0.1",
+  "status": "completed",
+  "contained": false,
+  "executionMode": "observationOnly",
+  "preexistingUnstagedPaths": [
+    "modify.txt",
+    "user-draft.txt"
+  ],
+  "changes": [
+    {
+      "kind": "created",
+      "path": "add.txt",
+      "beforeHash": null,
+      "afterHash": "7AA7A5359173D05B63CFD682E3C38487F3CB4F7F1D60659FE59FAB1505977D4C",
+      "attribution": "Observed during session; concurrent external changes cannot be attributed to the agent"
+    },
+    {
+      "kind": "deleted",
+      "path": "delete.txt",
+      "beforeHash": "5DBE6AF8D3A2A31F6696EBDAE9E590977A19B827EC8E0A22EA1E3DECF1A79B77",
+      "afterHash": null,
+      "attribution": "Observed during session; concurrent external changes cannot be attributed to the agent"
+    },
+    {
+      "kind": "modified",
+      "path": "modify.txt",
+      "beforeHash": "E17226A03F58B877CF98EAFA6E8DE1490E9E9D46057DE1375B59386C4EB5E58E",
+      "afterHash": "E05732CD1FC687463621C6C6652BC8AD0A3124FA288E929122DA310E8438461A",
+      "attribution": "Observed during session; concurrent external changes cannot be attributed to the agent"
+    }
+  ]
+}

@@ -311,6 +311,19 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public async Task AnalyzerRejectsAnAliasPairedWithTheWrongEvidenceKind()
+    {
+        await using var server = new LoopbackServer("""
+            {"findings":[{"id":"C1","kind":"deleted","detail":"Incorrect interpretation"}]}
+            """);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
+                { Changes = [Change("change-1", "")] }));
+        Assert.Contains("changed the cited evidence kind", exception.Message);
+        await server.Request;
+    }
+
+    [Fact]
     public async Task AnalyzerRejectsOversizedRequestsBeforeContactingService()
     {
         var analyzer = new FoundryLocalAnalyzer(new Uri("http://127.0.0.1:1/v1"), "fixture-model");

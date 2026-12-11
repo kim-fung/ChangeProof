@@ -119,11 +119,13 @@ and `-AnalysisModel` arguments test post-run review separately; they do not
 configure the agent's provider. No agent binary, model or credentials are
 downloaded by this script.
 
-Real host-side post-run analysis with `qwen3.5-2b-text-generic-cpu:1` returned
-evidence-linked, explicitly unverified process/file findings on a small receipt.
-The earlier 0.5B model returned invalid JSON, and the 2B model timed out on a
-protocol-heavy agent receipt. Both failures remained explicit limitations with
-deterministic review intact, not cloud fallbacks or successful-model claims.
+The shared CLI's host-side post-run analysis with
+`qwen3.5-2b-text-generic-cpu:1` accepted one matching, explicitly unverified
+native-denial finding on a small contained fixture. This does not establish
+complete summaries or the 95% quality target. In desktop agent runs, the earlier
+0.5B model returned invalid JSON; the 2B model timed out or returned an unknown
+evidence ID. Those failures remained explicit limitations with deterministic
+review intact, not cloud fallbacks or successful-model claims.
 
 The initial packaged observation UI batch passed all eight scenarios and its
 Light screenshots were inspected. Later focused window captures returned black

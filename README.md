@@ -9,13 +9,15 @@ share the same portable .NET evidence engine.
 
 **Development preview, not a production security boundary.** A passing deterministic
 test suite does not establish that a real coding agent works interactively under
-MXC. See the release validation notes for observed and outstanding release gates.
+MXC. See the [release validation notes](docs/release-validation.md) for observed
+and outstanding release gates and the [actual synthetic receipt excerpt](samples/receipt-excerpt.json)
+for a sanitized, deliberately uncontained example (not a signed attestation).
 No account or downloaded AI model is required for deterministic review.
 
 ## Quick start
 
-Use the .NET SDK (9.0.200 or later, for `.slnx` support), the .NET 8 runtime for
-the CLI/tests, and Windows 11 for Windows execution. The core library
+Use the .NET 10 LTS SDK/runtime (or a newer SDK targeting .NET 10)
+and Windows 11 for Windows execution. The core library
 and deterministic fixtures are portable. Restore packages from your configured
 NuGet source; the repository does not vendor native binaries.
 
@@ -25,6 +27,18 @@ dotnet test ChangeProof.slnx --no-build
 dotnet run --project src\ChangeProof.Cli -- doctor
 dotnet run --project src\ChangeProof.Cli -- --help
 ```
+
+For the packaged WinUI frontend, use the .NET 10 SDK/runtime and WinApp CLI 0.7+
+with Windows developer deployment enabled:
+
+```powershell
+dotnet build src\ChangeProof.Desktop\ChangeProof.Desktop.csproj -p:Platform=x64
+winapp run src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --unique-identity --output-appx-directory "$env:USERPROFILE\ChangeProof-dev-layouts\Desktop-Debug-x64" --devtools off --detach --json
+```
+
+Keep the development package layout outside AppData and unique per build
+configuration/architecture. See the [desktop guide](src/ChangeProof.Desktop/README.md)
+for interaction, packaging and local settings.
 
 The default execution mode requests MXC containment. Unsupported capabilities or
 failed container creation refuse the launch; there is no unrestricted fallback.
@@ -45,6 +59,14 @@ executable; availability is not a claim of validated interactive integration.
 For more complex arguments use the custom command form above. A local `agents.json`
 object in the storage directory can map additional names to executable paths.
 
+`--copilot-acp` explicitly selects the named Copilot ACP adapter for the chosen
+executable (for example `--agent copilot --copilot-acp --task "Explain this fixture"`).
+It appends ACP/stdio arguments, sends the task as an initial prompt and supports
+subsequent single-line prompts. Protocol-reported versions are labeled as such;
+permission requests are never auto-approved. Observation-only and enforced runs
+remain separate, and a completed observation-only conversation is not evidence
+of contained model access. Other agents' full-screen terminal UIs are not validated.
+
 CLI output is receipt JSON on stdout and live redacted events on stderr. Exit codes
 are 0 for completed sessions, 1 for failed/cancelled workloads, 2 for invalid
 requests, 3 for refused launch, and 130 for cancellation before receipt capture.
@@ -63,6 +85,10 @@ weakening policy. In observation-only mode, these grants cannot constrain the ho
 MXC UI namespace where supported; it does not permit host clipboard, input injection,
 desktop/system-setting access. The strict GUI-disabled default is unchanged and
 ChangeProof never retries a failed strict launch using a more permissive profile.
+The current isolated-GUI profile rejects `--allow-network` rather than weakening
+its restrictions.
+`--timeout-seconds N` requests wall-clock cancellation (1 to 86400 seconds);
+this is not a CPU or memory quota.
 
 ## Evidence and privacy
 
@@ -85,6 +111,8 @@ ChangeProof never retries a failed strict launch using a more permissive profile
 * Root-process events and available backend observations are not an exhaustive
   command trace. Shell builtins, descendants, registry and network activity are
   not assumed observable. Confirmed policy denials must come from backend evidence.
+  An exit code of zero is not proof of task completion. Agent protocol errors
+  and collector failures remain visible even when the OS reports a successful exit.
 * Local SQLite retains receipts and hashes, not raw snapshot file contents.
   Redaction is best effort, not a guarantee: review before sharing receipts.
   Process output, diffs, arguments and filenames can still be sensitive.
@@ -107,6 +135,14 @@ Only structured, redacted evidence is submitted. Findings with missing or invali
 evidence references are not treated as verified. Evidence references establish
 traceability, not the factual correctness of generated prose. Endpoint failures are
 visible limitations; deterministic receipts remain usable without a model.
+The adapter sends at most the first 12 changed-file rows and last 8 native-denial
+rows, not ACP transcripts or the full receipt. The complete evidence stays in the
+receipt. A configured local model is a separate acquisition/runtime step; no model
+is downloaded as part of an offline deterministic run.
+Short per-request evidence aliases are mapped back to receipt IDs only after
+validation. Every model finding remains explicitly unverified, even with valid
+citations. A small model may return malformed or inaccurate output; the
+95% summary-quality target has not been established.
 
 ## Architecture
 
@@ -133,7 +169,10 @@ dotnet run --project src\ChangeProof.Cli -- workspace preview SESSION_ID --isola
 `workspace apply` accepts the same explicit roots and selected paths plus
 `--confirm-workspace-write`. The target must still match the recorded baseline,
 and isolated files must match the final hashes. Guarded rollback is a process-local
-library API, not a durable CLI undo promise. Integrity signing accepts an existing
+library API, not a durable CLI undo promise. Windows fixed-NTFS regular-file
+creations/edits are supported; deletions and inferred renames are preview-only.
+See [review and integrity trust boundaries](docs/review-integrity.md).
+Integrity signing accepts an existing
 PEM key via `--signing-key`; verification can require the corresponding independently
 trusted key with `--trusted-key`. An unsigned seal is not an authenticity guarantee:
 an attacker able to replace both the receipt and seal can recompute them.

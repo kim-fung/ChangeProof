@@ -1,6 +1,6 @@
 # Windows execution
 
-`ChangeProof.Execution.Windows` targets .NET 8 and embeds the public
+`ChangeProof.Execution.Windows` targets .NET 10 LTS and embeds the public
 `Microsoft.Mxc.Sdk` **1.2.0** NuGet package, including its native runtime.
 It does not shell out to an imagined `mxc.exe` command and does not require
 vendored binaries. Restore through your configured NuGet feed.

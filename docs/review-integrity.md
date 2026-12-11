@@ -1,6 +1,6 @@
 # Review, receipt integrity, and selective acceptance
 
-`src/ChangeProof.Review` targets .NET 8 and references `ChangeProof.Core`. The deterministic review does not run code from a workspace, evaluate build files, use a model, install packages, or need a network connection.
+`src/ChangeProof.Review` targets .NET 10 LTS and references `ChangeProof.Core`. The deterministic review does not run code from a workspace, evaluate build files, use a model, install packages, or need a network connection.
 
 ## What changed, and what can be verified?
 
