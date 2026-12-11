@@ -81,6 +81,13 @@ installation, model listener or UI activation was performed for this stage.
 Do not pair that earlier archive with the final `7e7170e` companion. The final
 manifest was refreshed only on the disabled staging revision; qualification
 artifacts and the separate installer branch remain unchanged.
+The matched final unsigned MSIX built from
+`bd0e32787ecf5ed367427fa33f326327d105a9e7` is 123355426 bytes, SHA-256
+`CF6EF0C4669CAFE0B3CACEAE487C6843722269789C6434C5FEEDAC32C69ED08C`.
+Its actual root manifest matches the final build ID/hash above; no creator,
+ModelHost or private-key payload is present. Both signed qualification package
+hashes were rechecked unchanged. This final staging pair was not installed or
+activated, and its selector remains unavailable.
 
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
