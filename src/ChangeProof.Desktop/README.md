@@ -1,7 +1,7 @@
 # ChangeProof desktop
 
 Packaged x64 WinUI 3 / C# MVVM frontend. It calls the shared `SessionService`,
-not a demo engine. Use Windows 11, .NET SDK 9 or newer that can target .NET 9,
+not a demo engine. Use Windows 11, .NET SDK 10 or newer that can target .NET 10 LTS,
 and released WinApp CLI 0.7+ (validated with 0.8). Developer Mode is needed
 for development registration; do not enable it or trust certificates silently.
 
@@ -36,8 +36,21 @@ Do not share a registered layout between configurations or architectures.
 
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
-Fullscreen agents and interactive authentication may not work. No validated
-interactive coding-agent integration is claimed by this desktop alone.
+Fullscreen agents and interactive authentication may not work. The separate,
+explicit **Copilot ACP** toggle supports plain-language task and follow-up
+prompts rather than requiring users to enter protocol JSON. It appends the
+stdio transport arguments to the recorded launch, retains raw protocol evidence,
+and declines tool permission requests. The task becomes the initial prompt only
+in this mode. Close input after a turn to finish cleanly, or Stop to cancel.
+This does not grant containment, authentication or model access.
+
+The validated named-agent profile is Copilot CLI 1.0.121-2 with a disposable,
+credential-free profile and a preconfigured local Qwen provider, explicitly in
+observation-only mode. Two real plain-language turns, readable replies, EOF and
+export worked. The small model's prose was not always instruction-faithful;
+an ACP `end_turn` is not proof of correctness. A model-backed **contained**
+Copilot turn has not been demonstrated. No generic host-loopback grant or
+automatic switch to observation-only is provided.
 
 Actual containment support is the execution backend's responsibility. Missing
 MXC support refuses enforced launches; the UI never retries without containment.
@@ -53,8 +66,8 @@ model name. The adapter rejects non-loopback endpoints and does not follow
 redirects. Model download/runtime management remains outside this desktop.
 
 The shared store is `%LOCALAPPDATA%\ChangeProof`. A packaged Windows process may
-have filesystem redirection; the Settings page shows the exact path used by that
-process. Workspace changes are never automatically applied, reverted or deleted.
+have filesystem redirection; Settings shows the logical path, not necessarily
+the physical package-cache location. Workspace changes are never automatically applied, reverted or deleted.
 Export redaction is best-effort; do not assume arbitrary secrets are removed.
 
 ## Packaging
@@ -66,7 +79,7 @@ winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 -
 ```
 
 Use the output path printed by the tool. A framework-dependent package needs its
-.NET 9 and Windows App SDK runtime dependencies. To bundle both runtime families:
+.NET 10 and Windows App SDK runtime dependencies. To bundle both runtime families:
 
 ```powershell
 winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true
@@ -92,3 +105,30 @@ artifact directory. Windows Sandbox is preferred for manual/UI checks when ready
 a pending restart or unavailable Sandbox must be reported, not silently repaired.
 The test does not constitute a real coding-agent, MXC-enforcement, authentication
 or accessibility certification.
+
+Focused packaged-app checks additionally exercised real MXC execution and
+deny-and-record events, saved a JSON export through the privacy dialog and native
+picker, and verified persisted receipts after restart. The view-model/transport
+harness has 23 assertions, including ACP argument recording, chunk assembly,
+input EOF and control-byte visibility.
+
+`Tests\agent-ui-tests.ps1` accepts a caller-supplied disposable launch JSON,
+the known local app PID and a fresh artifact directory. It exercises two real
+Copilot turns and a saved observation-only receipt. Optional `-AnalysisEndpoint`
+and `-AnalysisModel` arguments test post-run review separately; they do not
+configure the agent's provider. No agent binary, model or credentials are
+downloaded by this script.
+
+Real host-side post-run analysis with `qwen3.5-2b-text-generic-cpu:1` returned
+evidence-linked, explicitly unverified process/file findings on a small receipt.
+The earlier 0.5B model returned invalid JSON, and the 2B model timed out on a
+protocol-heavy agent receipt. Both failures remained explicit limitations with
+deterministic review intact, not cloud fallbacks or successful-model claims.
+
+The initial packaged observation UI batch passed all eight scenarios and its
+Light screenshots were inspected. Later focused window captures returned black
+buffers and screen capture correctly refused a nonforeground window; no final
+Dark or High Contrast visual certification is claimed. The UI is currently
+English-only. Windows Sandbox was not ready (pending restart), so these checks
+ran locally without enabling features, changing system themes or trusting a
+certificate.

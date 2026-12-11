@@ -17,6 +17,13 @@ try
     Require(request.Policy.RequireDenialCapture, "Enforced UI runs must require denial capture.");
     Require(!request.Policy.AllowIsolatedGui, "GUI compatibility must remain off by default.");
     Require(request.Arguments.Count == 2 && request.Arguments[1] == ";not shell", "Arguments must remain exact values without shell parsing.");
+    vm.UseCopilotAcp = true;
+    var acpRequest = vm.CreateRequest();
+    Require(acpRequest.Arguments.Contains("--acp") && acpRequest.Arguments.Contains("--stdio"),
+        "ACP transport arguments must appear in the recorded launch request.");
+    vm.Arguments = "[\"--acp\",\"--stdio\"]";
+    Require(vm.CreateRequest().Arguments.Count == 2, "ACP transport arguments must not be duplicated.");
+    vm.UseCopilotAcp = false;
     vm.ObservationOnly = true;
     Require(vm.CreateRequest().Policy.Mode == ExecutionMode.ObservationOnly, "Observation must be explicitly requested.");
     vm.Arguments = "[null]";
@@ -43,6 +50,12 @@ try
     vm.Output = "";
     vm.AddEvent(new EvidenceEvent { Kind = "stderr", Message = "before\0after" });
     Require(vm.Output.Contains("before\\u0000after"), "Control bytes must not conceal the rest of untrusted output.");
+    vm.Output = "";
+    vm.AddEvent(new EvidenceEvent { Kind = "stdout", Source = "Copilot ACP (agent-reported)", Message = "hel" });
+    vm.AddEvent(new EvidenceEvent { Kind = "stdout", Source = "Copilot ACP (agent-reported)", Message = "lo" });
+    Require(vm.Output == "hello", "ACP text chunks must remain a readable reply without injected newlines.");
+    vm.AddEvent(new EvidenceEvent { Kind = "agent.status", Message = "ACP turn ended: end_turn." });
+    Require(vm.AgentStatus.Contains("end_turn"), "Agent turn status must be visible separately from raw protocol.");
 
     using var input = new SessionInput();
     var read = input.ReadLineAsync();

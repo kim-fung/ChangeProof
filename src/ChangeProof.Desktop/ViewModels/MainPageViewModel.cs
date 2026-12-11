@@ -21,10 +21,12 @@ public partial class MainPageViewModel : ObservableObject
     private string capabilityDetails = "";
     private string output = "";
     private string input = "";
+    private string agentStatus = "";
     private bool isRunning;
     private bool observationOnly;
     private bool allowNetwork;
     private bool allowIsolatedGui;
+    private bool useCopilotAcp;
     private string search = "";
     private string summary = "Select a session from history or complete a new session.";
     private string receiptHeading = "No session selected";
@@ -46,9 +48,11 @@ public partial class MainPageViewModel : ObservableObject
     public string CapabilityDetails { get => capabilityDetails; set => SetProperty(ref capabilityDetails, value); }
     public string Output { get => output; set => SetProperty(ref output, value); }
     public string Input { get => input; set => SetProperty(ref input, value); }
+    public string AgentStatus { get => agentStatus; set => SetProperty(ref agentStatus, value); }
     public bool ObservationOnly { get => observationOnly; set => SetProperty(ref observationOnly, value); }
     public bool AllowNetwork { get => allowNetwork; set => SetProperty(ref allowNetwork, value); }
     public bool AllowIsolatedGui { get => allowIsolatedGui; set => SetProperty(ref allowIsolatedGui, value); }
+    public bool UseCopilotAcp { get => useCopilotAcp; set => SetProperty(ref useCopilotAcp, value); }
     public string Search { get => search; set => SetProperty(ref search, value); }
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
     public string ReceiptHeading { get => receiptHeading; set => SetProperty(ref receiptHeading, value); }
@@ -83,6 +87,11 @@ public partial class MainPageViewModel : ObservableObject
             ?? throw new InvalidOperationException("Arguments must be a JSON string array.");
         if (args.Any(a => a is null))
             throw new InvalidOperationException("Arguments cannot contain null values.");
+        if (UseCopilotAcp)
+        {
+            if (!args.Contains("--acp", StringComparer.Ordinal)) args = [.. args, "--acp"];
+            if (!args.Contains("--stdio", StringComparer.Ordinal)) args = [.. args, "--stdio"];
+        }
         var readOnly = ParsePaths(ReadOnlyPaths);
         var denied = ParsePaths(DeniedPaths);
         var environment = JsonSerializer.Deserialize<Dictionary<string, string>>(EnvironmentVariables)
@@ -99,7 +108,7 @@ public partial class MainPageViewModel : ObservableObject
                 Mode = ObservationOnly ? ExecutionMode.ObservationOnly : ExecutionMode.Enforced,
                 AllowNetwork = AllowNetwork,
                 AllowIsolatedGui = !ObservationOnly && AllowIsolatedGui,
-                WritablePaths = [Path.GetFullPath(Workspace)],
+                WritablePaths = new[] { Path.GetFullPath(Workspace) },
                 ReadOnlyPaths = readOnly, DeniedPaths = denied,
                 RequireDenialCapture = !ObservationOnly
             }
@@ -121,10 +130,13 @@ public partial class MainPageViewModel : ObservableObject
     {
         if (Timeline.Count >= 1000) Timeline.RemoveAt(0);
         Timeline.Add(EscapeForDisplay($"{item.Timestamp:HH:mm:ss}  [{item.Source} / {item.Kind}]  {item.Message}  (evidence {item.Id})"));
+        if (item.Kind is "agent.status" or "agent.error")
+            AgentStatus = EscapeForDisplay(item.Message);
         if (item.Kind.Contains("stdout", StringComparison.OrdinalIgnoreCase) ||
             item.Kind.Contains("stderr", StringComparison.OrdinalIgnoreCase))
         {
-            Output += EscapeForDisplay(item.Message) + Environment.NewLine;
+            Output += EscapeForDisplay(item.Message) +
+                (item.Kind == "stdout" && item.Source.StartsWith("Copilot ACP", StringComparison.Ordinal) ? "" : Environment.NewLine);
             if (Output.Length > 100_000) Output = "[Earlier output omitted from this view]\n" + Output[^80_000..];
         }
     }
@@ -140,7 +152,7 @@ public partial class MainPageViewModel : ObservableObject
             $"Isolated GUI compatibility requested: {receipt.Launch.Policy.AllowIsolatedGui} (not host desktop access)\n" +
             $"Executable: {receipt.Launch.Executable}\nAgent version: {receipt.AgentVersion ?? "not captured"}\n" +
             $"Exit code: {receipt.ExitCode?.ToString() ?? "not available"}\n" +
-            $"Baseline captured: {receipt.Baseline.CapturedAt:O}\nFinal snapshot captured: {receipt.Final is not null}\n\n" +
+            $"Baseline record timestamp: {receipt.Baseline.CapturedAt:O} (not proof of complete capture; see limitations)\nFinal snapshot captured: {receipt.Final is not null}\n\n" +
             "Pre-existing Git state at baseline:\n" + (receipt.Baseline.GitStatus ?? "Git status unavailable; no clean-state claim.") +
             "\n\nRequested network access: " + (receipt.Launch.Policy.AllowNetwork ? "allow" : "deny") +
             " (not enforcement in observation-only mode).\n\n" +
@@ -148,7 +160,7 @@ public partial class MainPageViewModel : ObservableObject
             "\n\nNo network packet collector or independent shell-command interception is provided by this desktop. " +
             "File differences establish state changes, not exclusive agent attribution. " +
             "Local AI is optional; the deterministic receipt remains usable without a model.";
-        Findings = receipt.Findings.Count == 0 ? "No model findings recorded. This does not imply the session was safe." :
+        Findings = receipt.Findings.Count == 0 ? "No review findings recorded. This does not imply the session was safe." :
             string.Join("\n\n", receipt.Findings.Select(f => EscapeForDisplay(
                 $"{f.Title} [{(f.Verified ? "evidence-linked" : "unverified")}]\n{f.Detail}\nEvidence: {string.Join(", ", f.EvidenceIds)}")));
         ProcessEvidence = FormatEvents(receipt.Events);
