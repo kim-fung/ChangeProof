@@ -40,9 +40,11 @@ merely to make authentication work.
 
 ### Selected local-model-only sessions
 
-**Component checkpoint, not a release approval:** native transport controls
-pass; the actual packaged listener and named-model end-to-end path remain
-release gates. Do not expose this opt-in to users on transport evidence alone.
+**Unavailable in the packaged preview:** native transport controls pass from
+an unpackaged test installation, but the actual packaged deployment refuses
+before workload admission. No contained packaged model-backed turn or coding
+action has been validated. Do not expose this opt-in to users on transport
+evidence alone.
 
 HTTP hosting lives in the separate `ChangeProof.ModelHost` project; packaged
 callers must reference it explicitly. It retains the
@@ -99,14 +101,29 @@ MXC container. The host verifies that it is unpackaged and non-elevated.
 The agent itself starts only inside native containment; missing or invalid
 host deployment never triggers an uncontained fallback.
 
-Publish `src\ChangeProof.Execution.Host` for its default `win-x64` RID and
-copy its **entire self-contained output** into the desktop's `ExecutionHost`
-subdirectory. The helper targets .NET 10 but carries its own runtime.
-Do not select a helper from a workspace or PATH. Its working directory is
-the installation folder, inherited environment is cleared, and workload
-environment is supplied only through private control pipes. Writable grants
-overlapping the trusted installation, including ancestor/descendant grants
-and traversed reparse-point directories, are refused.
+The host targets .NET 10 and publishes a complete self-contained `win-x64`
+payload. The current component looks only in its installation-relative
+`ExecutionHost` subdirectory; it never selects a helper from a workspace or
+PATH. This layout supports the **unpackaged transport fixture only**.
+Actual desktop deployment established that an image inside the registered
+MSIX acquires package identity. The host therefore correctly refuses with
+"execution creator must have normal unpackaged identity; no workload was
+launched." The bridge reported zero completed, rejected and failed requests
+and stopped its listener; no contained model request occurred.
+
+A supported packaged integration would require a separately distributed,
+explicitly installed, durable unpackaged companion with a fixed version-bound
+trusted installation and verification against this build's trusted manifest
+or signature. That prerequisite is **not implemented or supplied** here.
+There is no automatic installation, temporary relocation, identity removal,
+identity spoofing, undocumented breakaway, or weaker containment fallback.
+The packaged feature remains unavailable at this upstream/deployment limit.
+
+The transport component pins its working directory to the installation,
+clears inherited environment, and supplies workload environment only through
+private control pipes. Writable grants overlapping the trusted installation,
+including ancestor/descendant grants and traversed reparse-point directories,
+are refused.
 
 Typed, bounded private control frames are separate from workload streams:
 agent JSON output cannot become a host command. A private admission

@@ -69,7 +69,7 @@ internal static class TrustedExecutionHost
         try
         {
             await onEvent(ExecutionSupport.Event("backend.helper", "ChangeProof.Execution.Host",
-                "Trusted installation-pinned non-elevated execution creator started; this is runtime transport, not an uncontained agent.", host.Id));
+                "Installation-pinned execution-creator transport started; identity and elevation validation precede workload admission. This is not an agent process.", host.Id));
             await WriteAsync(host.StandardInput, writes, new HostFrame
             { Kind = "start", Request = request with { Executable = workload }, Peer = peer, CaptureRoot = privateCaptures }, io.Token);
             var reading = ReadResultAsync();
