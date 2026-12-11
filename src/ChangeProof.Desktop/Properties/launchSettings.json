@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ChangeProof.Desktop (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "ChangeProof.Desktop (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
