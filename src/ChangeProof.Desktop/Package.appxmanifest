@@ -12,7 +12,7 @@
   <Identity
     Name="ChangeProof.Desktop"
     Publisher="CN=ChangeProof"
-    Version="0.1.0.0" />
+    Version="0.1.0.1" />
 
   <mp:PhoneIdentity PhoneProductId="BFC4C347-6597-4DAB-899D-C35C573F614B" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

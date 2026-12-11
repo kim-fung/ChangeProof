@@ -1,0 +1,129 @@
+param(
+    [Parameter(Mandatory)][int]$AppPid,
+    [Parameter(Mandatory)][string]$ArtifactDirectory,
+    [switch]$AttemptKeyboard
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$ArtifactDirectory = [IO.Path]::GetFullPath($ArtifactDirectory)
+if (Test-Path -LiteralPath $ArtifactDirectory) { throw 'Use a fresh artifact directory.' }
+New-Item -ItemType Directory -Path $ArtifactDirectory | Out-Null
+$previousWorkflow = $env:WINAPP_UI_WORKFLOW_ID
+$env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
+$results = [Collections.Generic.List[object]]::new()
+$appearance = [Collections.Generic.List[object]]::new()
+$originalTheme = $null
+$privacyDialogOpen = $false
+function Checked([string[]]$Arguments) {
+    $output = @(& winapp @Arguments 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "winapp failed: $($Arguments -join ' ')`n$($output -join "`n")" }
+    $output
+}
+function UI([string[]]$Arguments) { Checked (@('ui') + $Arguments + @('-a', "$AppPid")) }
+function Property([string]$Id) { UI @('get-property', $Id, '--json') | ConvertFrom-Json }
+function Check([string]$Name, [scriptblock]$Action) {
+    & $Action | Out-Null
+    $results.Add(@{ name = $Name; status = 'verified'; evidenceClass = 'UIA proxy, not attended assistive technology or visual review' })
+}
+function Theme([string]$Name) {
+    UI @('invoke', 'SettingsItem') | Out-Null
+    UI @('invoke', 'ThemeChoice', '--action', 'expand') | Out-Null
+    $main = @(UI @('list-windows', '--json') | ConvertFrom-Json) |
+        Where-Object title -eq 'ChangeProof' | Select-Object -First 1
+    $popup = @(UI @('list-windows', '--json') | ConvertFrom-Json) |
+        Where-Object { $_.title -eq 'PopupHost' -and [string]$_.ownerHwnd -eq [string]$main.hwnd } |
+        Select-Object -First 1
+    if (-not $popup) { throw 'Owned appearance popup is missing.' }
+    Checked @('ui', 'invoke', $Name, '--type', 'ListItem', '--action', 'select', '-w', "$($popup.hwnd)") | Out-Null
+    $value = UI @('get-value', 'ThemeChoice', '--json') | ConvertFrom-Json
+    if ($value.text -cne $Name) { throw "Wrong app-scoped appearance selection: $($value.text)" }
+}
+try {
+    UI @('invoke', 'NewSessionNav') | Out-Null
+    Check 'New-session app controls expose names and native roles' {
+        foreach ($id in @('Workspace', 'BrowseWorkspace', 'AgentChoice', 'Executable', 'Arguments',
+                'TaskDescription', 'UseCopilotAcp', 'ObservationOnly', 'AllowNetwork', 'AllowIsolatedGui',
+                'AdvancedPermissions', 'StartSession', 'SessionStatus')) {
+            $item = Property $id
+            if ([string]::IsNullOrWhiteSpace($item.properties.Name) -or
+                [string]::IsNullOrWhiteSpace($item.properties.ControlType)) { throw "Missing accessible name or role: $id" }
+        }
+    }
+    if ($AttemptKeyboard) {
+        try {
+            UI @('focus', 'Workspace') | Out-Null
+            UI @('send-keys', 'tab', '--via', 'send-input') | Out-Null
+            if ((Property 'BrowseWorkspace').properties.HasKeyboardFocus -ne 'True') { throw 'Tab did not reach workspace Browse.' }
+            $results.Add(@{ name = 'Keyboard Tab from workspace reaches Browse'; status = 'verified'; evidenceClass = 'Actual input plus UIA focus, not visual focus-ring review' })
+        } catch {
+            if ("$_" -match 'No interactive desktop|session is locked|secure desktop') {
+                $results.Add(@{ name = 'Keyboard-only workflow and visible focus'; status = 'not-run'; detail = 'Interactive desktop is locked/unavailable; no alternate input route attempted.' })
+            } else { throw }
+        }
+    } else {
+        $results.Add(@{ name = 'Keyboard-only workflow and visible focus'; status = 'not-run'; detail = 'Run with -AttemptKeyboard on an approved unlocked test desktop.' })
+    }
+    Check 'Validation dialog names its Close button and assigns default keyboard focus' {
+        UI @('set-value', 'Workspace', '') | Out-Null
+        UI @('invoke', 'StartSession') | Out-Null
+        UI @('wait-for', 'CloseButton', '-t', '3000') | Out-Null
+        $close = Property 'CloseButton'
+        if ($close.properties.Name -cne 'Close' -or $close.properties.HasKeyboardFocus -ne 'True') { throw 'Validation dialog default focus/name is missing.' }
+        UI @('inspect', '--json') | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'validation-dialog-uia.json')
+        UI @('invoke', 'CloseButton') | Out-Null
+        if ((Property 'SessionStatus').properties.Name -notlike '*existing workspace*') { throw 'Updated failure status has no accessible name.' }
+    }
+    UI @('invoke', 'SettingsItem') | Out-Null
+    $originalTheme = (UI @('get-value', 'ThemeChoice', '--json') | ConvertFrom-Json).text
+    foreach ($theme in @('Light', 'Dark')) {
+        Theme $theme
+        Check "$theme selection, incomplete-coverage workflow and native export (UIA only)" {
+            $color = (Property 'ModelEndpoint').properties.ForegroundColor
+            $appearance.Add(@{ theme = $theme; editForegroundColor = $color })
+            $directory = Join-Path $ArtifactDirectory $theme.ToLowerInvariant()
+            & (Join-Path $PSScriptRoot 'collector-ui-tests.ps1') -AppPid $AppPid -ArtifactDirectory $directory
+            if ($LASTEXITCODE -ne 0) { throw "$theme collector/export UI check failed." }
+            $warning = Property 'SnapshotCoverage'
+            if ($warning.properties.Name -notlike '*INCOMPLETE*') { throw 'Incomplete coverage warning has no accessible text.' }
+            UI @('invoke', 'ExportJson') | Out-Null
+            UI @('wait-for', 'ExportPreview', '-t', '3000') | Out-Null
+            $script:privacyDialogOpen = $true
+            $preview = Property 'ExportPreview'
+            if ([string]::IsNullOrWhiteSpace($preview.properties.Name) -or $preview.properties.IsReadOnly -ne 'True') {
+                throw 'Privacy review must expose a named read-only export.'
+            }
+            $dialogClose = Property 'CloseButton'
+            if ($dialogClose.properties.Name -cne 'Cancel' -or $dialogClose.properties.ControlType -cne 'Button') {
+                throw 'Privacy review must expose a named native Cancel button.'
+            }
+            UI @('inspect', '--json') | Set-Content -LiteralPath (Join-Path $directory 'privacy-dialog-uia.json')
+            UI @('invoke', 'CloseButton') | Out-Null
+            $script:privacyDialogOpen = $false
+        }
+    }
+    if ($appearance.Count -ne 2 -or $appearance[0].editForegroundColor -eq 'Unavailable' -or
+        $appearance[0].editForegroundColor -eq $appearance[1].editForegroundColor) {
+        throw 'App-scoped Light/Dark did not produce different inspectable text colors.'
+    }
+    foreach ($name in @('Light/Dark visual layout, contrast and focus-ring review', 'System High Contrast workflow', 'Attended screen-reader names, roles and announcements')) {
+        $results.Add(@{ name = $name; status = 'not-run'; detail = 'Requires an approved interactive test target. UIA/name/color proxies are not a pass; shared-host accessibility settings are unchanged.' })
+    }
+} catch {
+    $results.Add(@{ name = 'Accessibility proxy acceptance'; status = 'failed'; detail = "$_" })
+} finally {
+    try {
+        if ($privacyDialogOpen) { UI @('invoke', 'CloseButton') | Out-Null }
+        if ($originalTheme) {
+            Theme $originalTheme
+            UI @('invoke', 'SaveSettings') | Out-Null
+        }
+        Checked @('ui', 'yield') | Out-Null
+    } catch { $results.Add(@{ name = 'Restore original app appearance/release workflow'; status = 'failed'; detail = "$_" }) }
+    $env:WINAPP_UI_WORKFLOW_ID = $previousWorkflow
+    [ordered]@{
+        target = 'local development registration, not a clean installed MSIX'; appPid = $AppPid
+        actualScreenReaderRun = $false; visualReviewPassed = $false
+        appearanceProperties = @($appearance.ToArray()); results = @($results.ToArray())
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'accessibility-results.json')
+}
+if (@($results | Where-Object status -eq 'failed').Count) { exit 1 }
