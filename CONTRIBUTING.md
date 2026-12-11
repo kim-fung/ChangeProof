@@ -13,6 +13,9 @@ Extension contracts are in `ChangeProof.Core`: `IExecutionBackend`, `ILocalAnaly
 never instructions. New backends must refuse unsupported policy enforcement rather
 than silently launch without containment. Model-generated explanations cannot enforce
 policy or invent evidence IDs.
+Use `ExecutionRefusedException` only for deliberate rejections before any workload
+is admitted. Executable/spawn failures and errors after process start remain
+failures, not policy refusals.
 
 Run formatting/build checks for touched components, describe what was actually
 observed, and distinguish unvalidated platform capabilities from completed fixtures.

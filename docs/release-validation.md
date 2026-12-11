@@ -219,3 +219,58 @@ included (for example, [1.2.0 terms](https://www.nuget.org/packages/Microsoft.Mx
 Keep the [Foundry Local SDK, CLI and per-model terms](https://github.com/microsoft/foundry-local/blob/main/LICENSE)
 separate. Do not bundle third-party agent credentials, model weights, or the
 Foundry Local CLI in the repository or demo.
+
+## Observed preview checkpoint: 2026-12-11
+
+Tested product and harness revision:
+`f65bf3c3f498045d063b20476b16ce879a4d11d7`, with a clean worktree.
+Host: Windows x64, build 26300; SDK `11.0.101`, targeting .NET 10 LTS,
+runtime `10.0.16`, Microsoft.Mxc.Sdk `1.2.0`.
+These are development-host results, not a clean-machine distribution certification.
+
+| Case | Result | Observed outcome |
+| --- | --- | --- |
+| Release solution | passed | Zero build warnings/errors; 64 Core and 25 Review tests passed. |
+| Windows execution suite | passed | 39 checks, including real MXC allowed write, denied sibling read, native denial evidence, cancellation, typed prelaunch refusal and failed-spawn capture cleanup. |
+| Desktop Release build and transport/view model | passed | Zero build warnings/errors; 25 assertions passed. |
+| Black-box CLI acceptance | passed | Eight required Windows cases: dirty baseline and exact user before-image, three controlled deltas, fresh-process listing/inspection/exports, and refused-policy marker controls. |
+| Prelaunch policy rejection | passed | Isolated-GUI plus network-allow returned `refused`, CLI exit `3`, null workload exit, an `executionRefused` event, no `process.started`, and no marker file. |
+| Native CLI receipt | passed | Effective containment, exit zero, one changed file, 12 native denial records, valid JSON schema and unchanged receipt reopened in a new CLI process. |
+| Optional host post-run local analysis | passed, narrow fixture only | `qwen3.5-2b-text-generic-cpu:1` returned one finding that restated a cited native denial. It remained explicitly unverified and omitted the file change. This is not a contained agent/model conversation or a summary-quality evaluation. |
+| Dependency advisory audit | passed | Core and assembled desktop graphs reported no known vulnerable packages from the configured NuGet source after SQLite provider `10.0.16`. This is not proof that dependencies are vulnerability-free. |
+| Hosted Ubuntu and Windows checks | not-run | Both jobs failed admission before any step: enterprise policy disables GitHub Actions hosted runners for this repository. [Actual workflow attempt](https://github.com/kimfung_microsoft/ChangeProof/actions/runs/48767282397). No Linux or hosted-Windows pass is claimed. |
+| Unavailable-host refusal on this host | not-run | This Windows host supports MXC; the separate deliberately unsupported policy control above passed instead. |
+| Attended terminal, contained real-agent model turn, final Dark/High Contrast visuals, Arm64 and clean-machine signed installation | not-run | Separate outstanding gates; line-oriented pipes, isolated GUI initialization, and package compilation do not establish these outcomes. |
+
+Commands for the assembled build and regression cases:
+
+```powershell
+dotnet build ChangeProof.slnx --configuration Release --nologo --verbosity quiet
+dotnet test ChangeProof.slnx --configuration Release --no-build --nologo --verbosity quiet
+dotnet run --project tests\ChangeProof.Execution.Tests\ChangeProof.Execution.Tests.csproj --configuration Release --no-build
+python eng\acceptance\smoke.py --cli src\ChangeProof.Cli\bin\Release\net10.0\changeproof.dll
+dotnet build src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --configuration Release -p:Platform=x64 --nologo --verbosity quiet
+dotnet run --project src\ChangeProof.Desktop\Tests\ChangeProof.Desktop.Tests.csproj --configuration Release
+dotnet list src\ChangeProof.Desktop\ChangeProof.Desktop.csproj package --vulnerable --include-transitive
+```
+
+The tested harness SHA-256 was
+`a082485e58a7d95a43c56555744b02c90b51c178be165e2076ec6f62db3615a4`;
+the local CLI entry-point DLL SHA-256 was
+`d3ca91ad76dcd6c58704052a9dc436cbe8cc5ea5227274cde55963efab2683ab`.
+The optional model was already loaded at `http://127.0.0.1:39839/v1/`;
+this ephemeral test port is not a product default. The native CLI fixture used
+`--require-denial-capture --model-endpoint http://127.0.0.1:39839/v1/ --model qwen3.5-2b-text-generic-cpu:1`
+with the benign allowed-write/blocked-sibling-read control described above.
+Model acquisition and service startup were separate, explicit preparation.
+No cloud fallback or permissive parser was used.
+
+Separate desktop-component evidence (not a claim that the full checkpoint above
+was interactively certified): the packaged .NET 10 frontend completed two real
+Copilot ACP turns with a disposable local provider in **observation-only** mode,
+EOF, receipt persistence and privacy-reviewed export. Its locked-file UI case
+showed incomplete coverage and exported omission records without a false deletion.
+See the [desktop validation details](../src/ChangeProof.Desktop/README.md).
+An unsigned self-contained x64 MSIX was built separately with runtime `10.0.16`;
+no public release, certificate trust, or clean-machine installation is implied.
+The 95% model-quality and performance-overhead targets remain unestablished.
