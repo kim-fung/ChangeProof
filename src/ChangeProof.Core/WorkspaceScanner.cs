@@ -17,6 +17,7 @@ public sealed class WorkspaceScanner
         var files = new List<FileState>();
         var errors = new List<string>();
         var pending = new Stack<string>();
+        long remainingTextBytes = 16 * 1024 * 1024;
         pending.Push(root);
         while (pending.TryPop(out var directory))
         {
@@ -48,7 +49,7 @@ public sealed class WorkspaceScanner
                             FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
                         var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
                         string? text = null;
-                        if (length <= MaxTextBytes)
+                        if (length <= MaxTextBytes && length <= remainingTextBytes)
                         {
                             stream.Position = 0;
                             using var memory = new MemoryStream();
@@ -56,7 +57,11 @@ public sealed class WorkspaceScanner
                             var bytes = memory.ToArray();
                             if (!bytes.Contains((byte)0))
                             {
-                                try { text = new UTF8Encoding(false, true).GetString(bytes); }
+                                try
+                                {
+                                    text = new UTF8Encoding(false, true).GetString(bytes);
+                                    remainingTextBytes -= bytes.Length;
+                                }
                                 catch (DecoderFallbackException) { /* Binary/non-UTF8 content has hash evidence only. */ }
                             }
                         }

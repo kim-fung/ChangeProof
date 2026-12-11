@@ -110,6 +110,36 @@ public sealed class EngineTests : IDisposable
         Assert.Null(result.Files[0].Text);
     }
 
+    [Fact]
+    public async Task InvalidModelEvidenceCannotBeMarkedVerified()
+    {
+        var result = await new SessionService(Store, new FakeBackend(true), new InvalidAnalyzer()).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        Assert.False(Assert.Single(result.Findings).Verified);
+    }
+
+    [Fact]
+    public async Task AnalysisFailureDoesNotLoseDeterministicReceipt()
+    {
+        var result = await new SessionService(Store, new FakeBackend(true), new FailingAnalyzer()).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        Assert.Equal(SessionStatus.Completed, result.Status);
+        Assert.Contains(result.Limitations, l => l.Contains("Local analysis unavailable"));
+        Assert.NotNull(await Store.GetAsync(result.Id));
+    }
+
+    private sealed class InvalidAnalyzer : ILocalAnalyzer
+    {
+        public Task<IReadOnlyList<ReviewFinding>> AnalyzeAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<ReviewFinding>>([new("Invented finding", "Unknown reference", ["not-evidence"])]);
+    }
+
+    private sealed class FailingAnalyzer : ILocalAnalyzer
+    {
+        public Task<IReadOnlyList<ReviewFinding>> AnalyzeAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
+            => throw new HttpRequestException("Model unavailable");
+    }
+
     private sealed class FakeBackend(bool containment, Func<Task>? action = null) : IExecutionBackend
     {
         public bool Started { get; private set; }

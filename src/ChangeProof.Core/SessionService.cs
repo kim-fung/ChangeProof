@@ -1,6 +1,7 @@
 namespace ChangeProof.Core;
 
-public sealed class SessionService(SessionStore store, IExecutionBackend backend, ILocalAnalyzer? analyzer = null)
+public sealed class SessionService(SessionStore store, IExecutionBackend backend, ILocalAnalyzer? analyzer = null,
+    Func<SessionReceipt, IReadOnlyList<ReviewFinding>>? reviewer = null)
 {
     public async Task<SessionReceipt> RunAsync(LaunchRequest request, Func<EvidenceEvent, Task>? onEvent = null,
         TextReader? input = null, CancellationToken cancellationToken = default)
@@ -22,7 +23,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         var limitations = new List<string>
         {
             "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
-            "Text diffs are bounded to UTF-8 files of 128 KiB and 4000 total lines.",
+            "Text diffs are bounded to UTF-8 files of 128 KiB, 4000 total lines and a 16 MiB snapshot text budget.",
             "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
             "No system-wide process, shell builtin, registry or network monitoring is claimed.",
             "File contents are not retained in snapshots; exported text and arguments are best-effort redacted.",
@@ -32,6 +33,8 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         async Task Record(EvidenceEvent item)
         {
             item = item with { Message = Redactor.Redact(item.Message) };
+            if (item.Message.Length > 8192)
+                item = item with { Message = item.Message[..8192] + " [event text truncated at 8192 characters]" };
             await gate.WaitAsync(CancellationToken.None);
             try
             {
@@ -68,6 +71,12 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                     Status = result.Cancelled ? SessionStatus.Cancelled :
                         result.ExitCode == 0 ? SessionStatus.Completed : SessionStatus.Failed };
                 limitations.AddRange(result.Limitations);
+                if (request.Policy.Mode == ExecutionMode.Enforced && !result.Contained)
+                {
+                    receipt = receipt with { Status = SessionStatus.Failed };
+                    await Record(new() { Kind = "boundaryViolation", Source = "engine",
+                        Message = "Backend did not confirm requested containment. This session cannot be accepted as enforced." });
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -104,6 +113,15 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
         };
+        if (reviewer is not null)
+        {
+            try { receipt = receipt with { Findings = receipt.Findings.Concat(reviewer(receipt)).ToArray() }; }
+            catch (Exception ex)
+            {
+                receipt = receipt with { Limitations = receipt.Limitations.Append(
+                    $"Deterministic review unavailable: {Redactor.Redact(ex.Message)}").ToArray() };
+            }
+        }
         if (analyzer is not null && receipt.Status != SessionStatus.Refused)
         {
             try
