@@ -25,11 +25,19 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
             "Text diffs are bounded to UTF-8 files of 128 KiB, 4000 total lines and a 16 MiB snapshot text budget.",
             "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
+            "Git baseline uses bounded managed index-v2/loose-object reads only; repository hooks, filters and helpers are never executed. Unsupported metadata and normalization remain unknown.",
+            "Sensitive-pattern files and text matching redaction rules have hash evidence only; aggregate diff text is capped at 2 Mi characters.",
+            "Unreadable or unstable paths/subtrees are excluded from definitive change classification.",
+            "Live output checkpoints are throttled to two seconds; abrupt termination can lose the latest output interval.",
             "No system-wide process, shell builtin, registry or network monitoring is claimed.",
             "File contents are not retained in snapshots; exported text and arguments are best-effort redacted.",
             "Observation-only workloads have the current user's permissions and can access session storage."
         };
         using var gate = new SemaphoreSlim(1);
+        var lastCheckpoint = DateTimeOffset.MinValue;
+        var callbackFailed = false;
+        var counts = new Dictionary<string, int>();
+        var truncated = new HashSet<string>();
         async Task Record(EvidenceEvent item)
         {
             item = item with { Message = Redactor.Redact(item.Message) };
@@ -38,15 +46,42 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             await gate.WaitAsync(CancellationToken.None);
             try
             {
-                // Bound hostile stdout/stderr without silently implying complete capture.
-                if (events.Count < 10_000) events.Add(item);
-                else if (events.Count == 10_000)
-                    events.Add(new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." });
-                receipt = receipt with { Events = events.ToArray() };
-                await store.SaveAsync(receipt, CancellationToken.None);
+                var (bucket, limit) = item.Kind switch
+                {
+                    "stdout" or "stderr" or "agent.protocol" => ("stream output", 10_000),
+                    "process.started" or "process.exited" => ("process lifecycle", 64),
+                    "agent.error" or "collector.failure" or "collectorError" or "collectorWarning" or "boundaryViolation" =>
+                        ("critical diagnostics", 256),
+                    _ => ("structured observations", 2_000)
+                };
+                var count = counts.GetValueOrDefault(bucket);
+                if (count >= limit)
+                {
+                    if (!truncated.Add(bucket)) return;
+                    item = new() { Kind = "collectorWarning", Source = "engine",
+                        Message = $"{bucket} capture truncated at {limit} events; other event budgets remain independent." };
+                }
+                else counts[bucket] = count + 1;
+                events.Add(item);
+                if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr" or "agent.protocol") ||
+                    DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2))
+                {
+                    receipt = receipt with { Events = events.ToArray() };
+                    await store.SaveAsync(receipt, CancellationToken.None);
+                    lastCheckpoint = DateTimeOffset.UtcNow;
+                }
             }
             finally { gate.Release(); }
-            if (onEvent is not null) await onEvent(item);
+            if (onEvent is not null && !callbackFailed)
+            {
+                try { await onEvent(item); }
+                catch (Exception ex)
+                {
+                    callbackFailed = true;
+                    await Record(new() { Kind = "collector.failure", Source = "live-callback",
+                        Message = $"Live event delivery stopped: {ex.GetType().Name}: {ex.Message}. Evidence capture continues locally." });
+                }
+            }
         }
         await store.SaveAsync(receipt, CancellationToken.None);
         var scanner = new WorkspaceScanner();
@@ -103,12 +138,24 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 await Record(new() { Kind = "collectorError", Source = "snapshot", Message = limitations[^1] });
             }
         }
+        if (events.Any(e => e.Kind == "agent.error"))
+        {
+            receipt = receipt with { Status = SessionStatus.Failed };
+            limitations.Add("The agent protocol reported an error; root process exit status does not establish task success.");
+        }
+        else if (receipt.Status == SessionStatus.Completed &&
+            events.Any(e => e.Kind is "collector.failure" or "collectorError" or "collectorWarning"))
+        {
+            receipt = receipt with { Status = SessionStatus.Interrupted };
+            limitations.Add("Capture reported missing or truncated evidence; the receipt is incomplete despite the observed process exit.");
+        }
         receipt = receipt with
         {
             EndedAt = DateTimeOffset.UtcNow, Events = events.ToArray(), Limitations = limitations.Distinct().ToArray(),
+            AgentVersion = events.FirstOrDefault(e => e.Kind is "agent.version" or "executable.version")?.Message,
             Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
                 $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
-                "Changes reflect the session interval, not proven agent attribution. No AI model was used.",
+                "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. No AI model was used.",
             Findings = receipt.Changes.Where(c => c.DependencyManifest || c.Lockfile)
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
@@ -124,13 +171,13 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         }
         if (analyzer is not null && receipt.Status != SessionStatus.Refused)
         {
+            receipt = receipt with { Limitations = receipt.Limitations.Append(
+                "Local AI reviews a bounded evidence subset (Foundry adapter: first 12 file changes and last 8 denial records); it is not a complete audit.").ToArray() };
             try
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 var findings = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
-                var ids = receipt.Events.Select(e => e.Id).Concat(receipt.Changes.Select(c => c.Id)).ToHashSet();
-                findings = findings.Select(f => f with
-                { Verified = f.Verified && f.EvidenceIds.Count > 0 && f.EvidenceIds.All(ids.Contains) }).ToArray();
+                findings = findings.Select(f => f with { Verified = false }).ToArray();
                 receipt = receipt with { Findings = receipt.Findings.Concat(findings).ToArray(),
                     Summary = receipt.Summary.Replace("No AI model was used.", "Local AI review suggestions are included; evidence remains authoritative.") };
             }
