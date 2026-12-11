@@ -286,6 +286,18 @@ reproduce the captured shape using synthetic text, including zero-output cases
 for malformed/oversized metadata, refusals, substantive reasoning/content,
 unknown fields, additional tools, bad arguments and wrong paths.
 
+The corrected validator was then exercised with the same live model and
+synthetic-only fixture, bounded to two requests. It accepted the first HTTP 200
+response and its exact selected path/before/after proposal, discarding the
+admitted inert metadata and whitespace. The second request appended the
+canonical issued call and an explicitly **synthetic non-execution** tool result.
+The model's HTTP 200 continuation contained substantive reasoning and another
+edit call. The validator correctly refused it; neither reasoning nor that call
+was released as validated output. The probe stopped without retries, tools,
+workspace access or changed approvals. This demonstrates the envelope repair
+and continuation guards, not a fully compatible model, actual native agent
+history, an executed edit or packaged/MXC success.
+
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
 private control pipes. Writable grants overlapping the trusted installation,
@@ -444,7 +456,7 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The current staging suite passes **264 checks** on this host, including real MXC
+The current staging suite passes **266 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
@@ -453,7 +465,7 @@ Files/ancestor validation under retained pins, rejection of a real user-writable
 directory, unelevated machine-install refusal and self-contained-runtime checks.
 These controls do not establish that the companion was installed or that the
 packaged positive workflow completed.
-Ninety-three editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
+Ninety-five editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
 including zero emitted bytes for disallowed upstream calls, malformed/oversized
 responses, unexpected media and unsuccessful responses.
 Eight additional scoped-launch controls run against the exact acquired native

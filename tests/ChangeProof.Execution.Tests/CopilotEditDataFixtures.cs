@@ -50,9 +50,9 @@ internal static class CopilotEditDataFixtures
                 })
             };
         JsonElement Element(JsonNode node) => JsonSerializer.SerializeToElement(node);
-        JsonObject FoundryResponse()
+        JsonObject FoundryResponse(bool edit = true, string id = "call_synthetic_1")
         {
-            var response = Response(true);
+            var response = Response(edit, id: id);
             response["usage"] = new JsonObject
             {
                 ["completion_tokens"] = 69, ["prompt_tokens"] = 603, ["total_tokens"] = 672,
@@ -63,7 +63,7 @@ internal static class CopilotEditDataFixtures
             var message = response["choices"]![0]!["message"]!;
             message["reasoning_content"] = "\n";
             message["refusal"] = null;
-            message["content"] = "\n";
+            message["content"] = edit ? "\n" : "SYNTHETIC_ONLY";
             return response;
         }
         CopilotEditDataBoundary Boundary() => new(Selected, Capability);
@@ -168,7 +168,7 @@ internal static class CopilotEditDataFixtures
         var initial = Request();
         Admit(session, initial);
         Reject(() => Admit(session, initial), "concurrent request before response rejected");
-        var call = session.NormalizeResponse(Element(Response(true)));
+        var call = session.NormalizeResponse(Element(FoundryResponse()));
         var editEvents = LocalModelBridge.EncodeEditorEvents(call).Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
         using (var first = JsonDocument.Parse(editEvents[0]["data: ".Length..]))
         using (var last = JsonDocument.Parse(editEvents[1]["data: ".Length..]))
@@ -195,9 +195,9 @@ internal static class CopilotEditDataFixtures
         tampered["messages"]![0]!["content"] = "Changed prefix";
         Reject(() => Admit(session, tampered), "history prefix mutation rejected");
         Admit(session, continuation);
-        Reject(() => session.NormalizeResponse(Element(Response(true, id: "call_synthetic_2"))),
+        Reject(() => session.NormalizeResponse(Element(FoundryResponse(id: "call_synthetic_2"))),
             "second edit call in session rejected even with a fresh ID");
-        var final = session.NormalizeResponse(Element(Response()));
+        var final = session.NormalizeResponse(Element(FoundryResponse(false)));
         var replay = (JsonObject)continuation.DeepClone();
         ((JsonArray)replay["messages"]!).Add(JsonNode.Parse(
             final.GetProperty("choices")[0].GetProperty("message").GetRawText()));
@@ -221,12 +221,13 @@ internal static class CopilotEditDataFixtures
         }
         Reject(() => Admit(boundedSession, boundedRequest), "session completion budget is bounded");
 
-        foreach (var whitespace in new[] { "", "\n", " \t\r\n" })
+        foreach (var whitespace in new[] { "", "\n", " \t\r\n", new string(' ', 1024) })
         {
             var boundary = Boundary();
             Admit(boundary, Request());
             var observedShape = FoundryResponse();
             observedShape["choices"]![0]!["message"]!["reasoning_content"] = whitespace;
+            observedShape["choices"]![0]!["message"]!["content"] = whitespace;
             var accepted = boundary.NormalizeResponse(Element(observedShape));
             var message = accepted.GetProperty("choices")[0].GetProperty("message");
             check(!accepted.TryGetProperty("usage", out _) &&
@@ -236,6 +237,16 @@ internal static class CopilotEditDataFixtures
                 message.GetProperty("tool_calls")[0].GetProperty("function").GetProperty("name").GetString() == "edit",
                 "observed Foundry envelope with synthetic edit text discards only validated inert metadata and whitespace");
         }
+        var maximumMetadata = FoundryResponse();
+        maximumMetadata["usage"]!["prompt_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["completion_tokens"] = 0;
+        maximumMetadata["usage"]!["total_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["prompt_tokens_details"]!["cached_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["completion_tokens_details"]!["reasoning_tokens"] = 0;
+        var maximumBoundary = Boundary();
+        Admit(maximumBoundary, Request());
+        check(!maximumBoundary.NormalizeResponse(Element(maximumMetadata)).TryGetProperty("usage", out _),
+            "inert integer token metadata accepts its exact inclusive bound and is discarded");
         foreach (var streaming in new[] { false, true })
         {
             var boundary = Boundary();
