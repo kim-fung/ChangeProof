@@ -99,7 +99,8 @@ public static class ReceiptExporter
                 text.Append("Redacted diff:\n\n");
                 // Indented code cannot terminate a fenced block or introduce active HTML.
                 foreach (var line in change.Diff.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
-                    text.Append("    ").Append(line.Replace("\0", "")).Append('\n');
+                    text.Append("    ").Append(new string(line.Select(c =>
+                        char.IsControl(c) && c != '\t' ? '\uFFFD' : c).ToArray())).Append('\n');
                 text.Append('\n');
             }
         }

@@ -105,6 +105,35 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
+    public async Task LiveCallbackFailureDoesNotPreventReceiptFinalization()
+    {
+        var calls = 0;
+        var result = await new SessionService(Store, new FakeBackend(true)).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace }, _ =>
+            {
+                calls++;
+                throw new InvalidOperationException("synthetic delivery error");
+            });
+        Assert.Equal(1, calls);
+        Assert.Equal(SessionStatus.Interrupted, result.Status);
+        Assert.NotNull(result.EndedAt);
+        Assert.NotNull(result.Final);
+        Assert.Contains(result.Events, e => e.Kind == "collector.failure" && e.Source == "live-callback");
+    }
+
+    [Fact]
+    public async Task VerboseStdoutCannotConsumeDenialOrRootExitSlots()
+    {
+        var result = await new SessionService(Store, new VerboseBackend()).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        Assert.Equal(10_000, result.Events.Count(e => e.Kind == "stdout"));
+        Assert.Contains(result.Events, e => e.Kind == "policy.denied" && e.Source == "independent-fixture");
+        Assert.Contains(result.Events, e => e.Kind == "process.exited" && e.ExitCode == 0);
+        Assert.Contains(result.Events, e => e.Kind == "collectorWarning" && e.Message.Contains("stream output"));
+        Assert.Equal(SessionStatus.Interrupted, result.Status);
+    }
+
+    [Fact]
     public async Task RejectsStorageInsideWorkspace()
     {
         var service = new SessionService(new SessionStore(Path.Combine(Workspace, "store")), new FakeBackend(true));
@@ -228,6 +257,20 @@ public sealed class EngineTests : IDisposable
             TextReader? input = null, CancellationToken cancellationToken = default)
         {
             await onEvent(new() { Kind = kind, Source = "fixture", Message = "Synthetic protocol/capture failure" });
+            return new(0, true, false, []);
+        }
+    }
+
+    private sealed class VerboseBackend : IExecutionBackend
+    {
+        public BackendCapability GetCapability() => new("fixture", true, true, false, []);
+        public async Task<ExecutionResult> ExecuteAsync(LaunchRequest request, Func<EvidenceEvent, Task> onEvent,
+            TextReader? input = null, CancellationToken cancellationToken = default)
+        {
+            for (var i = 0; i < 10_005; i++)
+                await onEvent(new() { Kind = "stdout", Source = "fixture", Message = "bounded output" });
+            await onEvent(new() { Kind = "policy.denied", Source = "independent-fixture", Message = "Blocked synthetic read." });
+            await onEvent(new() { Kind = "process.exited", Source = "fixture", ProcessId = 123, ExitCode = 0 });
             return new(0, true, false, []);
         }
     }

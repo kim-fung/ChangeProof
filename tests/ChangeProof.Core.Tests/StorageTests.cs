@@ -217,10 +217,11 @@ public sealed class StorageTests : IDisposable
         var markdown = ReceiptExporter.ToMarkdown(new()
         {
             Summary = "<script>alert(1)</script>\n[click](javascript:alert(1))\n```",
-            Changes = [Change("evidence-1", "```\n<script>bad()</script>\n# injected")],
+            Changes = [Change("evidence-1", "```\n<script>bad()</script>\n# injected\n\u001b[31m")],
             Findings = [new("Suspicion", "Unverified observation", [], false)]
         });
         Assert.DoesNotContain("\n<script>", markdown);
+        Assert.DoesNotContain("\u001b", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("\n```", markdown);
         Assert.DoesNotContain("[click](javascript:", markdown);
         Assert.Contains("\n    ```", markdown);
@@ -273,14 +274,15 @@ public sealed class StorageTests : IDisposable
     public async Task AnalyzerSendsOnlyStructuredEvidenceAndMarksEvenReferencedOutputUnverified()
     {
         await using var server = new LoopbackServer("""
-            {"choices":[{"message":{"content":"{\"findings\":[{\"title\":\"Review change\",\"detail\":\"Inspect this observation\",\"evidenceIds\":[\"C1\"]},{\"title\":\"Unsupported\",\"detail\":\"Needs checking\",\"evidenceIds\":[]}]}"}}]}
+            {"choices":[{"message":{"content":"{\"findings\":[{\"id\":\"C1\",\"kind\":\"modified\",\"detail\":\"Inspect this observation\"},{\"id\":\"E2\",\"kind\":\"policy.denied\",\"detail\":\"Read was blocked\"}]}"}}]}
             """);
         var findings = await new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
         {
             Baseline = new() { Files = [new("file.txt", "hash", 1, "RAW-BASELINE-TEXT")] },
             Final = new() { Files = [new("file.txt", "hash", 1, "RAW-FINAL-TEXT")] },
             Summary = "PRIVATE-SUMMARY",
-            Events = [new() { Id = "event-1", Kind = "launch", Message = "TERMINAL-FILE-TEXT" }],
+            Events = [new() { Id = "event-1", Kind = "launch", Message = "TERMINAL-FILE-TEXT" },
+                new() { Id = "denial-1", Kind = "policy.denied", Message = "Blocked synthetic read." }],
             Changes = [Change("change-1", "RAW-DIFF-TEXT")]
         });
         var request = await server.Request;
@@ -293,14 +295,14 @@ public sealed class StorageTests : IDisposable
         Assert.Equal(2, findings.Count);
         Assert.Equal("change-1", Assert.Single(findings[0].EvidenceIds));
         Assert.All(findings, finding => Assert.False(finding.Verified));
-        Assert.Contains("no supporting evidence", findings[1].Detail);
+        Assert.Equal("denial-1", Assert.Single(findings[1].EvidenceIds));
     }
 
     [Fact]
     public async Task AnalyzerRejectsUnknownReferencesInsteadOfAcceptingConsequentialClaims()
     {
         await using var server = new LoopbackServer("""
-            {"findings":[{"title":"Delete project","detail":"Model recommendation","evidenceIds":["invented-id"]}]}
+            {"findings":[{"id":"invented-id","kind":"modified","detail":"Model recommendation"}]}
             """);
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()));
@@ -314,7 +316,7 @@ public sealed class StorageTests : IDisposable
         var analyzer = new FoundryLocalAnalyzer(new Uri("http://127.0.0.1:1/v1"), "fixture-model");
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => analyzer.AnalyzeAsync(new()
         {
-            Changes = [Change("change-1", "") with { Attribution = new string('x', 256 * 1024) }]
+            Changes = [Change("change-1", "") with { Path = new string('x', 256 * 1024) }]
         }));
         Assert.Contains("request limit", exception.Message);
     }

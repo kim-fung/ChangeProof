@@ -35,6 +35,9 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         };
         using var gate = new SemaphoreSlim(1);
         var lastCheckpoint = DateTimeOffset.MinValue;
+        var callbackFailed = false;
+        var counts = new Dictionary<string, int>();
+        var truncated = new HashSet<string>();
         async Task Record(EvidenceEvent item)
         {
             item = item with { Message = Redactor.Redact(item.Message) };
@@ -43,21 +46,42 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             await gate.WaitAsync(CancellationToken.None);
             try
             {
-                // Bound hostile stdout/stderr without silently implying complete capture.
-                if (events.Count > 10_000) return;
-                if (events.Count == 10_000)
-                    item = new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." };
+                var (bucket, limit) = item.Kind switch
+                {
+                    "stdout" or "stderr" or "agent.protocol" => ("stream output", 10_000),
+                    "process.started" or "process.exited" => ("process lifecycle", 64),
+                    "agent.error" or "collector.failure" or "collectorError" or "collectorWarning" or "boundaryViolation" =>
+                        ("critical diagnostics", 256),
+                    _ => ("structured observations", 2_000)
+                };
+                var count = counts.GetValueOrDefault(bucket);
+                if (count >= limit)
+                {
+                    if (!truncated.Add(bucket)) return;
+                    item = new() { Kind = "collectorWarning", Source = "engine",
+                        Message = $"{bucket} capture truncated at {limit} events; other event budgets remain independent." };
+                }
+                else counts[bucket] = count + 1;
                 events.Add(item);
-                receipt = receipt with { Events = events.ToArray() };
-                if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr") ||
+                if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr" or "agent.protocol") ||
                     DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2))
                 {
+                    receipt = receipt with { Events = events.ToArray() };
                     await store.SaveAsync(receipt, CancellationToken.None);
                     lastCheckpoint = DateTimeOffset.UtcNow;
                 }
             }
             finally { gate.Release(); }
-            if (onEvent is not null) await onEvent(item);
+            if (onEvent is not null && !callbackFailed)
+            {
+                try { await onEvent(item); }
+                catch (Exception ex)
+                {
+                    callbackFailed = true;
+                    await Record(new() { Kind = "collector.failure", Source = "live-callback",
+                        Message = $"Live event delivery stopped: {ex.GetType().Name}: {ex.Message}. Evidence capture continues locally." });
+                }
+            }
         }
         await store.SaveAsync(receipt, CancellationToken.None);
         var scanner = new WorkspaceScanner();
@@ -128,6 +152,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         receipt = receipt with
         {
             EndedAt = DateTimeOffset.UtcNow, Events = events.ToArray(), Limitations = limitations.Distinct().ToArray(),
+            AgentVersion = events.FirstOrDefault(e => e.Kind is "agent.version" or "executable.version")?.Message,
             Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
                 $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
                 "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. No AI model was used.",
@@ -146,6 +171,8 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         }
         if (analyzer is not null && receipt.Status != SessionStatus.Refused)
         {
+            receipt = receipt with { Limitations = receipt.Limitations.Append(
+                "Local AI reviews a bounded evidence subset (Foundry adapter: first 12 file changes and last 8 denial records); it is not a complete audit.").ToArray() };
             try
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
