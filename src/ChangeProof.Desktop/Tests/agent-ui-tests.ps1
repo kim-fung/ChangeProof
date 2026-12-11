@@ -80,7 +80,19 @@ try {
         if (-not $picker) { throw 'The owned Save As picker did not become available.' }
         Checked @('ui', 'set-value', 'FileNameControlHost', $exportPath, '-w', "$($picker.hwnd)")
         Checked @('ui', 'invoke', 'Save', '-w', "$($picker.hwnd)")
-        for ($i = 0; $i -lt 30 -and -not (Test-Path -LiteralPath $exportPath); $i++) { Start-Sleep -Milliseconds 200 }
+        $exportReady = $false
+        for ($i = 0; $i -lt 30; $i++) {
+            try {
+                $stream = [IO.File]::Open($exportPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+                $stream.Dispose()
+                $exportReady = $true
+                break
+            } catch [IO.IOException] {
+                $readError = $_
+                Start-Sleep -Milliseconds 200
+            }
+        }
+        if (-not $exportReady) { throw "Export did not finish writing: $readError" }
         $receipt = Get-Content -LiteralPath $exportPath -Raw | ConvertFrom-Json
         if ($receipt.contained -or $receipt.status -ne 'completed') { throw 'Receipt misrepresented the observation-only execution.' }
         if (-not @($receipt.events | Where-Object kind -eq 'agent.protocol').Count) { throw 'Underlying ACP evidence missing.' }

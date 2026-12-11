@@ -45,6 +45,14 @@ try
     Require(vm.PolicyEvidence.Contains("denial-1") && vm.Findings.Contains("unverified") && vm.Findings.Contains("file-1"), "Evidence IDs and uncertainty must remain visible.");
     Require(vm.DependencyEvidence.Contains("not proof"), "Manifest must not imply installation.");
     Require(vm.Changes.Single().Change.Diff == "diff", "File diff was not exposed.");
+    vm.SelectReceipt(new SessionReceipt
+    {
+        Baseline = new WorkspaceSnapshot { IncompletePaths = new[] { "locked.txt" }, Errors = new[] { "Read failed: locked.txt" } },
+        Final = new WorkspaceSnapshot { IncompletePaths = new[] { "locked.txt" } }
+    });
+    Require(vm.SnapshotCoverage.Contains("INCOMPLETE") && vm.Coverage.Contains("locked.txt"),
+        "Snapshot omissions must remain explicit and inspectable.");
+    Require(vm.Changes.Count == 0, "Presenting snapshot omissions must not invent file deletions.");
     vm.AddEvent(new EvidenceEvent { Kind = "stdout", Message = new string('x', 110_000) });
     Require(vm.Output.Length < 100_000 && vm.Output.Contains("omitted"), "Live output must be bounded and disclose truncation.");
     vm.Output = "";
