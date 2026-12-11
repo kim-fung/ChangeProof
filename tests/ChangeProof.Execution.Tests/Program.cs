@@ -78,6 +78,7 @@ try
     await AcpFixtures.RunAsync(Check);
     CopilotEditScopeFixtures.RunPathControls(Check);
     await LocalModelBridgeFixtures.RunAsync(Check);
+    await CopilotEditDataFixtures.RunAsync(Check);
     checks += ProtectedInstallationTests.Run();
     using (var pins = new CliCompanion.Pins())
     {

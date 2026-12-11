@@ -65,7 +65,8 @@ public sealed class CopilotEditScope : IDisposable
         }
     }
 
-    internal static void ValidateRelativeFile(string relative)
+    /// <summary>Validates literal permission-path syntax only; does not inspect files, grant access or prepare execution.</summary>
+    public static void ValidateRelativeFile(string relative)
     {
         if (string.IsNullOrEmpty(relative) || relative.Length > 240 || relative.Contains('/'))
             throw Refused("Select an existing ordinary Windows relative file, not a pattern or absolute path.");
