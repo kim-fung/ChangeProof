@@ -254,6 +254,21 @@ those checks. Do not prescribe the 2B summary model for agent tool calling or
 certify the 0.5B model from this evidence. A failed completion, disallowed proposal
 or no-edit response must be recorded as such, never as completion of the task.
 
+On 2026-12-11, a bounded inert component probe source-linked the unchanged staging
+validator to the coordinator-loaded local `qwen3-1.7b-generic-cpu:2`. One HTTP
+request used only the observed native descriptor and newly authored synthetic
+messages, not an agent transcript. The live response was HTTP 200 and proposed
+one `edit` with the exact selected synthetic path and before/after strings.
+The **actual validator rejected it**, first at the additional usage fields
+`prompt_tokens_details` and `completion_tokens_details`. The same response also
+contained unadmitted `choices[].logprobs`, `message.reasoning_content` and
+`message.refusal` fields. No response adapter or validator relaxation was applied.
+The probe stopped after that one request; a synthetic tool-result continuation
+was not sent because the initial response was not admitted. No native Copilot,
+tool execution, workspace file access, actual agent history or packaged/MXC
+workflow was involved. This model is a promising proposal candidate, not an
+integration-qualified replacement for the missing positive gate.
+
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
 private control pipes. Writable grants overlapping the trusted installation,
