@@ -106,6 +106,14 @@ Stdout and stderr are separate streams and have no guaranteed combined order.
 
 ## Denial capture
 
+Deliberate prelaunch policy or capability rejection throws
+`ExecutionRefusedException`; ordinary executable/spawn and postlaunch failures
+are not reclassified as policy refusal. Policy validation precedes capture
+directory creation. Because the SDK requires the final report's parent to
+exist, the exact output-path probe runs inside the same cleanup scope as spawn.
+Any refusal, failed spawn, cancellation or completed run removes its private
+per-run capture directory.
+
 Native deny-and-record capture is enabled only when the runtime advertises
 `CaptureDenials`. `RequireDenialCapture` refuses execution if that capability
 is missing. Requested explicit denied paths likewise require advertised
