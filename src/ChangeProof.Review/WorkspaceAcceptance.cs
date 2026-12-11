@@ -38,8 +38,7 @@ public static class WorkspaceAcceptance
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Guarded acceptance is implemented only for Windows NTFS.");
         var source = WorkspacePaths.Root(isolatedRoot);
         var target = WorkspacePaths.Root(targetRoot);
-        if (!source.Equals(WorkspacePaths.Root(receipt.Launch.WorkingDirectory), StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Isolated root must be the receipt's explicit launch working directory.");
+        CheckSourceBinding(receipt, source);
         if ((source + "\\").StartsWith(target + "\\", StringComparison.OrdinalIgnoreCase) ||
             (target + "\\").StartsWith(source + "\\", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Isolated and target workspaces must be disjoint.");
@@ -203,6 +202,20 @@ public static class WorkspaceAcceptance
     private static void CheckParents(PinnedFile file, FileIdentity[] expected)
     {
         if (!file.Parents.SequenceEqual(expected)) throw new IOException("Workspace or parent directory identity changed; nothing written.");
+    }
+
+    private static void CheckSourceBinding(SessionReceipt receipt, string source)
+    {
+        // A redacted ~\path is not unique. Never expand it or take a path from the receipt.
+        var recorded = receipt.Launch.WorkingDirectory.Replace('/', '\\').TrimEnd('\\');
+        var clearMatch = source.Equals(recorded, StringComparison.OrdinalIgnoreCase);
+        var before = receipt.Baseline.RootPathHash;
+        var after = receipt.Final?.RootPathHash;
+        if (before is null && after is null && clearMatch) return; // Unredacted, pre-fingerprint receipt.
+        var hash = WorkspaceScanner.RootPathHash(source);
+        if (!SnapshotEvidence.EqualHash(before, hash) || !SnapshotEvidence.EqualHash(after, hash) ||
+            !clearMatch && !Redactor.Redact(source).Equals(recorded, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Isolated root is not bound to both snapshots and the recorded launch path. Redacted legacy paths cannot be inferred.");
     }
 
     private static string[] Select(IReadOnlyCollection<string> input)

@@ -209,7 +209,7 @@ public static partial class DependencyReview
     private static partial Regex PackageName();
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_.-]*\z", RegexOptions.NonBacktracking)]
     private static partial Regex SimpleName();
-    [GeneratedRegex(@"^[a-zA-Z0-9. +*^~<>=,!|()[\]-]+\z", RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^(?:[0-9xX. +*^~<>=,!|()[\]-]+|(?:[~^]?v?)?[0-9]+(?:\.[0-9]+)*(?:[-+][A-Za-z0-9.-]+)*|latest|next|beta|alpha)\z", RegexOptions.NonBacktracking)]
     private static partial Regex VersionDisplay();
     [GeneratedRegex(@"\s+#", RegexOptions.NonBacktracking)]
     private static partial Regex InlineComment();

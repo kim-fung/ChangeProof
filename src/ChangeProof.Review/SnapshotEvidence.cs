@@ -6,15 +6,16 @@ namespace ChangeProof.Review;
 
 internal sealed class SnapshotEvidence(SessionReceipt receipt)
 {
-    private readonly ILookup<string, FileState> before = receipt.Baseline.Files.ToLookup(f => f.Path, StringComparer.OrdinalIgnoreCase);
-    private readonly ILookup<string, FileState> after = (receipt.Final?.Files ?? []).ToLookup(f => f.Path, StringComparer.OrdinalIgnoreCase);
-    private readonly ILookup<string, FileChange> changes = receipt.Changes.ToLookup(c => c.Path, StringComparer.OrdinalIgnoreCase);
+    private readonly ILookup<string, FileState> before = receipt.Baseline.Files.ToLookup(f => Key(f.Path), StringComparer.OrdinalIgnoreCase);
+    private readonly ILookup<string, FileState> after = (receipt.Final?.Files ?? []).ToLookup(f => Key(f.Path), StringComparer.OrdinalIgnoreCase);
+    private readonly ILookup<string, FileChange> changes = receipt.Changes.ToLookup(c => Key(c.Path), StringComparer.OrdinalIgnoreCase);
     private readonly ILookup<string, FileChange> previous = receipt.Changes.Where(c => c.PreviousPath is not null)
-        .ToLookup(c => c.PreviousPath!, StringComparer.OrdinalIgnoreCase);
+        .ToLookup(c => Key(c.PreviousPath!), StringComparer.OrdinalIgnoreCase);
     private readonly ILookup<string, string> ids = receipt.Changes.Select(c => c.Id).Concat(receipt.Events.Select(e => e.Id))
         .ToLookup(id => id, StringComparer.Ordinal);
 
     internal IEnumerable<FileChange> ChangesFor(string path) => changes[path];
+    private static string Key(string path) => path.Replace('\\', '/');
 
     internal bool TryStates(string path, out FileState? left, out FileState? right)
     {
@@ -46,7 +47,9 @@ internal sealed class SnapshotEvidence(SessionReceipt receipt)
     internal static string? VerifiedText(FileState file)
     {
         if (file.Text is null || file.Length > 128 * 1024 || file.Text.Length > 128 * 1024) return null;
-        var bytes = Encoding.UTF8.GetBytes(file.Text);
+        byte[] bytes;
+        try { bytes = new UTF8Encoding(false, true).GetBytes(file.Text); }
+        catch (EncoderFallbackException) { return null; }
         if (bytes.LongLength != file.Length || !EqualHash(Convert.ToHexString(SHA256.HashData(bytes)), file.Hash)) return null;
         return file.Text.StartsWith('\uFEFF') ? file.Text[1..] : file.Text;
     }

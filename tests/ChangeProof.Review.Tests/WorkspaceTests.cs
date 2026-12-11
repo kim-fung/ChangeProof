@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using ChangeProof.Core;
 using Xunit;
-using static ChangeProof.Review.Tests.ReceiptFixture;
 
 namespace ChangeProof.Review.Tests;
 
@@ -147,7 +146,7 @@ public class WorkspaceTests
         var p = f.Ready("dir/name");
         var parent = Path.Combine(f.Target, "dir");
         Directory.Move(parent, parent + "-moved");
-        Link(f.Scratch.FullName, "/J", @"target\dir", f.Other);
+        Link(f.Scratch.FullName, "/J", @"target\dir", "outside");
         try
         {
             Assert.False(WorkspaceAcceptance.Apply(p, ["dir/name"]).Succeeded);
@@ -159,7 +158,7 @@ public class WorkspaceTests
 
     private static void Link(string cwd, string option, string name, string target)
     {
-        var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, WorkingDirectory = cwd,
+        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) { UseShellExecute = false, WorkingDirectory = cwd,
             RedirectStandardOutput = true, RedirectStandardError = true };
         start.Arguments = $"/d /c mklink {option} \"{name}\" \"{target}\"";
         using var p = Process.Start(start)!;
