@@ -1,0 +1,125 @@
+namespace ChangeProof.Core;
+
+public sealed class SessionService(SessionStore store, IExecutionBackend backend, ILocalAnalyzer? analyzer = null)
+{
+    public async Task<SessionReceipt> RunAsync(LaunchRequest request, Func<EvidenceEvent, Task>? onEvent = null,
+        TextReader? input = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Executable)) throw new ArgumentException("Executable is required.");
+        var root = Path.GetFullPath(request.WorkingDirectory);
+        if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Workspace does not exist.");
+        var storeRoot = Path.GetFullPath(store.Root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var workspace = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (storeRoot.StartsWith(workspace, StringComparison.OrdinalIgnoreCase) ||
+            workspace.StartsWith(storeRoot, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Session storage and workspace must not overlap.");
+        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+            throw new ArgumentException("Workspace root cannot be a symbolic link or reparse point.");
+        request = request with { WorkingDirectory = root,
+            Policy = request.Policy with { DeniedPaths = request.Policy.DeniedPaths.Append(Path.GetFullPath(store.Root)).Distinct().ToArray() } };
+        var receipt = new SessionReceipt { Launch = request };
+        var events = new List<EvidenceEvent>();
+        var limitations = new List<string>
+        {
+            "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
+            "Text diffs are bounded to UTF-8 files of 128 KiB and 4000 total lines.",
+            "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
+            "No system-wide process, shell builtin, registry or network monitoring is claimed.",
+            "File contents are not retained in snapshots; exported text and arguments are best-effort redacted.",
+            "Observation-only workloads have the current user's permissions and can access session storage."
+        };
+        using var gate = new SemaphoreSlim(1);
+        async Task Record(EvidenceEvent item)
+        {
+            item = item with { Message = Redactor.Redact(item.Message) };
+            await gate.WaitAsync(CancellationToken.None);
+            try
+            {
+                // Bound hostile stdout/stderr without silently implying complete capture.
+                if (events.Count < 10_000) events.Add(item);
+                else if (events.Count == 10_000)
+                    events.Add(new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." });
+                receipt = receipt with { Events = events.ToArray() };
+                await store.SaveAsync(receipt, CancellationToken.None);
+            }
+            finally { gate.Release(); }
+            if (onEvent is not null) await onEvent(item);
+        }
+        await store.SaveAsync(receipt, CancellationToken.None);
+        var scanner = new WorkspaceScanner();
+        var baselineCaptured = false;
+        try
+        {
+            var capability = backend.GetCapability();
+            limitations.AddRange(capability.Limitations);
+            if (!capability.Available || (request.Policy.Mode == ExecutionMode.Enforced && !capability.SupportsContainment))
+            {
+                receipt = receipt with { Status = SessionStatus.Refused,
+                    Summary = "Requested execution boundary is unavailable. Workload was not launched." };
+                await Record(new() { Kind = "executionRefused", Source = capability.Name, Message = receipt.Summary });
+            }
+            else
+            {
+                receipt = receipt with { Baseline = await scanner.CaptureAsync(root, cancellationToken) };
+                baselineCaptured = true;
+                await store.SaveAsync(receipt, CancellationToken.None);
+                var result = await backend.ExecuteAsync(request, Record, input, cancellationToken);
+                receipt = receipt with { Contained = result.Contained, ExitCode = result.ExitCode,
+                    Status = result.Cancelled ? SessionStatus.Cancelled :
+                        result.ExitCode == 0 ? SessionStatus.Completed : SessionStatus.Failed };
+                limitations.AddRange(result.Limitations);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        { receipt = receipt with { Status = SessionStatus.Cancelled }; }
+        catch (Exception ex)
+        {
+            receipt = receipt with { Status = SessionStatus.Failed };
+            await Record(new() { Kind = "collectorError", Source = "engine",
+                Message = $"Execution or collection failed: {ex.GetType().Name}: {ex.Message}" });
+        }
+        if (baselineCaptured)
+        {
+            try
+            {
+                using var finalTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                var final = await scanner.CaptureAsync(root, finalTimeout.Token);
+                receipt = receipt with { Final = final, Changes = WorkspaceScanner.Compare(receipt.Baseline, final) };
+                limitations.AddRange(receipt.Baseline.Errors.Select(e => $"Baseline: {e}"));
+                limitations.AddRange(final.Errors.Select(e => $"Final: {e}"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
+            {
+                limitations.Add($"Final snapshot incomplete: {ex.GetType().Name}");
+                await Record(new() { Kind = "collectorError", Source = "snapshot", Message = limitations[^1] });
+            }
+        }
+        receipt = receipt with
+        {
+            EndedAt = DateTimeOffset.UtcNow, Events = events.ToArray(), Limitations = limitations.Distinct().ToArray(),
+            Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
+                $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
+                "Changes reflect the session interval, not proven agent attribution. No AI model was used.",
+            Findings = receipt.Changes.Where(c => c.DependencyManifest || c.Lockfile)
+                .Select(c => new ReviewFinding("Dependency file changed",
+                    $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
+        };
+        if (analyzer is not null && receipt.Status != SessionStatus.Refused)
+        {
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                var findings = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
+                var ids = receipt.Events.Select(e => e.Id).Concat(receipt.Changes.Select(c => c.Id)).ToHashSet();
+                findings = findings.Select(f => f with
+                { Verified = f.Verified && f.EvidenceIds.Count > 0 && f.EvidenceIds.All(ids.Contains) }).ToArray();
+                receipt = receipt with { Findings = receipt.Findings.Concat(findings).ToArray(),
+                    Summary = receipt.Summary.Replace("No AI model was used.", "Local AI review suggestions are included; evidence remains authoritative.") };
+            }
+            catch (Exception ex)
+            { receipt = receipt with { Limitations = receipt.Limitations.Append($"Local analysis unavailable: {Redactor.Redact(ex.Message)}").ToArray() }; }
+        }
+        await store.SaveAsync(receipt, CancellationToken.None);
+        return Redactor.RedactReceipt(receipt);
+    }
+}
