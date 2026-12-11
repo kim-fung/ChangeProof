@@ -1,0 +1,33 @@
+ChangeProof desktop - bundled component license sources
+
+These are unmodified license and notice texts from the exact restored NuGet
+package versions listed below, not ChangeProof's own license. Their terms
+remain applicable to the respective components. Build-only tools are not
+represented as bundled runtime components.
+
+Source: each package's original .nupkg, restored by
+src\ChangeProof.Desktop\ChangeProof.Desktop.csproj and recorded in its
+obj\project.assets.json. Directory names identify package ID and version;
+original relative paths and filenames are preserved. Text copies were
+byte-verified against the restored packages.
+
+CommunityToolkit.Mvvm                         8.4.2
+Microsoft.Web.WebView2                        1.0.3719.77
+Microsoft.Windows.AI.MachineLearning           2.5.96
+Microsoft.WindowsAppSDK                       2.7.0
+Microsoft.WindowsAppSDK.AI                    2.7.0
+Microsoft.WindowsAppSDK.Base                  2.7.0
+Microsoft.WindowsAppSDK.DWrite                2.7.0
+Microsoft.WindowsAppSDK.Foundation            2.7.0
+Microsoft.WindowsAppSDK.InteractiveExperiences 2.7.0
+Microsoft.WindowsAppSDK.ML                    2.7.0
+Microsoft.WindowsAppSDK.Runtime               2.7.0
+Microsoft.WindowsAppSDK.Search                2.7.0
+Microsoft.WindowsAppSDK.Widgets               2.7.0
+Microsoft.WindowsAppSDK.WinUI                 2.7.0
+System.Numerics.Tensors                       9.0.0
+
+The shared root THIRD-PARTY-NOTICES.txt and other licenses directories
+cover ChangeProof's shared execution/storage dependencies and the
+self-contained .NET runtimes. This inventory does not replace those texts
+and does not assert that every component uses the MIT license.
