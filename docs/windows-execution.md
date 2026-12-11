@@ -44,6 +44,18 @@ merely to make authentication work.
 pass; the actual packaged listener and named-model end-to-end path remain
 release gates. Do not expose this opt-in to users on transport evidence alone.
 
+HTTP hosting lives in the separate `ChangeProof.ModelHost` project; packaged
+callers must reference it explicitly. It retains the
+`ChangeProof.Execution.Windows.LocalModelBridge` namespace/API and implements
+the narrow `ILocalModelBridge` execution contract. Only that opt-in project
+requires ASP.NET Core 10. Ordinary CLI execution and the trusted native creator
+continue to require only .NET 10, not the ASP.NET shared framework.
+The default-false opt-in is omitted from ordinary receipt JSON, preserving the
+existing policy wire shape. An explicitly enabled value persists for review;
+the public schema and CLI options are not promoted by this checkpoint.
+Self-contained model-host deployments must retain the pinned ASP.NET license
+and full original third-party notice under `licenses\model-host`.
+
 The separate, default-false `AllowLocalModel` policy is not broad network
 access. It requires an explicitly started `LocalModelBridge` inside the
 real packaged desktop process and rejects combination with `AllowNetwork`.

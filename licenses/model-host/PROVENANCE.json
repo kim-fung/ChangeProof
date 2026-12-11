@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "scope": "Optional packaged ChangeProof.ModelHost ASP.NET Core runtime only; not an ordinary CLI dependency.",
+  "package": {
+    "id": "Microsoft.AspNetCore.App.Runtime.win-x64",
+    "version": "10.0.16",
+    "package_sha512": "CMcHZJagMnY4EbghsW3GXoGj5NVbxqEpKARSWPXnFoyZAogGrHsTb0dJR6iwJEUkh02C5DqhqNu1rb1oZ565nw==",
+    "repository": "https://github.com/dotnet/dotnet",
+    "commit": "70751fcf866e05a69b085a8d9e233b5da81aef80"
+  },
+  "files": [
+    {
+      "path": "Microsoft.AspNetCore.App.Runtime.win-x64-10.0.16/LICENSE.txt",
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+      "source": "Microsoft.AspNetCore.App.Runtime.win-x64/10.0.16 NuGet package member LICENSE.txt"
+    },
+    {
+      "path": "Microsoft.AspNetCore.App.Runtime.win-x64-10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "307d014f65d8482314f1400ddeae7a0cbabb96c2207bcc77f6233cc10588e5d9",
+      "source": "Microsoft.AspNetCore.App.Runtime.win-x64/10.0.16 NuGet package member THIRD-PARTY-NOTICES.TXT"
+    },
+    {
+      "path": "Microsoft.AspNetCore.App.Runtime.win-x64-10.0.16/microsoft.aspnetcore.app.runtime.win-x64.nuspec",
+      "sha256": "483ddea4ecea15c7e551ceb8d883e36c55e429b99eba7be3b9be2910e639c9ca",
+      "source": "Original nuspec from the exact NuGet package identified above"
+    }
+  ]
+}

@@ -86,6 +86,16 @@ try
     catch (ExecutionRefusedException) { Check(true, "observation backend explicitly refuses enforced policy before admission"); }
     try
     {
+        await observation.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Policy = new() { Mode = ExecutionMode.ObservationOnly, AllowLocalModel = true }
+        }, _ => throw new Exception("Model-only observation policy reached evidence collection."));
+        throw new Exception("Model-only policy was accepted without containment.");
+    }
+    catch (ExecutionRefusedException) { Check(true, "observation backend refuses model-only policy before workload admission"); }
+    try
+    {
         await native.ExecuteAsync(new LaunchRequest
         {
             Executable = command, WorkingDirectory = workspace,

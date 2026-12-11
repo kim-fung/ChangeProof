@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,9 +16,9 @@ using Microsoft.Extensions.Logging;
 
 namespace ChangeProof.Execution.Windows;
 
-public sealed class LocalModelBridge : IAsyncDisposable
+public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
 {
-    public const string CapabilityEnvironmentVariable = "CHANGEPROOF_LOCAL_MODEL_TOKEN";
+    public const string CapabilityEnvironmentVariable = TrustedModelPeer.CapabilityEnvironmentVariable;
     private const int MaximumRequestBytes = 262_144;
     private const int MaximumResponseBytes = 1_048_576;
     private readonly string capability = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -53,6 +52,7 @@ public sealed class LocalModelBridge : IAsyncDisposable
     public int FailedRequests => Volatile.Read(ref failures);
     public int RejectedRequests => Volatile.Read(ref rejections);
     internal bool IsActive => Volatile.Read(ref stopped) == 0 && application is not null;
+    bool ILocalModelBridge.IsActive => IsActive;
 
     public static async Task<LocalModelBridge> StartAsync(Uri upstreamV1Endpoint, string selectedModel,
         CancellationToken cancellationToken = default, string? profileParentDirectory = null)
@@ -70,7 +70,7 @@ public sealed class LocalModelBridge : IAsyncDisposable
             throw new ExecutionRefusedException("The temporary profile parent must be an explicit absolute path.");
         profileParent = Path.GetFullPath(profileParent);
         if (!Directory.Exists(profileParent)) throw new DirectoryNotFoundException("The selected temporary profile parent does not exist.");
-        var family = ReadCurrentPackageFamily();
+        var family = TrustedModelPeer.ReadCurrentPackageFamily();
         var client = new HttpClient(new HttpClientHandler
         {
             UseProxy = false, AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false
@@ -170,6 +170,30 @@ public sealed class LocalModelBridge : IAsyncDisposable
             throw new ExecutionRefusedException("A model bridge is restricted to one execution session.");
         return new TrustedModelPeer
         { Endpoint = Endpoint, Model = Model, PackageFamilyName = PackageFamilyName, Capability = capability };
+    }
+
+    async Task<ExecutionResult> ILocalModelBridge.ExecuteAsync(LaunchRequest request, string? denialOutputDirectory,
+        Func<EvidenceEvent, Task> onEvent, TextReader? input, CancellationToken cancellationToken)
+    {
+        if (request.Policy.Mode != ExecutionMode.Enforced || !request.Policy.AllowLocalModel || request.Policy.AllowNetwork)
+            throw new ExecutionRefusedException("The selected model-only bridge requires explicitly enforced execution without broad networking.");
+        var peer = ClaimExecution();
+        try
+        {
+            var captures = denialOutputDirectory ??
+                Path.Combine(Path.GetDirectoryName(ProfileRoot)!, "ChangeProof-captures");
+            return await TrustedExecutionHost.ExecuteAsync(request, peer, captures,
+                evidence => onEvent(peer.Redact(evidence)), input, cancellationToken);
+        }
+        finally
+        {
+            await StopAsync();
+            await onEvent(ExecutionSupport.Event("localmodel.usage", "ChangeProof.LocalModelBridge",
+                $"Selected local text completion requests completed: {CompletedCompletions}; rejected: {RejectedRequests}; failed: {FailedRequests}. Session listener stopped; request content and session capability were not logged."));
+            if (FailedRequests > 0)
+                await onEvent(ExecutionSupport.Event("agent.error", "ChangeProof.LocalModelBridge",
+                    "Selected local inference transport failed; root exit and end_turn do not establish model/task success."));
+        }
     }
 
     internal EvidenceEvent Redact(EvidenceEvent evidence) => evidence with
@@ -302,27 +326,6 @@ public sealed class LocalModelBridge : IAsyncDisposable
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
         }
         return output.ToArray();
-    }
-
-    private static string ReadCurrentPackageFamily()
-    {
-        if (!OperatingSystem.IsWindows()) throw new ExecutionRefusedException("A verified Windows package identity is required.");
-        uint length = 0;
-        var result = GetCurrentPackageFamilyName(ref length, null);
-        if (length == 0) throw new ExecutionRefusedException("A verified in-process package identity is required (native code " + result + ").");
-        var family = new StringBuilder(checked((int)length));
-        result = GetCurrentPackageFamilyName(ref length, family);
-        if (result != 0) throw new ExecutionRefusedException("The current package identity could not be verified.", new System.ComponentModel.Win32Exception(result));
-        return family.ToString();
-    }
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetCurrentPackageFamilyName(ref uint length, StringBuilder? packageFamily);
-
-    internal static bool IsUnpackagedProcess()
-    {
-        uint length = 0;
-        return GetCurrentPackageFamilyName(ref length, null) == 15700;
     }
 
     internal async Task StopAsync()

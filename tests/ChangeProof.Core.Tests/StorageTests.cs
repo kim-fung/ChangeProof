@@ -18,6 +18,26 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public async Task ModelOptInPreservesLegacyWireDefaultsAndPersistsExplicitConsent()
+    {
+        var receipt = new SessionReceipt { Id = "model-opt-in" };
+        var legacyJson = ReceiptExporter.ToJson(receipt);
+        using (var legacy = JsonDocument.Parse(legacyJson))
+            Assert.False(legacy.RootElement.GetProperty("launch").GetProperty("policy")
+                .TryGetProperty("allowLocalModel", out _));
+        Assert.False(JsonSerializer.Deserialize<SessionReceipt>(legacyJson, ReceiptJson.Options)!
+            .Launch.Policy.AllowLocalModel);
+
+        receipt = receipt with { Launch = receipt.Launch with { Policy = new() { AllowLocalModel = true } } };
+        await new SessionStore(root).SaveAsync(receipt);
+        var loaded = Assert.IsType<SessionReceipt>(await new SessionStore(root).GetAsync(receipt.Id));
+        Assert.True(loaded.Launch.Policy.AllowLocalModel);
+        using var explicitOptIn = JsonDocument.Parse(ReceiptExporter.ToJson(loaded));
+        Assert.True(explicitOptIn.RootElement.GetProperty("launch").GetProperty("policy")
+            .GetProperty("allowLocalModel").GetBoolean());
+    }
+
+    [Fact]
     public async Task PersistsPartialReceiptsAcrossInstancesAndSupportsLiteralSearchUpdateAndDelete()
     {
         var store = new SessionStore(root);

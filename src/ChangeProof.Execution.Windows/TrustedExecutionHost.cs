@@ -195,7 +195,7 @@ internal static class TrustedExecutionHost
         TrustedModelPeer? peer = null;
         try
         {
-            if (!OperatingSystem.IsWindows() || !LocalModelBridge.IsUnpackagedProcess())
+            if (!OperatingSystem.IsWindows() || !TrustedModelPeer.IsUnpackagedProcess())
                 throw new ExecutionRefusedException("The execution creator must have normal unpackaged identity; no workload was launched.");
             using (var identity = WindowsIdentity.GetCurrent())
                 if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))

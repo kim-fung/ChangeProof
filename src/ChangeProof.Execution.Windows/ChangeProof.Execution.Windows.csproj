@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <InternalsVisibleTo Include="ChangeProof.ModelHost" />
     <InternalsVisibleTo Include="ChangeProof.Execution.Tests" />
     <InternalsVisibleTo Include="ChangeProof.Execution.Host" />
     <ProjectReference Include="..\ChangeProof.Core\ChangeProof.Core.csproj" />

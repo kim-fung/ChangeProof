@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChangeProof.Execution.Windows\ChangeProof.Execution.Windows.csproj" />
+    <ProjectReference Include="..\..\src\ChangeProof.ModelHost\ChangeProof.ModelHost.csproj" />
   </ItemGroup>
 </Project>

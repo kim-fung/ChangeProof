@@ -1,9 +1,12 @@
 using ChangeProof.Core;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ChangeProof.Execution.Windows;
 
 internal sealed class TrustedModelPeer
 {
+    internal const string CapabilityEnvironmentVariable = "CHANGEPROOF_LOCAL_MODEL_TOKEN";
     public required Uri Endpoint { get; init; }
     public required string Model { get; init; }
     public required string PackageFamilyName { get; init; }
@@ -25,7 +28,7 @@ internal sealed class TrustedModelPeer
         Validate();
         if (environment.ContainsKey("COPILOT_PROVIDERS_CONFIG"))
             throw new ExecutionRefusedException("A provider-file override is incompatible with the selected model-only bridge.");
-        environment[LocalModelBridge.CapabilityEnvironmentVariable] = Capability;
+        environment[CapabilityEnvironmentVariable] = Capability;
         environment["CHANGEPROOF_LOCAL_MODEL_ENDPOINT"] = Endpoint.AbsoluteUri;
         environment["COPILOT_PROVIDER_BASE_URL"] = Endpoint.AbsoluteUri;
         environment["COPILOT_PROVIDER_TYPE"] = "openai";
@@ -46,4 +49,25 @@ internal sealed class TrustedModelPeer
         value.Replace(Capability, "[REDACTED local-model capability]", StringComparison.OrdinalIgnoreCase);
 
     public EvidenceEvent Redact(EvidenceEvent evidence) => evidence with { Message = Redact(evidence.Message) };
+
+    internal static string ReadCurrentPackageFamily()
+    {
+        if (!OperatingSystem.IsWindows()) throw new ExecutionRefusedException("A verified Windows package identity is required.");
+        uint length = 0;
+        var result = GetCurrentPackageFamilyName(ref length, null);
+        if (length == 0) throw new ExecutionRefusedException("A verified in-process package identity is required (native code " + result + ").");
+        var family = new StringBuilder(checked((int)length));
+        result = GetCurrentPackageFamilyName(ref length, family);
+        if (result != 0) throw new ExecutionRefusedException("The current package identity could not be verified.", new System.ComponentModel.Win32Exception(result));
+        return family.ToString();
+    }
+
+    internal static bool IsUnpackagedProcess()
+    {
+        uint length = 0;
+        return GetCurrentPackageFamilyName(ref length, null) == 15700;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetCurrentPackageFamilyName(ref uint length, StringBuilder? packageFamily);
 }

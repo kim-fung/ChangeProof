@@ -12,7 +12,7 @@ public sealed class MxcExecutionBackend : IExecutionBackend
     private const string Source = "Microsoft.Mxc.Sdk/1.2.0/ProcessContainer";
     private readonly string denialOutputDirectory;
     private readonly bool defaultDenialDirectory;
-    private readonly LocalModelBridge? localModelBridge;
+    private readonly ILocalModelBridge? localModelBridge;
     private readonly TrustedModelPeer? trustedPeer;
     internal Func<int, Func<bool>, Task>? BeforeRootEvidence { get; init; }
     private static readonly string[] Limitations =
@@ -24,7 +24,11 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         "ProcessContainer shares the host filesystem: only the explicitly granted paths are permitted, not a disposable workspace clone."
     ];
 
-    public MxcExecutionBackend(string? denialOutputDirectory = null, LocalModelBridge? localModelBridge = null)
+    public MxcExecutionBackend(string? denialOutputDirectory) : this(denialOutputDirectory, null)
+    {
+    }
+
+    public MxcExecutionBackend(string? denialOutputDirectory = null, ILocalModelBridge? localModelBridge = null)
     {
         this.localModelBridge = localModelBridge;
         defaultDenialDirectory = denialOutputDirectory is null;
@@ -80,26 +84,8 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         var workspace = Validate(request);
         cancellationToken.ThrowIfCancellationRequested();
         if (request.Policy.AllowLocalModel && localModelBridge is not null)
-        {
-            var peer = localModelBridge.ClaimExecution();
-            try
-            {
-                var captures = defaultDenialDirectory
-                    ? Path.Combine(Path.GetDirectoryName(localModelBridge.ProfileRoot)!, "ChangeProof-captures")
-                    : denialOutputDirectory;
-                return await TrustedExecutionHost.ExecuteAsync(request, peer, captures,
-                    evidence => onEvent(peer.Redact(evidence)), input, cancellationToken);
-            }
-            finally
-            {
-                await localModelBridge.StopAsync();
-                await onEvent(Event("localmodel.usage", "ChangeProof.LocalModelBridge",
-                    $"Selected local text completion requests completed: {localModelBridge.CompletedCompletions}; rejected: {localModelBridge.RejectedRequests}; failed: {localModelBridge.FailedRequests}. Session listener stopped; request content and session capability were not logged."));
-                if (localModelBridge.FailedRequests > 0)
-                    await onEvent(Event("agent.error", "ChangeProof.LocalModelBridge",
-                        "Selected local inference transport failed; root exit and end_turn do not establish model/task success."));
-            }
-        }
+            return await localModelBridge.ExecuteAsync(request, defaultDenialDirectory ? null : denialOutputDirectory,
+                onEvent, input, cancellationToken);
         if (!GetCapability().Available)
             throw new ExecutionRefusedException("MXC native containment is unavailable; execution refused. Observation-only mode must be selected explicitly.");
         var executable = ExecutableDiscovery.Resolve(request.Executable)
