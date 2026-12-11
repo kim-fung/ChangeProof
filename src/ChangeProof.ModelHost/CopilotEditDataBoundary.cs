@@ -110,19 +110,23 @@ internal sealed class CopilotEditDataBoundary
                 Text(fingerprint, 128);
             if (root.TryGetProperty("usage", out var usage))
             {
-                Fields(usage, ["prompt_tokens", "completion_tokens", "total_tokens"]);
-                foreach (var item in usage.EnumerateObject())
-                    if (item.Value.ValueKind != JsonValueKind.Number ||
-                        !item.Value.TryGetInt32(out var count) || count < 0) throw Refused();
+                Fields(usage, ["prompt_tokens", "completion_tokens", "total_tokens",
+                    "prompt_tokens_details", "completion_tokens_details"]);
+                foreach (var name in new[] { "prompt_tokens", "completion_tokens", "total_tokens" })
+                    if (usage.TryGetProperty(name, out var count)) TokenCount(count);
+                ValidateTokenDetails(usage, "prompt_tokens_details", "cached_tokens", "prompt_tokens");
+                ValidateTokenDetails(usage, "completion_tokens_details", "reasoning_tokens", "completion_tokens");
             }
             var choices = Required(root, "choices");
             if (choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() != 1) throw Refused();
             var choice = choices[0];
-            Fields(choice, ["index", "message", "finish_reason"]);
+            Fields(choice, ["index", "message", "finish_reason", "logprobs"]);
+            if (choice.TryGetProperty("logprobs", out var logprobs) && logprobs.ValueKind != JsonValueKind.Null)
+                throw Refused();
             var choiceIndex = Required(choice, "index");
             if (choiceIndex.ValueKind != JsonValueKind.Number ||
                 !choiceIndex.TryGetInt32(out var index) || index != 0) throw Refused();
-            var message = NormalizeMessage(Required(choice, "message"));
+            var message = NormalizeResponseMessage(Required(choice, "message"));
             if (Text(Required(message, "role"), 16) != "assistant") throw Refused();
             var hasCall = message.TryGetProperty("tool_calls", out var calls);
             var finish = Text(Required(choice, "finish_reason"), 32);
@@ -141,6 +145,32 @@ internal sealed class CopilotEditDataBoundary
         }
     }
 
+    private JsonElement NormalizeResponseMessage(JsonElement message)
+    {
+        Fields(message, ["role", "content", "tool_calls", "reasoning_content", "refusal"]);
+        if (message.TryGetProperty("refusal", out var refusal) && refusal.ValueKind != JsonValueKind.Null)
+            throw Refused();
+        if (message.TryGetProperty("reasoning_content", out var reasoning) &&
+            !string.IsNullOrWhiteSpace(Text(reasoning, 1024)))
+            throw Refused();
+        var core = new Dictionary<string, JsonElement>();
+        foreach (var name in new[] { "role", "content", "tool_calls" })
+            if (message.TryGetProperty(name, out var value)) core.Add(name, value);
+        return NormalizeMessage(JsonSerializer.SerializeToElement(core));
+    }
+
+    private static int TokenCount(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var count) && count is >= 0 and <= 1_000_000
+            ? count : throw Refused();
+
+    private static void ValidateTokenDetails(JsonElement usage, string detailsName, string countName, string parentName)
+    {
+        if (!usage.TryGetProperty(detailsName, out var details)) return;
+        Fields(details, [countName]);
+        if (TokenCount(Required(details, countName)) > TokenCount(Required(usage, parentName)))
+            throw Refused();
+    }
+
     private JsonElement NormalizeMessage(JsonElement message)
     {
         var role = Text(Required(message, "role"), 16);
@@ -154,6 +184,8 @@ internal sealed class CopilotEditDataBoundary
                 if (content is null) throw Refused();
                 return JsonSerializer.SerializeToElement(new { role, content });
             }
+            if (content is not null && (content.Length > 1024 || !string.IsNullOrWhiteSpace(content)))
+                throw Refused();
             if (calls.ValueKind != JsonValueKind.Array || calls.GetArrayLength() != 1) throw Refused();
             var call = calls[0];
             Fields(call, ["id", "type", "function"]);
@@ -175,7 +207,7 @@ internal sealed class CopilotEditDataBoundary
             if (oldText.Length == 0) throw Refused();
             return JsonSerializer.SerializeToElement(new
             {
-                role, content, tool_calls = new[] { new
+                role, content = (string?)null, tool_calls = new[] { new
                 {
                     id, type = "function", function = new
                     {
