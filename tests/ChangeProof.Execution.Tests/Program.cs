@@ -146,6 +146,10 @@ try
     events.Clear();
     await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; });
     Check(events.Single().Kind == "collector.failure", "malformed denial report disclosed");
+    await using (var oversized = File.OpenWrite(fixtureReport)) oversized.SetLength(16 * 1024 * 1024 + 1);
+    events.Clear();
+    await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; });
+    Check(events.Single().Kind == "collector.failure", "oversized denial report disclosed without parsing");
 
     var enforced = new LaunchRequest
     {
