@@ -12,6 +12,14 @@ if (args.FirstOrDefault() == "--fixture")
     File.WriteAllText("allowed.txt", "fixture");
     return 0;
 }
+if (args.FirstOrDefault() == "--fixture-secrets")
+{
+    Console.Write("token=synthetic-");
+    await Task.Delay(100);
+    Console.WriteLine("secret");
+    Console.WriteLine(Environment.GetEnvironmentVariable("CHANGEPROOF_TEST_SECRET") is null ? "ENV_CLEARED" : "ENV_LEAK");
+    return 0;
+}
 
 if (!OperatingSystem.IsWindows())
 {
@@ -33,6 +41,10 @@ void Check(bool condition, string name)
 
 try
 {
+    if (args.FirstOrDefault() == "--agent-probe")
+        return await CopilotProbe.RunAsync(workspace, reports, args.ElementAtOrDefault(1));
+    if (args.FirstOrDefault() == "--codex-probe")
+        return await CodexProbe.RunAsync(workspace, reports, args.ElementAtOrDefault(1));
     var observation = new ObservationOnlyBackend();
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
@@ -72,6 +84,12 @@ try
     Check(events.Any(e => e.Kind == "process.started" && e.ProcessId > 0) &&
           events.Any(e => e.Kind == "process.exited" && e.ExitCode == 0), "root lifecycle recorded");
     Check(File.Exists(Path.Combine(workspace, "allowed.txt")), "fixture writes workspace");
+    events.Clear();
+    var eofResult = await observation.ExecuteAsync(interactive,
+        e => { events.Enqueue(e); return Task.CompletedTask; }, new StringReader("input ending with EOF\n"));
+    Check(eofResult.ExitCode == 0 &&
+        string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)).Contains("reply:input ending with EOF"),
+        "stdin EOF flushes and disposes writer before closing pipe");
 
     events.Clear();
     using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(600)))
@@ -84,6 +102,19 @@ try
         Check(stopped.Cancelled, "cancellation terminates workload awaiting stdin");
     }
     Check(events.Any(e => e.Kind == "process.exited"), "cancelled root exit recorded");
+    events.Clear();
+    Environment.SetEnvironmentVariable("CHANGEPROOF_TEST_SECRET", "synthetic-parent-value");
+    try
+    {
+        await observation.ExecuteAsync(interactive with { Arguments = ["--fixture-secrets"] },
+            e => { events.Enqueue(e); return Task.CompletedTask; });
+        var redacted = string.Concat(events.Select(e => e.Message));
+        Check(!redacted.Contains("synthetic-secret") && redacted.Contains("[REDACTED]"),
+            "secret split across native reads redacted as one line");
+        Check(redacted.Contains("ENV_CLEARED") && !redacted.Contains("ENV_LEAK"),
+            "unpermitted parent environment is not inherited");
+    }
+    finally { Environment.SetEnvironmentVariable("CHANGEPROOF_TEST_SECRET", null); }
 
     var fixtureReport = Path.Combine(reports, "synthetic.denials.json");
     await File.WriteAllTextAsync(fixtureReport, """
@@ -121,6 +152,26 @@ try
         if (capability.Limitations.Contains("Host advertises native deny-and-record capture."))
             Check(events.Any(e => e.Kind == "policy.denied"), "real MXC denial report collected");
         foreach (var e in events.Where(e => e.Kind == "collector.failure")) Console.WriteLine("  " + e.Message);
+        var privateDirectory = Directory.CreateDirectory(Path.Combine(workspace, "private")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(privateDirectory, "denied.txt"), "harmless nested private fixture");
+        events.Clear();
+        await native.ExecuteAsync(enforced with
+        {
+            Arguments = ["/d", "/c", "type private\\denied.txt >nul 2>nul & if errorlevel 1 (echo BLOCKED) else (echo LEAK)"],
+            Policy = enforced.Policy with { DeniedPaths = [privateDirectory], RequireDenialCapture = true }
+        }, e => { events.Enqueue(e); return Task.CompletedTask; });
+        output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
+        Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "explicit denied subtree overrides writable workspace");
+        Check(events.Any(e => e.Kind == "policy.denied"), "explicit denied subtree produces native denial evidence");
+        using var nativeCancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(800));
+        events.Clear();
+        var terminated = await native.ExecuteAsync(enforced with { Arguments = ["/d", "/c", "set /p answer=Enter:"] },
+            e => { events.Enqueue(e); return Task.CompletedTask; },
+            new ChannelReader(Channel.CreateUnbounded<string>().Reader), nativeCancellation.Token);
+        Check(terminated is { Contained: true, Cancelled: true }, "native workload awaiting stdin is terminated by cancellation");
+        Check(events.Any(e => e.Kind == "process.exited"), "native cancellation retains process exit evidence");
+        Check(!Directory.EnumerateFileSystemEntries(reports).Any(p => Directory.Exists(p)),
+            "per-run raw native reports removed after normalization");
     }
     else
     {

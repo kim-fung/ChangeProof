@@ -80,7 +80,7 @@ internal static class ExecutionSupport
     internal static async Task PumpInputAsync(TextReader input, Stream stream,
         CancellationToken cancellationToken)
     {
-        using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true);
+        await using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: false);
         var buffer = new char[1024];
         int count;
         while ((count = await input.ReadAsync(buffer.AsMemory(), cancellationToken).AsTask().WaitAsync(cancellationToken)) > 0)
@@ -88,7 +88,6 @@ internal static class ExecutionSupport
             await writer.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
             await writer.FlushAsync(cancellationToken);
         }
-        stream.Close();
     }
 
     internal static async Task SuperviseAsync(Task exit, params Task?[] streams)
