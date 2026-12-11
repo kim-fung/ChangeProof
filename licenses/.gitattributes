@@ -1,6 +1,5 @@
 # Preserve upstream legal-text bytes and provenance hashes across checkouts.
 /Microsoft.*/** -text
-/desktop/Microsoft.AspNetCore.App.Runtime.win-x64/** -text
 /SQLitePCLRaw-*/** -text
 /Tomlyn-*/** -text
 /PROVENANCE.json -text
