@@ -1,0 +1,125 @@
+ChangeProof: third-party licenses and notices
+============================================
+
+ChangeProof's own MIT license is in LICENSE. That license does not replace
+the separate terms of the third-party components described below.
+Keep this file, LICENSE, and the accompanying licenses directory together
+with redistributed binaries. The referenced files contain the actual
+upstream license and notice texts, not just license identifiers or links.
+Upstream texts are preserved without editorial changes.
+
+Distribution scope
+------------------
+The win-x64 CLI is framework-dependent: it distributes its application,
+NuGet dependencies and selected native runtime assets, NOT the .NET runtime.
+Users supply a compatible .NET runtime separately.
+
+The self-contained Windows desktop distribution additionally includes the
+.NET runtime. Its .NET 10.0.16 license and third-party notices are included
+here for that distribution. Their presence in the CLI's notices directory
+does not mean that the CLI bundles the .NET runtime.
+
+Desktop-only Windows App SDK, WinUI and Toolkit licensing material, when
+included in a desktop distribution, is under licenses\desktop\. Consult that
+directory's notices for its component versions and scope. This paragraph
+does not assert that desktop-only components ship in the CLI.
+
+Shared application dependency graph
+-----------------------------------
+Versions below are the resolved net10.0 dependency graph, not floating
+version ranges. The package metadata preserved alongside the licenses
+records the upstream license declaration, copyright and repository data.
+Source URLs, immutable revisions and file hashes are in
+licenses\PROVENANCE.json.
+
+1. Microsoft.Data.Sqlite 10.0.16
+   Microsoft.Data.Sqlite.Core 10.0.16
+   MIT; Copyright (c) .NET Foundation and Contributors.
+   Package copyright: Microsoft Corporation. All rights reserved.
+   Text and original package metadata:
+     licenses\Microsoft.Data.Sqlite-10.0.16\LICENSE.txt
+     licenses\Microsoft.Data.Sqlite-10.0.16\*.nuspec
+   License retrieved from the EF Core source subtree at the exact
+   dotnet/dotnet repository commit recorded in both packages.
+
+2. Microsoft.Mxc.Sdk 1.2.0
+   MIT; Copyright (c) Microsoft Corporation.
+     licenses\Microsoft.Mxc.Sdk-1.2.0\LICENSE.md
+     licenses\Microsoft.Mxc.Sdk-1.2.0\microsoft.mxc.sdk.nuspec
+   The package includes a managed SDK and native assets. Its package-level
+   MIT license is not a substitute for the nested native component notices.
+   Nested Rust dependency licenses and version/checksum provenance are at:
+     licenses\Microsoft.Mxc.Sdk-1.2.0\native-dependencies\
+   That inventory conservatively includes the upstream pinned Cargo.lock
+   dependency closure, including optional, build-only and other-platform
+   components. It is not a claim that every inventoried crate ships.
+   The Linux-musl gateway embeds Rust 1.93.1 standard-library code and musl
+   1.2.5 libc. Their full upstream runtime copyright/license texts are in:
+     licenses\Microsoft.Mxc.Sdk-1.2.0\Rust-1.93.1\
+     licenses\Microsoft.Mxc.Sdk-1.2.0\musl-1.2.5\
+   Rust's standard-library copyright report also includes other-platform
+   components. The Rust compiler itself is not distributed.
+   See licenses\Microsoft.Mxc.Sdk-1.2.0\REDISTRIBUTION-STATUS.txt for the
+   Windows native toolchain provenance limitation and native source access.
+
+3. Microsoft.WSL.Containers 3.0.5 (nested inside Microsoft.Mxc.Sdk)
+   MIT; Copyright (c) Microsoft Corporation.
+     licenses\Microsoft.WSL.Containers-3.0.5\LICENSE
+     licenses\Microsoft.WSL.Containers-3.0.5\NOTICE.txt
+     licenses\Microsoft.WSL.Containers-3.0.5\Microsoft.WSL.Containers.nuspec
+   The package's win-x64 wslcsdk.dll was SHA-256 matched against the DLL
+   inside Microsoft.Mxc.Sdk 1.2.0. Its complete original NOTICE.txt is
+   preserved, including third-party terms and upstream source-access
+   information. The notice covers upstream WSL components more broadly;
+   this application does not thereby distribute a complete WSL installation.
+
+4. SQLitePCLRaw.bundle_e_sqlite3 2.1.14
+   SQLitePCLRaw.core 2.1.14
+   SQLitePCLRaw.lib.e_sqlite3 2.1.14
+   SQLitePCLRaw.provider.e_sqlite3 2.1.14
+   Apache License 2.0; Copyright 2014-2024 SourceGear, LLC.
+     licenses\SQLitePCLRaw-2.1.14\LICENSE.TXT
+     licenses\SQLitePCLRaw-2.1.14\NOTICE.TXT
+     licenses\SQLitePCLRaw-2.1.14\*.nuspec
+   The unabridged upstream NOTICE includes the SQLite public-domain
+   dedication/blessing and historical SourceGear/Zumero and MS Open Tech
+   notices. It also discusses optional SQLCipher/OpenSSL configurations;
+   the e_sqlite3 bundle selected here is not a SQLCipher bundle.
+   The exact release source has Version 2.1.14 and FileVersion 2.1.14.3207,
+   matching the cached managed assembly. System.Memory is not a separate
+   resolved NuGet package for this net10.0 application.
+
+5. Tomlyn 0.19.0
+   BSD 2-Clause; Copyright (c) 2019-2022, Alexandre Mutel.
+     licenses\Tomlyn-0.19.0\license.txt
+     licenses\Tomlyn-0.19.0\tomlyn.nuspec
+   The copyright, both redistribution conditions and disclaimer are
+   preserved from the exact source commit recorded by the package.
+
+.NET runtime: self-contained desktop only
+----------------------------------------
+Microsoft.NETCore.App.Runtime.win-x64 10.0.16
+MIT; Copyright (c) .NET Foundation and Contributors.
+Package copyright: Microsoft Corporation. All rights reserved.
+  licenses\Microsoft.NETCore.App.Runtime.win-x64-10.0.16\LICENSE.TXT
+  licenses\Microsoft.NETCore.App.Runtime.win-x64-10.0.16\THIRD-PARTY-NOTICES.TXT
+  licenses\Microsoft.NETCore.App.Runtime.win-x64-10.0.16\*.nuspec
+
+These are byte-for-byte copies from the exact 10.0.16 runtime pack, including
+its full third-party copyright/license inventory. They are not a generic
+MIT template. ASP.NET Core and Windows Desktop runtime packs are not
+asserted to be dependencies of this WinUI application.
+
+Redistribution
+--------------
+Retain applicable copyright notices, license terms and disclaimers and
+observe each upstream license's conditions, including any source or
+relinking requirements that apply to components actually redistributed.
+For the conservatively inventoried MPL-2.0 component option-ext 0.2.0,
+Source Code Form is available through the exact public source archive URL
+and checksum in native-dependencies\PROVENANCE.json; the MPL text is retained
+in that component's directory. ChangeProof does not modify that component.
+For r-efi's alternative licenses, this distribution selects its MIT grant.
+Do not treat an upstream project's trademarks as an endorsement.
+No upstream binaries, source code, container images or model weights are
+part of this licensing-text directory.

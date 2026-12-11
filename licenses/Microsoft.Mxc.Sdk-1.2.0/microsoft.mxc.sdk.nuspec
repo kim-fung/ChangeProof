@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>Microsoft.Mxc.Sdk</id>
+    <version>1.2.0</version>
+    <authors>Microsoft</authors>
+    <owners>Microsoft</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <license type="file">LICENSE.md</license>
+    <licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/microsoft/mxc</projectUrl>
+    <description>.NET SDK for MXC (Microsoft eXecution Container), including Windows, Linux, and macOS native runtime assets.</description>
+    <copyright>© Microsoft Corporation. All rights reserved.</copyright>
+    <tags>mxc sandbox isolation security</tags>
+    <repository type="git" url="https://github.com/microsoft/mxc" />
+    <dependencies>
+      <group targetFramework="net8.0" />
+      <group targetFramework="net10.0" />
+    </dependencies>
+  </metadata>
+</package>

@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "scope": "Shared CLI/Core/Execution/Review NuGet graph and self-contained desktop .NET runtime legal texts. Desktop UI legal texts have independent provenance in licenses/desktop.",
+  "resolved_from": "src/ChangeProof.Cli/obj/project.assets.json, net10.0; win-x64 publish verified separately",
+  "packages": [
+    {
+      "id": "Microsoft.Data.Sqlite",
+      "version": "10.0.16",
+      "package_sha512": "5B9bEGxvw62yexQBj+6dgJn8+RGl6Qpv5VpkKECL9xOSBR5JHaGkvyM9MeqAhiG3Zm6AUIsU825xcdYtwFNmFA==",
+      "license_declaration": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "70751fcf866e05a69b085a8d9e233b5da81aef80"
+      }
+    },
+    {
+      "id": "Microsoft.Data.Sqlite.Core",
+      "version": "10.0.16",
+      "package_sha512": "w0qH5+JgxjOA8zi3NzJLT5FQZ0LG9+SNeX/yS9lori8gNHy8BrmlKrsrn5sJHGtOnsgTwNksAw1f2knu4uMnxg==",
+      "license_declaration": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "70751fcf866e05a69b085a8d9e233b5da81aef80"
+      }
+    },
+    {
+      "id": "Microsoft.Mxc.Sdk",
+      "version": "1.2.0",
+      "package_sha512": "UWeDczl5GuHg3eIOFWP+BlwIB6eNkw9p2evBfKnLm9wjsBAHCqvCHbsSTyvED/LNPAvN5ki4rFZggmIunTKuBA==",
+      "license_declaration": "LICENSE.md",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/microsoft/mxc"
+      },
+      "portable_pdb_source_link": "https://raw.githubusercontent.com/microsoft/mxc/d666552e8d88074f337ac522973341221f5f15cb/*"
+    },
+    {
+      "id": "SQLitePCLRaw.bundle_e_sqlite3",
+      "version": "2.1.14",
+      "package_sha512": "j/g9F8XbcmnNbrllJ9wTj3+CP2PjwKWFASgtrO8ClSPT3qQrAAwbhjUhHef3s4i4L4baIrJH5EPfbn1sRx/KHg==",
+      "license_declaration": "Apache-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/ericsink/SQLitePCL.raw"
+      }
+    },
+    {
+      "id": "SQLitePCLRaw.core",
+      "version": "2.1.14",
+      "package_sha512": "vxQqUv9cJrqFcFTzufoRAG3eumjsyO/FEVcFlSRxp/Bf8D7Y7TTC2aFi0gPQJcccstNo4sliSN9/THCHDgIWuw==",
+      "license_declaration": "Apache-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/ericsink/SQLitePCL.raw"
+      }
+    },
+    {
+      "id": "SQLitePCLRaw.lib.e_sqlite3",
+      "version": "2.1.14",
+      "package_sha512": "6oIc2tLdN5JFjHgm6Csa/NbKMfy2U0yww0VN5lO7u5K0dPC8Eo5MwPjZKpF4QHLrhAFpy67CBx1LuXArlQgDJw==",
+      "license_declaration": "Apache-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/ericsink/SQLitePCL.raw"
+      }
+    },
+    {
+      "id": "SQLitePCLRaw.provider.e_sqlite3",
+      "version": "2.1.14",
+      "package_sha512": "EERldz5SfCg2vJf/yaHstvuGSM9CD5rHSWq34fn3oyADLMInrlQ5qwkemmy2Cp0eEGvpl2awYFsfWhPS7PtLlA==",
+      "license_declaration": "Apache-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/ericsink/SQLitePCL.raw"
+      }
+    },
+    {
+      "id": "Tomlyn",
+      "version": "0.19.0",
+      "package_sha512": "XShdDCWTT14GZQK616101seRbL8hlsDdXw4SdPE4zWg7nJNk0/KtUdciHR+UJE0PmjcazwuveqX99xTYg6rgsg==",
+      "license_declaration": "BSD-2-Clause",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/xoofx/Tomlyn",
+        "commit": "ee3e3ca5b1f016b0db21ceb74d6c85d28a08ca16"
+      }
+    },
+    {
+      "id": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "10.0.16",
+      "scope": "self-contained desktop only; not bundled by the framework-dependent CLI",
+      "package_sha512": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A==",
+      "repository": {
+        "url": "https://github.com/dotnet/dotnet",
+        "commit": "70751fcf866e05a69b085a8d9e233b5da81aef80"
+      }
+    }
+  ],
+  "public_source_revisions": {
+    "Microsoft.Data.Sqlite_and_NETCore_runtime": "dotnet/dotnet@70751fcf866e05a69b085a8d9e233b5da81aef80",
+    "SQLitePCLRaw": "ericsink/SQLitePCL.raw@a89750630f7f00038489eb41952c6edd9d189f60 (release commit 2.1.14; Directory.Build.props FileVersion 2.1.14.3207 matches cached assembly)",
+    "Tomlyn": "xoofx/Tomlyn@ee3e3ca5b1f016b0db21ceb74d6c85d28a08ca16",
+    "Microsoft.Mxc.Sdk": "microsoft/mxc@d666552e8d88074f337ac522973341221f5f15cb (net10.0 portable PDB SourceLink and public v1.2.0 tag agree; nuspec does not record a commit)",
+    "Microsoft.WSL.Containers": "microsoft/WSL@e7ef9a88db1e5e5745ed93bdce3eb9d8ee5f8aee (3.0.5 tag) and exact 3.0.5 package embedded in MXC release source"
+  },
+  "nested_WSL_win_x64_DLL_sha256": "b17d70b14c0ade45b1430f01fad8433269f0536f7dee90c019b5f2daf3bc46c2",
+  "limitations": [
+    "See Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt: exact Windows Microsoft Rust standard-library notice inventory is not publicly verified.",
+    "SQLitePCLRaw NOTICE and WSL NOTICE are preserved in full even where they mention optional/nonredistributed configurations."
+  ],
+  "files": [
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/LICENSE.txt",
+      "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+      "source": "https://raw.githubusercontent.com/dotnet/dotnet/70751fcf866e05a69b085a8d9e233b5da81aef80/src/efcore/LICENSE.txt"
+    },
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/microsoft.data.sqlite.core.nuspec",
+      "sha256": "c68dfe66c132478a4267dff6584ac51bdbbdc21dc58bcb6dbba3f494919e02dd",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/microsoft.data.sqlite.nuspec",
+      "sha256": "b466491ad9eedc309265e499a00a8cb6417277f368f3096b19dccf8f703c32fe",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/LICENSE.md",
+      "sha256": "d9a1b1e30d633d5732ea18e3cba9538d293ebc53e1a9e4e96ab739e0c5c4f1cb",
+      "source": "Microsoft.Mxc.Sdk/1.2.0 NuGet package member LICENSE.md"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/microsoft.mxc.sdk.nuspec",
+      "sha256": "448dbeea6e2e11f9792d5a27f1ccd47fe51dfba0ff6553d0f9591c972f0e079a",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/musl-1.2.5/PROVENANCE.json",
+      "sha256": "d1458be7f29d0d12f3536c7bd204e23bf95b886fa9f01d2706f091a6d1231d49",
+      "source": "Nested manifest records original sources, extraction scope and per-file hashes"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/PROVENANCE.json",
+      "sha256": "a05d65ad792d8b8381c8e9efb14b56d520d6802130002612efabf78613714309",
+      "source": "Nested manifest records original sources, extraction scope and per-file hashes"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt",
+      "sha256": "1f2b07d97923173ee9ed8af27caebfdb57dac78fea931efd4c90d9cbf3b7f647",
+      "source": "ChangeProof redistribution scope/provenance explanation; not an upstream license"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/PROVENANCE.json",
+      "sha256": "307868c9c7077833643c87f35f78a5febc5d3bb9dc5d96106ce4cfe08d881879",
+      "source": "Nested manifest records original sources, extraction scope and per-file hashes"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/LICENSE.TXT",
+      "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+      "source": "Microsoft.NETCore.App.Runtime.win-x64/10.0.16 NuGet package member LICENSE.TXT"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/microsoft.netcore.app.runtime.win-x64.nuspec",
+      "sha256": "9e7f9633c4b015c97e8328bd3f3d52cb3e4097c8145429bb4dc07b2807cd2efc",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+      "source": "Microsoft.NETCore.App.Runtime.win-x64/10.0.16 NuGet package member THIRD-PARTY-NOTICES.TXT"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "source": "https://raw.githubusercontent.com/microsoft/WSL/e7ef9a88db1e5e5745ed93bdce3eb9d8ee5f8aee/LICENSE"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/Microsoft.WSL.Containers.nuspec",
+      "sha256": "1570be7fbb56572de612384ec3213715157eb389dec7c0c46f8721f2a8f77f92",
+      "source": "https://raw.githubusercontent.com/microsoft/mxc/d666552e8d88074f337ac522973341221f5f15cb/src/mxc-sdk/build/wslc_common/Microsoft.WSL.Containers.3.0.5.nupkg#Microsoft.WSL.Containers.nuspec"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/NOTICE.txt",
+      "sha256": "a57ea6cfd6a9bc2dd690fee70ddc2a861ba34ebd78c3c43f6eb205a09b52178b",
+      "source": "https://raw.githubusercontent.com/microsoft/mxc/d666552e8d88074f337ac522973341221f5f15cb/src/mxc-sdk/build/wslc_common/Microsoft.WSL.Containers.3.0.5.nupkg#NOTICE.txt"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/LICENSE.TXT",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/a89750630f7f00038489eb41952c6edd9d189f60/LICENSE.TXT"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/NOTICE.TXT",
+      "sha256": "485b276b3d2bfaa26df348e1e5c84df3648981e09b88531a6a53006f0705c24b",
+      "source": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/a89750630f7f00038489eb41952c6edd9d189f60/NOTICE.TXT"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.bundle_e_sqlite3.nuspec",
+      "sha256": "3c5ba0a870e25cc979e43506eef88ab4953366a3e3cc29f63b5374c4fb6428d0",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.core.nuspec",
+      "sha256": "5f9d58e094bce12af35dcb6a2607519abd8f062533eb1624232fb73f5af6f07f",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.lib.e_sqlite3.nuspec",
+      "sha256": "add3ac54e9de2712168cf2f35819c383b4c371c53888830e188581ab1a62fbde",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.provider.e_sqlite3.nuspec",
+      "sha256": "5325f63b1a50e28398eccf895be6527f7e6efd249966c68a5ad74cb4f0b9218c",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    },
+    {
+      "path": "licenses/Tomlyn-0.19.0/license.txt",
+      "sha256": "d5044cd5e1438c78e9ba08ddc78d2d15d97e27456c0ed1aa653713705e302897",
+      "source": "https://raw.githubusercontent.com/xoofx/Tomlyn/ee3e3ca5b1f016b0db21ceb74d6c85d28a08ca16/license.txt"
+    },
+    {
+      "path": "licenses/Tomlyn-0.19.0/tomlyn.nuspec",
+      "sha256": "e6898701321604852012d6d3b9782a3a14ba76d0563eb666749455aa293b1f9d",
+      "source": "Original nuspec from the exact NuGet package identified in this file"
+    }
+  ]
+}
