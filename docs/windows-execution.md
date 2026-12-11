@@ -95,29 +95,49 @@ about creating a file does not establish that the agent edited anything.
 
 MXC 1.2.0 has a packaged-creator/own-proxy-peer limitation tracked in
 [microsoft/mxc#1803](https://github.com/microsoft/mxc/issues/1803).
-Model-only sessions therefore use the fixed installation-relative
-`ExecutionHost\ChangeProof.Execution.Host.exe` solely to create the requested
-MXC container. The host verifies that it is unpackaged and non-elevated.
-The agent itself starts only inside native containment; missing or invalid
-host deployment never triggers an uncontained fallback.
-
-The host targets .NET 10 and publishes a complete self-contained `win-x64`
-payload. The current component looks only in its installation-relative
-`ExecutionHost` subdirectory; it never selects a helper from a workspace or
-PATH. This layout supports the **unpackaged transport fixture only**.
-Actual desktop deployment established that an image inside the registered
-MSIX acquires package identity. The host therefore correctly refuses with
+The original installation-relative `ExecutionHost` layout supported the
+**unpackaged transport fixture only**. Actual desktop deployment established
+that an image inside the registered MSIX acquires package identity. The host
+therefore correctly refused with
 "execution creator must have normal unpackaged identity; no workload was
 launched." The bridge reported zero completed, rejected and failed requests
 and stopped its listener; no contained model request occurred.
 
-A supported packaged integration would require a separately distributed,
-explicitly installed, durable unpackaged companion with a fixed version-bound
-trusted installation and verification against this build's trusted manifest
-or signature. That prerequisite is **not implemented or supplied** here.
-There is no automatic installation, temporary relocation, identity removal,
-identity spoofing, undocumented breakaway, or weaker containment fallback.
-The packaged feature remains unavailable at this upstream/deployment limit.
+The staging-only replacement reuses the standalone Windows CLI as an explicitly
+installed companion. Its `companion serve` entry point implements the same
+private control protocol and verifies native unpackaged identity and a
+non-elevated token before workload admission. The agent still starts only
+inside native containment. This is not a packaged deployment success claim:
+the installed companion and the real desktop-parent path require independent
+verification before enabling the model option.
+
+The only execution location is the per-user
+`LocalApplicationData\Programs\ChangeProof\Companion\<buildId>\changeproof.exe`.
+There is no caller-supplied executable path or PATH search. The desktop must
+ship the exact trusted `ChangeProof.Companion.json` as package content, containing
+the expected executable, complete file lengths/hashes and build identity.
+That identity is the SHA-256 of ordinal-sorted relative paths, lengths and file
+hashes, not a self-reported version. Candidate validation rejects missing,
+changed, unexpected or unsafe contents and retains expected file handles
+without write/delete sharing.
+
+**The candidate remains refused before launch.** Retaining existing-file and
+ancestor handles does not prevent adding a new loader-probed file or directory.
+The [documented directory-content oplock semantics](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_request_oplock)
+are advisory, not a synchronous membership barrier. Bounded local fixed-NTFS
+controls granted an RH oplock, then observed separate-process
+`CreateDirectoryW` and `CreateFileW(CREATE_NEW)` succeed while handles remained
+held and before acknowledgement. A later change notification or cancellation
+cannot establish that the new entry was never visible.
+
+The staging CLI's manifest builder, explicit installation command and native
+identity diagnostic are engineering artifacts, not a supported deployment or
+an enabled model mode. No companion was provisioned for desktop execution.
+A conventional prerequisite is an independently trusted, write-protected
+unpackaged installation with verified loadable assets, followed by the real
+packaged HTTP and named-interaction controls. No ACL/policy changes, automatic
+installation, per-run extraction, identity removal/spoofing, undocumented
+breakaway or weaker containment fallback was used.
 
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
@@ -285,24 +305,17 @@ Synthetic ACP tests separately cover initial/follow-up prompt translation,
 permission rejection, protocol evidence, authentication failure and JSON-safe
 redaction. They are labeled synthetic and do not stand in for a real agent.
 
-The optional split-host transport control requires a currently installed
-package-family identity and the published helper in the test output's
-`ExecutionHost` subdirectory:
-
-```powershell
-dotnet build tests\ChangeProof.Execution.Tests
-$testOutput = dotnet msbuild tests\ChangeProof.Execution.Tests\ChangeProof.Execution.Tests.csproj -getProperty:TargetDir
-dotnet publish src\ChangeProof.Execution.Host -c Debug -o (Join-Path $testOutput ExecutionHost)
-dotnet run --project tests\ChangeProof.Execution.Tests -- --execution-host-controls ACTUAL_INSTALLED_PFN
-```
-
-Its eight real native checks cover capture-required contained execution,
+The earlier unpackaged split-host transport fixture's eight real native checks
+covered capture-required contained execution,
 verified unpackaged runtime identity, stdin/EOF and forged-control output,
 capability-echo redaction, capture cleanup, cancellation with native exit
 evidence, forced helper termination without a surviving root or raw captures,
 and private parent EOF with explicit transport failure. No
-inference is requested by this transport-only fixture. It does not replace
-the actual packaged listener HTTP controls or a real model-backed agent turn.
+inference was requested by that transport-only fixture. These are historical
+component results, not passes for the current disabled companion path. Its
+positive fixture cannot be promoted until the immutable-install prerequisite
+is met; refusal is currently required. It does not replace the actual packaged
+listener HTTP controls or a real model-backed agent turn.
 
 ### Named agent feasibility
 

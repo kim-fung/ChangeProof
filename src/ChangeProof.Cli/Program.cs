@@ -32,6 +32,8 @@ internal static class Cli
                     workspace preview ID --isolated-root PATH --target-root PATH --path RELATIVE_PATH
                     workspace apply ID --isolated-root PATH --target-root PATH --path RELATIVE_PATH --confirm-workspace-write
                     doctor
+                    companion install
+                    companion identity
 
                     Global: --storage PATH (before --). Default: local application data\ChangeProof.
                     Run policy: --read-only PATH, --writable PATH, --deny PATH (repeatable),
@@ -46,6 +48,10 @@ internal static class Cli
                     Observation-only runs are NOT sandboxed. Agent network behavior is independent.
                     Exports may contain sensitive evidence despite best-effort redaction; explicit confirmation is required.
                     Agent names: claude, codex, copilot, opencode; custom mappings: agents.json in storage root.
+                    Companion install is an explicit, one-time per-user installation from a
+                    manifest-bearing CLI distribution, outside any execution session.
+                    These companion commands are staging-only: immutable installation
+                    membership is not established, so model execution remains unavailable.
                     """);
                 return 0;
             }
@@ -71,6 +77,20 @@ internal static class Cli
             var ct = cancellation.Token;
             switch (args[0])
             {
+                case "companion" when args.Length == 2:
+                    switch (args[1])
+                    {
+                        case "install":
+                            Console.WriteLine(CliCompanion.InstallFromDistribution(AppContext.BaseDirectory));
+                            return 0;
+                        case "identity":
+                            Console.WriteLine(JsonSerializer.Serialize(CliCompanion.ReadIdentity(), ReceiptJson.Options));
+                            return 0;
+                        case "serve":
+                            return await TrustedExecutionHost.RunServerAsync();
+                        default:
+                            throw new ArgumentException("Use companion install or companion identity.");
+                    }
                 case "doctor":
                     Console.WriteLine(JsonSerializer.Serialize(new
                     {

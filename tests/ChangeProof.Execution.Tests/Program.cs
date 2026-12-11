@@ -114,6 +114,26 @@ try
         throw new Exception("Missing model-only bridge was accepted.");
     }
     catch (ExecutionRefusedException) { Check(true, "model-only policy refuses missing bridge before workload admission"); }
+    try
+    {
+        await TrustedExecutionHost.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Arguments = ["/q", "/d", "/c", "echo unexpected>companion-marker.txt"],
+            Policy = new() { AllowLocalModel = true, AllowIsolatedGui = true }
+        }, new TrustedModelPeer
+        {
+            Endpoint = new Uri("http://127.0.0.1:49191/v1"), Model = "synthetic-no-inference",
+            PackageFamilyName = "synthetic-unadmitted-peer", Capability = new string('A', 64)
+        }, reports, _ => throw new Exception("Unavailable companion reached helper/workload admission."),
+            null, CancellationToken.None);
+        throw new Exception("Companion without enforceable installation pin was admitted.");
+    }
+    catch (ExecutionRefusedException)
+    {
+        Check(!File.Exists(Path.Combine(workspace, "companion-marker.txt")),
+            "missing or unenforceable companion pin refuses before helper/root admission and marker creation");
+    }
 
     var events = new ConcurrentQueue<EvidenceEvent>();
     var input = Channel.CreateUnbounded<string>();

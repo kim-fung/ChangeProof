@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using System.Security.Principal;
 using System.Threading.Channels;
 using ChangeProof.Core;
 
@@ -29,11 +28,9 @@ internal static class TrustedExecutionHost
     {
         cancellationToken.ThrowIfCancellationRequested();
         peer.Validate();
-        var hostRoot = Path.Combine(AppContext.BaseDirectory, "ExecutionHost");
-        var executable = Path.Combine(hostRoot, "ChangeProof.Execution.Host.exe");
-        if (!File.Exists(executable) || !File.Exists(Path.Combine(hostRoot, "ChangeProof.Execution.Host.dll")))
-            throw new ExecutionRefusedException("The installation-pinned execution host is missing; no workload was launched.");
-        ValidateInstallationGrants(request, AppContext.BaseDirectory);
+        using var companion = CliCompanion.Acquire(request);
+        var hostRoot = companion.InstallationDirectory;
+        var executable = companion.ExecutablePath;
         var workload = ExecutableDiscovery.Resolve(request.Executable)
             ?? throw new FileNotFoundException("The selected workload executable was not found.");
         var privateCaptures = Path.Combine(captureRoot, "host-" + Guid.NewGuid().ToString("N"));
@@ -47,7 +44,6 @@ internal static class TrustedExecutionHost
                 throw new ExecutionRefusedException("Private capture storage must be outside every workload grant.");
         }
         using var captures = new OwnedCaptureDirectory(privateCaptures);
-        using var imagePin = new FileStream(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
         var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = hostRoot, UseShellExecute = false, CreateNoWindow = true,
@@ -55,6 +51,8 @@ internal static class TrustedExecutionHost
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
+        start.ArgumentList.Add("companion");
+        start.ArgumentList.Add("serve");
         start.Environment.Clear();
         start.Environment["SYSTEMROOT"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         start.Environment["LOCALAPPDATA"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -68,8 +66,8 @@ internal static class TrustedExecutionHost
         var finished = false;
         try
         {
-            await onEvent(ExecutionSupport.Event("backend.helper", "ChangeProof.Execution.Host",
-                "Installation-pinned execution-creator transport started; identity and elevation validation precede workload admission. This is not an agent process.", host.Id));
+            await onEvent(ExecutionSupport.Event("backend.helper", "changeproof companion serve",
+                "Build-manifest-pinned CLI companion transport started; identity and elevation validation precede workload admission. This is not an agent process.", host.Id));
             await WriteAsync(host.StandardInput, writes, new HostFrame
             { Kind = "start", Request = request with { Executable = workload }, Peer = peer, CaptureRoot = privateCaptures }, io.Token);
             var reading = ReadResultAsync();
@@ -195,11 +193,11 @@ internal static class TrustedExecutionHost
         TrustedModelPeer? peer = null;
         try
         {
-            if (!OperatingSystem.IsWindows() || !TrustedModelPeer.IsUnpackagedProcess())
+            var identity = CliCompanion.ReadIdentity();
+            if (!identity.IsUnpackaged)
                 throw new ExecutionRefusedException("The execution creator must have normal unpackaged identity; no workload was launched.");
-            using (var identity = WindowsIdentity.GetCurrent())
-                if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
-                    throw new ExecutionRefusedException("The execution creator must not run elevated; no workload was launched.");
+            if (identity.IsElevated)
+                throw new ExecutionRefusedException("The execution creator must not run elevated; no workload was launched.");
             var start = await ReadAsync(reader, cancelled.Token);
             if (start is not { Kind: "start", Request: not null, Peer: not null, CaptureRoot: not null } ||
                 start.Request.Policy.Mode != ExecutionMode.Enforced || !start.Request.Policy.AllowLocalModel ||
@@ -207,7 +205,7 @@ internal static class TrustedExecutionHost
                 throw new ExecutionRefusedException("The execution host accepts only explicit native model-only sessions.");
             peer = start.Peer;
             peer.Validate();
-            ValidateInstallationGrants(start.Request, Directory.GetParent(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))!.FullName);
+            ValidateInstallationGrants(start.Request, AppContext.BaseDirectory);
             var admitted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var backend = new MxcExecutionBackend(peer, start.CaptureRoot)
             {
@@ -220,7 +218,7 @@ internal static class TrustedExecutionHost
                 }
             };
             await WriteAsync(writer, writes, new HostFrame { Kind = "evidence", Evidence = ExecutionSupport.Event(
-                "backend.helper.identity", "ChangeProof.Execution.Host", "Verified unpackaged execution creator; agent launch remains native-contained.") }, CancellationToken.None);
+                "backend.helper.identity", "changeproof companion serve", "Verified native unpackaged, non-elevated CLI execution creator; agent launch remains native-contained.") }, CancellationToken.None);
             var execution = backend.ExecuteAsync(start.Request, evidence => WriteAsync(writer, writes,
                 new HostFrame { Kind = "evidence", Evidence = peer.Redact(evidence) }, CancellationToken.None),
                 new ChannelInput(input.Reader), cancelled.Token);
