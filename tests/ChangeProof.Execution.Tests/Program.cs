@@ -3,6 +3,9 @@ using System.Threading.Channels;
 using ChangeProof.Core;
 using ChangeProof.Execution.Windows;
 
+if (args.FirstOrDefault() == "--model-bridge-http-controls")
+    return await LocalModelBridgeFixtures.RunHttpControlsAsync();
+
 if (args.FirstOrDefault() == "--fixture")
 {
     Console.Write("prompt>");
@@ -42,6 +45,11 @@ void Check(bool condition, string name)
 
 try
 {
+    if (args.FirstOrDefault() == "--execution-host-controls")
+    {
+        if (args.Length != 2) throw new ArgumentException("Specify --execution-host-controls <installed-package-family>.");
+        return await ExecutionHostFixtures.RunAsync(workspace, reports, args[1]);
+    }
     if (args.FirstOrDefault() == "--agent-probe")
         return await CopilotProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
     if (args.FirstOrDefault() == "--codex-probe")
@@ -60,6 +68,7 @@ try
     }
     var observation = new ObservationOnlyBackend();
     await AcpFixtures.RunAsync(Check);
+    await LocalModelBridgeFixtures.RunAsync(Check);
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
     var capability = native.GetCapability();
@@ -85,6 +94,16 @@ try
         throw new Exception("Native backend silently accepted observation policy.");
     }
     catch (ExecutionRefusedException) { Check(true, "native backend explicitly refuses observation policy before admission"); }
+    try
+    {
+        await native.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Policy = new ExecutionPolicy { AllowLocalModel = true }
+        }, _ => throw new Exception("Unbound model-only policy reached evidence collection."));
+        throw new Exception("Missing model-only bridge was accepted.");
+    }
+    catch (ExecutionRefusedException) { Check(true, "model-only policy refuses missing bridge before workload admission"); }
 
     var events = new ConcurrentQueue<EvidenceEvent>();
     var input = Channel.CreateUnbounded<string>();
@@ -114,6 +133,13 @@ try
     Check(eofResult.ExitCode == 0 &&
         string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)).Contains("reply:input ending with EOF"),
         "stdin EOF flushes and disposes writer before closing pipe");
+    using (var unicode = new MemoryStream())
+    {
+        var text = new string('x', 1023) + "\U0001F680\n";
+        await ExecutionSupport.PumpInputAsync(new StringReader(text), unicode, CancellationToken.None);
+        Check(System.Text.Encoding.UTF8.GetString(unicode.ToArray()) == text,
+            "UTF-8 input preserves surrogate pairs split across flushed read chunks");
+    }
 
     events.Clear();
     using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(600)))

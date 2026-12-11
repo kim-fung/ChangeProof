@@ -38,6 +38,80 @@ The current core policy exposes only a coarse explicit `AllowNetwork` switch,
 not per-domain allow rules. It should not be enabled for an untrusted workload
 merely to make authentication work.
 
+### Selected local-model-only sessions
+
+**Component checkpoint, not a release approval:** native transport controls
+pass; the actual packaged listener and named-model end-to-end path remain
+release gates. Do not expose this opt-in to users on transport evidence alone.
+
+The separate, default-false `AllowLocalModel` policy is not broad network
+access. It requires an explicitly started `LocalModelBridge` inside the
+real packaged desktop process and rejects combination with `AllowNetwork`.
+The bridge verifies a selected model at a numeric HTTP loopback `/v1`
+service, then listens on a fresh IPv4 loopback port. MXC receives only that
+exact proxy endpoint and the actual desktop package-family identity.
+General host-loopback access and direct public/private egress remain denied.
+The native proxy arrangement requires the broader, bidirectional
+`privateNetworkClientServer` capability; receipts disclose this separately
+from the narrower identity/port scope established by native controls.
+
+The bridge exposes only authenticated `/v1/models` metadata synthesized for
+the selected model and bounded `/v1/chat/completions`. It reconstructs
+selected-model text messages, limits output to 128 tokens, and does not
+forward tools, media, destination overrides, management routes, credentials,
+cookies, redirects or CONNECT tunnels. Request/response bounds are 256 KiB
+and 1 MiB, with one completion at a time and a 120-second deadline.
+A per-session capability travels only over private runtime IPC and the
+contained workload's explicit environment, never launch arguments, profile
+files or the public launch request. Exact capability echoes are redacted
+before evidence delivery. The listener stops when execution ends.
+
+`PrepareCopilotRequest` creates a fresh disposable profile beneath a caller-
+supplied temporary parent outside the workspace. Packaged callers must pass
+their actual `ApplicationData.Current.TemporaryFolder.Path`, not a logical
+path subject to package redirection or a path within the receipt store.
+The returned request explicitly grants this auxiliary profile writable
+access; callers must show it in the execution boundary. Profile removal
+belongs to `DisposeAsync`. No host Copilot profile or credentials are copied.
+The preset is deliberately text-only: native tools are not made available,
+and the ACP adapter still declines all client permission requests. A reply
+about creating a file does not establish that the agent edited anything.
+
+#### Trusted native execution creator
+
+MXC 1.2.0 has a packaged-creator/own-proxy-peer limitation tracked in
+[microsoft/mxc#1803](https://github.com/microsoft/mxc/issues/1803).
+Model-only sessions therefore use the fixed installation-relative
+`ExecutionHost\ChangeProof.Execution.Host.exe` solely to create the requested
+MXC container. The host verifies that it is unpackaged and non-elevated.
+The agent itself starts only inside native containment; missing or invalid
+host deployment never triggers an uncontained fallback.
+
+Publish `src\ChangeProof.Execution.Host` for its default `win-x64` RID and
+copy its **entire self-contained output** into the desktop's `ExecutionHost`
+subdirectory. The helper targets .NET 10 but carries its own runtime.
+Do not select a helper from a workspace or PATH. Its working directory is
+the installation folder, inherited environment is cleared, and workload
+environment is supplied only through private control pipes. Writable grants
+overlapping the trusted installation, including ancestor/descendant grants
+and traversed reparse-point directories, are refused.
+
+Typed, bounded private control frames are separate from workload streams:
+agent JSON output cannot become a host command. A private admission
+acknowledgement retains the real root process handle before native lifetime
+state is released. Runtime helper events use `backend.helper*`, not
+`process.started`; root lifecycle and denial records retain their native
+sources. Stop and parent EOF cancel native execution. Unexpected helper
+termination fails explicitly and triggers emergency root cleanup rather than
+returning a fabricated exit code. The pinned SDK also uses an explicit
+inherited-handle list for workload stdio and kill-on-close enforcement jobs.
+Default model-session captures use the verified physical temporary-profile
+parent, avoiding package filesystem redirection across the helper boundary.
+Helper TEMP/TMP and raw report storage share a fresh parent-owned capture
+root, removed even on helper failure; temporary ETLs cannot escape into
+global TEMP. An explicitly supplied capture root must likewise be a physical
+path outside all workload grants.
+
 The workload environment is not inherited. MXC requires `SYSTEMROOT` and
 `LOCALAPPDATA`, so only those directory-valued OS variables are supplied by
 default; explicit permitted environment entries override them. No host
@@ -174,13 +248,32 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The expanded suite passes **35 checks** on this host, including real MXC
+The expanded suite passes **45 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
 Synthetic ACP tests separately cover initial/follow-up prompt translation,
 permission rejection, protocol evidence, authentication failure and JSON-safe
 redaction. They are labeled synthetic and do not stand in for a real agent.
+
+The optional split-host transport control requires a currently installed
+package-family identity and the published helper in the test output's
+`ExecutionHost` subdirectory:
+
+```powershell
+dotnet build tests\ChangeProof.Execution.Tests
+$testOutput = dotnet msbuild tests\ChangeProof.Execution.Tests\ChangeProof.Execution.Tests.csproj -getProperty:TargetDir
+dotnet publish src\ChangeProof.Execution.Host -c Debug -o (Join-Path $testOutput ExecutionHost)
+dotnet run --project tests\ChangeProof.Execution.Tests -- --execution-host-controls ACTUAL_INSTALLED_PFN
+```
+
+Its eight real native checks cover capture-required contained execution,
+verified unpackaged runtime identity, stdin/EOF and forged-control output,
+capability-echo redaction, capture cleanup, cancellation with native exit
+evidence, forced helper termination without a surviving root or raw captures,
+and private parent EOF with explicit transport failure. No
+inference is requested by this transport-only fixture. It does not replace
+the actual packaged listener HTTP controls or a real model-backed agent turn.
 
 ### Named agent feasibility
 
