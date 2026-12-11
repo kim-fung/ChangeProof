@@ -68,7 +68,7 @@ remain separate, and a completed observation-only conversation is not evidence
 of contained model access. Other agents' full-screen terminal UIs are not validated.
 
 CLI output is receipt JSON on stdout and live redacted events on stderr. Exit codes
-are 0 for completed sessions, 1 for failed/cancelled workloads, 2 for invalid
+are 0 for completed sessions, 1 for failed/interrupted/cancelled workloads, 2 for invalid
 requests, 3 for refused launch, and 130 for cancellation before receipt capture.
 `--storage PATH` selects local storage (default `%LOCALAPPDATA%\ChangeProof`);
 storage and monitored workspace must not overlap. `sessions delete ID` and

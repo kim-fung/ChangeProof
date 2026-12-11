@@ -185,8 +185,9 @@ internal static class Cli
                         cancellation.CancelAfter(TimeSpan.FromSeconds(seconds));
                     }
                     var observationOnly = options.Contains("--observation-only");
+                    var copilotAcp = options.Contains("--copilot-acp");
                     IExecutionBackend backend = observationOnly ? new ObservationOnlyBackend() : new MxcExecutionBackend();
-                    if (options.Contains("--copilot-acp")) backend = new CopilotAcpBackend(backend);
+                    if (copilotAcp) backend = new CopilotAcpBackend(backend);
                     Console.Error.WriteLine(observationOnly
                         ? "WARNING: Observation-only is not isolation. The workload has your host permissions."
                         : "Requested MXC enforcement. No unrestricted fallback is permitted.");
@@ -206,9 +207,13 @@ internal static class Cli
                     var executable = agent is not null
                         ? mappings.GetValueOrDefault(agent) ?? throw new ArgumentException("Unknown agent integration.")
                         : commandArgs.FirstOrDefault() ?? throw new ArgumentException("Supply --agent NAME or -- EXECUTABLE [ARGS].");
+                    var launchArguments = (agent is null ? commandArgs.Skip(1).ToArray() : []).ToList();
+                    if (copilotAcp)
+                        foreach (var flag in new[] { "--acp", "--stdio" })
+                            if (!launchArguments.Contains(flag)) launchArguments.Add(flag);
                     var launch = new LaunchRequest
                     {
-                        Executable = executable, Arguments = agent is null ? commandArgs.Skip(1).ToArray() : [],
+                        Executable = executable, Arguments = launchArguments.ToArray(),
                         WorkingDirectory = Option("--workspace") ?? Directory.GetCurrentDirectory(), Task = Option("--task"),
                         Environment = Values("--env").Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(
                             name => name, name => Environment.GetEnvironmentVariable(name)
