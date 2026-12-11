@@ -16,6 +16,7 @@ try
     Require(request.Policy.Mode == ExecutionMode.Enforced, "Default must require containment.");
     Require(request.Policy.RequireDenialCapture, "Enforced UI runs must require denial capture.");
     Require(!request.Policy.AllowIsolatedGui, "GUI compatibility must remain off by default.");
+    Require(!request.Policy.AllowLocalModel, "Local model access must remain off by default.");
     Require(request.Arguments.Count == 2 && request.Arguments[1] == ";not shell", "Arguments must remain exact values without shell parsing.");
     vm.UseCopilotAcp = true;
     var acpRequest = vm.CreateRequest();
@@ -23,7 +24,23 @@ try
         "ACP transport arguments must appear in the recorded launch request.");
     vm.Arguments = "[\"--acp\",\"--stdio\"]";
     Require(vm.CreateRequest().Arguments.Count == 2, "ACP transport arguments must not be duplicated.");
+    vm.AllowLocalModel = true;
+    try { vm.CreateRequest(); throw new Exception("Local-model mode accepted without explicit GUI compatibility."); }
+    catch (InvalidOperationException) { count++; }
+    vm.AllowIsolatedGui = true;
+    Require(vm.CreateRequest().Policy.AllowLocalModel, "The local-model-only policy must be explicitly recorded.");
+    vm.AllowNetwork = true;
+    try { vm.CreateRequest(); throw new Exception("General networking accepted with local-model-only mode."); }
+    catch (InvalidOperationException) { count++; }
+    vm.AllowNetwork = false;
+    vm.ObservationOnly = true;
+    try { vm.CreateRequest(); throw new Exception("Observation-only accepted with contained model mode."); }
+    catch (InvalidOperationException) { count++; }
+    vm.ObservationOnly = false;
     vm.UseCopilotAcp = false;
+    try { vm.CreateRequest(); throw new Exception("Raw process accepted with Copilot-only model mode."); }
+    catch (InvalidOperationException) { count++; }
+    vm.AllowLocalModel = false;
     vm.ObservationOnly = true;
     Require(vm.CreateRequest().Policy.Mode == ExecutionMode.ObservationOnly, "Observation must be explicitly requested.");
     vm.Arguments = "[null]";

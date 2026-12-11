@@ -52,6 +52,16 @@ an ACP `end_turn` is not proof of correctness. A model-backed **contained**
 Copilot turn has not been demonstrated. No generic host-loopback grant or
 automatic switch to observation-only is provided.
 
+The experimental contained-model controls are unavailable in this preview.
+Actual packaged validation failed with MXC error `0x800706F4` when the creator
+and allowed peer shared the package identity. An installation-embedded creator
+helper also acquired package identity and correctly refused before launching
+any workload; no model requests completed. No temporary helper relocation,
+identity rewrite, capture relaxation or unrestricted fallback is used.
+A separately installed, version-bound companion requires its own validation
+before this feature can be enabled. Neither a contained model conversation
+nor a contained coding edit is claimed.
+
 Actual containment support is the execution backend's responsibility. Missing
 MXC support refuses enforced launches; the UI never retries without containment.
 Observation-only mode cannot enforce filesystem/network policy or protect
@@ -79,7 +89,7 @@ winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 -
 ```
 
 Use the output path printed by the tool. A framework-dependent package needs its
-.NET 10 and Windows App SDK runtime dependencies. To bundle both runtime families:
+.NET 10, ASP.NET Core 10 and Windows App SDK runtime dependencies. To bundle them:
 
 ```powershell
 winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true
@@ -92,6 +102,15 @@ generate --manifest .\src\ChangeProof.Desktop\Package.appxmanifest` matches the
 manifest publisher; generate it outside Git. Certificate trust requires separate
 administrator approval on the intended test machine. Never commit PFX files,
 private keys, generated MSIX packages or dependency binaries.
+
+The package includes ChangeProof's `LICENSE.txt`, the shared
+`THIRD-PARTY-NOTICES.txt`, and original pinned dependency license/notice texts
+under `licenses`, including desktop-specific components in `licenses\desktop`.
+Those components retain their own terms; ChangeProof's MIT license does not
+relicense bundled Microsoft runtimes or the MXC SDK.
+`licenses\Microsoft.Mxc.Sdk-1.2.0\REDISTRIBUTION-STATUS.txt` records a remaining
+upstream Windows-native Rust standard-library notice provenance gap.
+The inventory is not a full native redistribution compliance certification.
 
 ## Validation
 
@@ -109,8 +128,8 @@ or accessibility certification.
 Focused packaged-app checks additionally exercised real MXC execution and
 deny-and-record events, saved a JSON export through the privacy dialog and native
 picker, and verified persisted receipts after restart. The view-model/transport
-harness has 25 assertions, including ACP argument recording, chunk assembly,
-input EOF and control-byte visibility.
+harness has 31 assertions, including explicit local-model policy gating,
+ACP argument recording, chunk assembly, input EOF and control-byte visibility.
 
 `Tests\agent-ui-tests.ps1` accepts a caller-supplied disposable launch JSON,
 the known local app PID and a fresh artifact directory. It exercises two real
