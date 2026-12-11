@@ -4,6 +4,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot 'export-support.ps1')
 $previousWorkflow = $env:WINAPP_UI_WORKFLOW_ID
 $env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
 $ArtifactDirectory = [IO.Path]::GetFullPath($ArtifactDirectory)
@@ -56,20 +57,7 @@ try {
     $exportPath = Join-Path $ArtifactDirectory 'incomplete-coverage-receipt.json'
     Checked @('ui', 'set-value', 'FileNameControlHost', $exportPath, '-w', "$($picker.hwnd)") | Out-Null
     Checked @('ui', 'invoke', 'Save', '-w', "$($picker.hwnd)") | Out-Null
-    $exportReady = $false
-    for ($i = 0; $i -lt 30; $i++) {
-        try {
-            $stream = [IO.File]::Open($exportPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
-            $stream.Dispose()
-            $exportReady = $true
-            break
-        } catch [IO.IOException] {
-            $readError = $_
-            Start-Sleep -Milliseconds 200
-        }
-    }
-    if (-not $exportReady) { throw "Export did not finish writing: $readError" }
-    $receipt = Get-Content -LiteralPath $exportPath -Raw | ConvertFrom-Json
+    $receipt = Read-CompletedReceiptExport $exportPath
     if ('locked.txt' -notin $receipt.baseline.incompletePaths -or 'locked.txt' -notin $receipt.final.incompletePaths) {
         throw 'Both snapshots must preserve the unreadable-path omission.'
     }

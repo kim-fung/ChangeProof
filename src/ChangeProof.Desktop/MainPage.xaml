@@ -20,14 +20,16 @@
                 <TextBlock Text="Know exactly what your AI agent did." Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
             <InfoBar Grid.Row="1" IsOpen="True" IsClosable="False" Severity="Informational"
-                     Message="{x:Bind ViewModel.Status, Mode=OneWay}" AutomationProperties.AutomationId="SessionStatus"/>
+                     Message="{x:Bind ViewModel.Status, Mode=OneWay}" AutomationProperties.AutomationId="SessionStatus"
+                     AutomationProperties.Name="{x:Bind ViewModel.Status, Mode=OneWay}"/>
 
             <ScrollViewer x:Name="NewPanel" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Stretch">
                     <TextBlock Text="A reviewable run starts with an explicit boundary." Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
                     <InfoBar IsOpen="True" IsClosable="False" Title="Execution boundary"
                              Message="{x:Bind ViewModel.Boundary, Mode=OneWay}" Severity="Warning"/>
-                    <Expander Header="Backend coverage and third-party telemetry" HorizontalAlignment="Stretch">
+                    <Expander Header="Backend coverage and third-party telemetry" HorizontalAlignment="Stretch"
+                              AutomationProperties.AutomationId="BackendCoverage">
                         <TextBlock Text="{x:Bind ViewModel.CapabilityDetails, Mode=OneWay}" TextWrapping="Wrap"/>
                     </Expander>
                     <ContentControl IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" HorizontalContentAlignment="Stretch">
@@ -36,7 +38,8 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBox Header="Workspace folder" Text="{x:Bind ViewModel.Workspace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.AutomationId="Workspace"/>
-                            <Button Grid.Column="1" Content="Browse..." Click="BrowseWorkspace" VerticalAlignment="Bottom"/>
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseWorkspace" VerticalAlignment="Bottom"
+                                    AutomationProperties.AutomationId="BrowseWorkspace" AutomationProperties.Name="Browse for workspace folder"/>
                         </Grid>
                         <ComboBox Header="Agent integration" SelectedIndex="0" SelectionChanged="SelectAgent" HorizontalAlignment="Stretch"
                                   AutomationProperties.AutomationId="AgentChoice">
@@ -58,7 +61,7 @@
                                       IsOn="{x:Bind ViewModel.ObservationOnly, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="ObservationOnly"/>
                         <ToggleSwitch Header="Network permission requested in enforced mode" OnContent="Allow network" OffContent="Deny network"
-                                      IsOn="{x:Bind ViewModel.AllowNetwork, Mode=TwoWay}" Toggled="PolicyChanged"/>
+                                      IsOn="{x:Bind ViewModel.AllowNetwork, Mode=TwoWay}" Toggled="PolicyChanged" AutomationProperties.AutomationId="AllowNetwork"/>
                         <ToggleSwitch Header="Enforced-mode compatibility (off by default)" OffContent="Strict - no GUI initialization"
                                       OnContent="Allow isolated GUI initialization"
                                       IsOn="{x:Bind ViewModel.AllowIsolatedGui, Mode=TwoWay}" Toggled="PolicyChanged"
@@ -121,7 +124,7 @@
                 <Grid Grid.Row="1" ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBox Header="Search sessions" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="HistorySearch"/>
-                    <Button Grid.Column="1" Content="Refresh" Click="RefreshHistory" VerticalAlignment="Bottom"/>
+                    <Button Grid.Column="1" Content="Refresh" Click="RefreshHistory" VerticalAlignment="Bottom" AutomationProperties.AutomationId="RefreshHistory"/>
                 </Grid>
                 <ListView x:Name="HistoryList" Grid.Row="2" ItemsSource="{x:Bind ViewModel.Sessions, Mode=OneTime}" SelectionChanged="SelectHistory"
                           AutomationProperties.AutomationId="SessionHistory">
@@ -142,7 +145,7 @@
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                     <Button Content="Export Markdown..." Tag="markdown" Click="ExportReceipt" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}" AutomationProperties.AutomationId="ExportMarkdown"/>
                     <Button Content="Export JSON..." Tag="json" Click="ExportReceipt" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}" AutomationProperties.AutomationId="ExportJson"/>
-                    <Button Content="Delete session..." Click="DeleteSession" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}"/>
+                    <Button Content="Delete session..." Click="DeleteSession" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}" AutomationProperties.AutomationId="DeleteSession"/>
                 </StackPanel>
                 <TabView Grid.Row="2" IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False" TabWidthMode="SizeToContent" VerticalAlignment="Stretch">
                     <TabViewItem Header="Overview" IsClosable="False" AutomationProperties.Name="Overview" AutomationProperties.AutomationId="OverviewTab">
@@ -194,7 +197,7 @@
                     <TextBox x:Name="StoragePath" Header="Receipt storage (logical path; Windows packaging may redirect it)" IsReadOnly="True"/>
                     <NumberBox x:Name="RetentionDays" Header="Retention days (0 = keep indefinitely)" Value="0" Minimum="0" Maximum="3650" SpinButtonPlacementMode="Inline"/>
                     <Button Content="Save settings" Click="SaveSettings" AutomationProperties.AutomationId="SaveSettings"/>
-                    <Button Content="Apply retention now..." Click="ApplyRetention"/>
+                    <Button Content="Apply retention now..." Click="ApplyRetention" AutomationProperties.AutomationId="ApplyRetention"/>
                     <TextBlock Text="Retention only removes saved receipts after confirmation; it never reverts workspace changes. Observation-only workloads run as your user and can access your local files, including receipt storage." TextWrapping="Wrap"/>
                 </StackPanel>
             </ScrollViewer>
