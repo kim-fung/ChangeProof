@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ChangeProof.Core;
 using Xunit;
 
@@ -7,6 +9,23 @@ namespace ChangeProof.Review.Tests;
 
 public class IntegrityTests
 {
+    [Fact]
+    public void StrictFileVerificationRejectsUnknownNestedDuplicateAndMissingFields()
+    {
+        var r = new SessionReceipt { Events = [new() { Id = "entry", Message = "original" }] };
+        var json = JsonSerializer.Serialize(r, ReceiptJson.Options);
+        var seal = JsonSerializer.Serialize(ReceiptIntegrity.Seal(r), ReceiptJson.Options);
+        static MemoryStream Bytes(string s) => new(Encoding.UTF8.GetBytes(s));
+        Assert.True(ReceiptIntegrity.Verify(Bytes(json), Bytes(seal)).Valid);
+        var extra = JsonNode.Parse(json)!;
+        extra["events"]![0]!["extra"] = "uncovered evidence";
+        var missing = JsonNode.Parse(json)!;
+        missing["launch"]!.AsObject().Remove("task");
+        foreach (var invalid in new[] { extra.ToJsonString(), missing.ToJsonString(), json.Replace("\"original\"", "\"altered\", \"message\": \"original\"") })
+            Assert.False(ReceiptIntegrity.Verify(Bytes(invalid), Bytes(seal)).Valid);
+        Assert.False(ReceiptIntegrity.Verify(Bytes(json), Bytes(seal.Insert(1, "\"signature\":null,"))).Valid);
+    }
+
     [Fact]
     public void HeldSealDetectsChangedDeletedReorderedEventsAndNonEventTampering()
     {

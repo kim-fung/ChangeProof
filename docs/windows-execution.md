@@ -1,6 +1,6 @@
 # Windows execution
 
-`ChangeProof.Execution.Windows` targets .NET 8 and embeds the public
+`ChangeProof.Execution.Windows` targets .NET 10 LTS and embeds the public
 `Microsoft.Mxc.Sdk` **1.2.0** NuGet package, including its native runtime.
 It does not shell out to an imagined `mxc.exe` command and does not require
 vendored binaries. Restore through your configured NuGet feed.
@@ -66,6 +66,29 @@ are omitted with an explicit collector failure. Redaction is heuristic, not
 a guarantee that arbitrary sensitive output is safe to export. Full-screen
 TUIs and console-dependent authentication are not claimed to work.
 
+### Plain-language Copilot ACP
+
+`new CopilotAcpBackend(innerBackend)` is an explicitly selected named adapter
+over either execution mode. It preserves the selected boundary and environment,
+adds `--acp --stdio`, initializes ACP and opens a session in the chosen workspace.
+For this named adapter only, `LaunchRequest.Task` is the initial plain-language
+prompt; additional prompts come from newline-delimited `TextReader` input.
+Null input runs the initial prompt then closes stdin normally. Interactive
+callers must close input after their final turn, or cancel to terminate.
+
+Readable agent text is emitted as `stdout`; sanitized JSON is retained
+separately as `agent.protocol`. JSON string values are redacted structurally
+before parsing so masking credentials does not corrupt protocol framing.
+Both are **untrusted agent output**, not independent process or action evidence.
+ACP permission requests are always declined; there is not yet a tool-approval
+UI in this adapter. Protocol failures and explicitly agent-reported `Error:`
+chunks produce `agent.error`. The latter is a conservative agent-reported
+failure signal, not independently verified evidence of an OS denial.
+
+The adapter never converts a failed enforced request to observation-only.
+Its `end_turn` event means that the agent ended a turn, not that a model
+request succeeded or that requested work occurred.
+
 Only the directly launched root process is independently observed:
 
 | Kind | Source | Fields |
@@ -82,6 +105,14 @@ traffic or registry activity is inferred from output or root exit status.
 Stdout and stderr are separate streams and have no guaranteed combined order.
 
 ## Denial capture
+
+Deliberate prelaunch policy or capability rejection throws
+`ExecutionRefusedException`; ordinary executable/spawn and postlaunch failures
+are not reclassified as policy refusal. Policy validation precedes capture
+directory creation. Because the SDK requires the final report's parent to
+exist, the exact output-path probe runs inside the same cleanup scope as spawn.
+Any refusal, failed spawn, cancellation or completed run removes its private
+per-run capture directory.
 
 Native deny-and-record capture is enabled only when the runtime advertises
 `CaptureDenials`. `RequireDenialCapture` refuses execution if that capability
@@ -143,10 +174,13 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The expanded suite passes **27 checks** on this host, including real MXC
+The expanded suite passes **35 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
+Synthetic ACP tests separately cover initial/follow-up prompt translation,
+permission rejection, protocol evidence, authentication failure and JSON-safe
+redaction. They are labeled synthetic and do not stand in for a real agent.
 
 ### Named agent feasibility
 
@@ -156,9 +190,11 @@ These are separate results, not a blanket "agent supported" claim:
 |---|---|
 | Copilot CLI 1.0.121-2, strict enforced | Native startup failed with `0xC0000142`; captured `ConvertToGui` and other denials. No protocol initialization. |
 | Copilot CLI 1.0.121-2, explicit isolated-GUI enforced | Real ACP `initialize` response succeeded. `session/new` returned `Authentication required`; no credentials were supplied. Root remained contained and native denials were retained. No model-backed contained task was validated. |
+| Copilot, same offline local-provider config under explicit isolated-GUI enforced | Both initialize and session creation succeeded without GitHub credentials. The prompt then retried and reported a connection timeout to the loopback provider. Root remained contained with exit code 0; no network-denial record was emitted. Copilot still emitted `end_turn`, which is not model success. |
 | Codex 0.176.0-alpha.4-win32-x64, strict enforced | Same GUI-init startup failure before app-server initialization. |
 | Codex, explicit isolated-GUI enforced | Runtime advanced, then its SQLite state migration 23 failed with "unable to open database file"; no successful app-server workspace operation is claimed. |
 | Copilot CLI 1.0.121-2, separately selected observation-only + local Foundry | Real ACP initialize, session creation, prompt and `end_turn` completed against `qwen2.5-0.5b-instruct-generic-cpu:4`. The actual response included `CHANGEPROOF_PROBE` (2,401 input / 7 output model tokens). **Not contained**, no coding-tool action validated. |
+| Production plain-language ACP wrapper, explicit observation-only + same Foundry model | Initial prompt, actual readable model reply, turn end and normal root exit succeeded. The small model returned hallucinated JSON text instead of the requested marker on this run. This confirms transport/inference, not reliable instruction adherence or coding quality. |
 
 Both named binaries were acquired using the configured npm feed into session
 artifacts, never vendored into the repository or globally installed. Profiles
@@ -176,6 +212,10 @@ dotnet run --project tests\ChangeProof.Execution.Tests -- --agent-probe C:\tools
 dotnet run --project tests\ChangeProof.Execution.Tests -- --codex-probe C:\tools\codex.exe --isolated-gui
 # Explicitly uncontained; use only a separately selected local model endpoint.
 dotnet run --project tests\ChangeProof.Execution.Tests -- --local-model-probe C:\tools\copilot.exe http://127.0.0.1:PORT/v1 MODEL_ID
+# Same provider config, still enforced/network-denied: expected provider failure, never a fallback.
+dotnet run --project tests\ChangeProof.Execution.Tests -- --enforced-local-model-probe C:\tools\copilot.exe http://127.0.0.1:PORT/v1 MODEL_ID
+# Production plain-language wrapper, explicitly uncontained:
+dotnet run --project tests\ChangeProof.Execution.Tests -- --local-model-adapter-probe C:\tools\copilot.exe http://127.0.0.1:PORT/v1 MODEL_ID
 ```
 
 The pinned MXC networking documentation describes an identity-bound,

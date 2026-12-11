@@ -132,15 +132,96 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public async Task IncompleteSnapshotPathsAreRedactedPersistedAndDisclosedInExports()
+    {
+        var receipt = new SessionReceipt
+        {
+            Id = "incomplete-paths",
+            Baseline = new() { IncompletePaths = [@"C:\Users\Private User\unreadable", "token=path-secret"] },
+            Final = new() { IncompletePaths = [".", "<script>unknown</script>"] }
+        };
+        var store = new SessionStore(root);
+        await store.SaveAsync(receipt);
+        var loaded = Assert.IsType<SessionReceipt>(await store.GetAsync(receipt.Id));
+        Assert.Equal(@"~\unreadable", loaded.Baseline.IncompletePaths[0]);
+        Assert.DoesNotContain("path-secret", loaded.Baseline.IncompletePaths[1]);
+        Assert.Contains(".", loaded.Final!.IncompletePaths);
+        var json = ReceiptExporter.ToJson(receipt);
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        foreach (var secret in new[] { "Private User", "path-secret" })
+        {
+            Assert.DoesNotContain(secret, json);
+            Assert.DoesNotContain(secret, markdown);
+        }
+        Assert.Contains("incompletePaths", json);
+        Assert.Contains("Baseline incomplete path", markdown);
+        Assert.Contains("Final incomplete path", markdown);
+        Assert.Contains("all workspace coverage unknown", markdown);
+        Assert.DoesNotContain("<script>", markdown);
+        Assert.Equal(@"C:\Users\Private User\unreadable", receipt.Baseline.IncompletePaths[0]);
+    }
+
+    [Fact]
+    public async Task StructuredGitStateIsDeeplyRedactedAndExportedWithStagedAndUnstagedCoverage()
+    {
+        var receipt = new SessionReceipt
+        {
+            Id = "git-state",
+            Baseline = new()
+            {
+                GitStatus = "token=summary-secret",
+                GitState = new(true,
+                    [
+                        new(@"C:\Users\Private User\file.txt", "token=index-secret", "password=worktree-secret"),
+                        new("package.json", "modified", "modified"),
+                        new("<script>new.txt", "untracked", "untracked")
+                    ],
+                    ["api_key=limitation-secret"])
+            },
+            Final = new()
+            {
+                GitState = new(false, [new("/home/private-user/file.txt", "unknown", "unknown")],
+                    ["password=final-limit-secret"])
+            }
+        };
+        var store = new SessionStore(root);
+        await store.SaveAsync(receipt);
+        var loaded = Assert.IsType<SessionReceipt>(await store.GetAsync(receipt.Id));
+        Assert.True(loaded.Baseline.GitState!.Available);
+        Assert.False(loaded.Final!.GitState!.Available);
+        Assert.Equal(@"~\file.txt", loaded.Baseline.GitState.Paths[0].Path);
+        Assert.Equal("~/file.txt", loaded.Final.GitState.Paths[0].Path);
+        var json = ReceiptExporter.ToJson(receipt);
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        foreach (var secret in new[] { "Private User", "private-user", "index-secret", "worktree-secret",
+                     "limitation-secret", "final-limit-secret", "summary-secret" })
+        {
+            Assert.DoesNotContain(secret, json);
+            Assert.DoesNotContain(secret, markdown);
+        }
+        Assert.Contains("gitState", json);
+        Assert.Contains("staged", markdown);
+        Assert.Contains("unstaged", markdown);
+        Assert.Contains("untracked", markdown);
+        Assert.Contains("package.json", markdown);
+        Assert.Contains("Baseline Git limitation", markdown);
+        Assert.Contains("Final Git limitation", markdown);
+        Assert.Contains("Unavailable", markdown);
+        Assert.DoesNotContain("<script>", markdown);
+        Assert.Equal("token=index-secret", receipt.Baseline.GitState!.Paths[0].IndexStatus);
+    }
+
+    [Fact]
     public void MarkdownCannotInjectHtmlLinksOrTerminateDiffBlocksAndDisclosesCoverage()
     {
         var markdown = ReceiptExporter.ToMarkdown(new()
         {
             Summary = "<script>alert(1)</script>\n[click](javascript:alert(1))\n```",
-            Changes = [Change("evidence-1", "```\n<script>bad()</script>\n# injected")],
+            Changes = [Change("evidence-1", "```\n<script>bad()</script>\n# injected\n\u001b[31m")],
             Findings = [new("Suspicion", "Unverified observation", [], false)]
         });
         Assert.DoesNotContain("\n<script>", markdown);
+        Assert.DoesNotContain("\u001b", markdown, StringComparison.Ordinal);
         Assert.DoesNotContain("\n```", markdown);
         Assert.DoesNotContain("[click](javascript:", markdown);
         Assert.Contains("\n    ```", markdown);
@@ -163,39 +244,82 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void MarkdownShowsUnenforcedPolicyAndProcessFieldsWithoutLeakingDeniedRoots()
+    {
+        var receipt = new SessionReceipt
+        {
+            Launch = new() { Policy = new()
+            {
+                Mode = ExecutionMode.ObservationOnly, AllowNetwork = true, AllowIsolatedGui = true,
+                RequireDenialCapture = true, ReadOnlyPaths = ["<untrusted>"],
+                WritablePaths = ["extra"], DeniedPaths = [@"C:\Users\private-person\sensitive"]
+            } },
+            Events = [new() { ProcessId = 123, ParentProcessId = 45, ExitCode = 0,
+                Message = "S-1-12-1-111111-222222-333333-444444" }]
+        };
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        Assert.Contains("UNENFORCED", markdown);
+        Assert.Contains("Network access", markdown);
+        Assert.Contains("Isolated GUI initialization", markdown);
+        Assert.Contains("Denial capture required", markdown);
+        Assert.Contains("Read-only paths", markdown);
+        Assert.Contains("Process ID", markdown);
+        Assert.Contains("Parent process ID", markdown);
+        Assert.DoesNotContain("private-person", ReceiptExporter.ToJson(receipt));
+        Assert.DoesNotContain("<untrusted>", markdown);
+        Assert.DoesNotContain("S-1-12-1-111111", markdown);
+    }
+
+    [Fact]
     public async Task AnalyzerSendsOnlyStructuredEvidenceAndMarksEvenReferencedOutputUnverified()
     {
         await using var server = new LoopbackServer("""
-            {"choices":[{"message":{"content":"{\"findings\":[{\"title\":\"Review change\",\"detail\":\"Inspect this observation\",\"evidenceIds\":[\"change-1\"]},{\"title\":\"Unsupported\",\"detail\":\"Needs checking\",\"evidenceIds\":[]}]}"}}]}
+            {"choices":[{"message":{"content":"{\"findings\":[{\"id\":\"C1\",\"kind\":\"modified\",\"detail\":\"Inspect this observation\"},{\"id\":\"E2\",\"kind\":\"policy.denied\",\"detail\":\"Read was blocked\"}]}"}}]}
             """);
         var findings = await new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
         {
             Baseline = new() { Files = [new("file.txt", "hash", 1, "RAW-BASELINE-TEXT")] },
             Final = new() { Files = [new("file.txt", "hash", 1, "RAW-FINAL-TEXT")] },
             Summary = "PRIVATE-SUMMARY",
-            Events = [new() { Id = "event-1", Kind = "launch", Message = "TERMINAL-FILE-TEXT" }],
+            Events = [new() { Id = "event-1", Kind = "launch", Message = "TERMINAL-FILE-TEXT" },
+                new() { Id = "denial-1", Kind = "policy.denied", Message = "Blocked synthetic read." }],
             Changes = [Change("change-1", "RAW-DIFF-TEXT")]
         });
         var request = await server.Request;
         using var document = JsonDocument.Parse(request);
         var evidence = document.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!;
-        Assert.Contains("change-1", evidence);
+        Assert.Contains("C1", evidence);
+        Assert.DoesNotContain("change-1", evidence);
         foreach (var forbidden in new[] { "RAW-BASELINE-TEXT", "RAW-FINAL-TEXT", "RAW-DIFF-TEXT", "TERMINAL-FILE-TEXT", "PRIVATE-SUMMARY" })
             Assert.DoesNotContain(forbidden, request);
         Assert.Equal(2, findings.Count);
+        Assert.Equal("change-1", Assert.Single(findings[0].EvidenceIds));
         Assert.All(findings, finding => Assert.False(finding.Verified));
-        Assert.Contains("no supporting evidence", findings[1].Detail);
+        Assert.Equal("denial-1", Assert.Single(findings[1].EvidenceIds));
     }
 
     [Fact]
     public async Task AnalyzerRejectsUnknownReferencesInsteadOfAcceptingConsequentialClaims()
     {
         await using var server = new LoopbackServer("""
-            {"findings":[{"title":"Delete project","detail":"Model recommendation","evidenceIds":["invented-id"]}]}
+            {"findings":[{"id":"invented-id","kind":"modified","detail":"Model recommendation"}]}
             """);
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()));
         Assert.Contains("unknown evidence", exception.Message);
+        await server.Request;
+    }
+
+    [Fact]
+    public async Task AnalyzerRejectsAnAliasPairedWithTheWrongEvidenceKind()
+    {
+        await using var server = new LoopbackServer("""
+            {"findings":[{"id":"C1","kind":"deleted","detail":"Incorrect interpretation"}]}
+            """);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
+                { Changes = [Change("change-1", "")] }));
+        Assert.Contains("changed the cited evidence kind", exception.Message);
         await server.Request;
     }
 
@@ -205,7 +329,7 @@ public sealed class StorageTests : IDisposable
         var analyzer = new FoundryLocalAnalyzer(new Uri("http://127.0.0.1:1/v1"), "fixture-model");
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => analyzer.AnalyzeAsync(new()
         {
-            Changes = [Change("change-1", "") with { Attribution = new string('x', 256 * 1024) }]
+            Changes = [Change("change-1", "") with { Path = new string('x', 256 * 1024) }]
         }));
         Assert.Contains("request limit", exception.Message);
     }

@@ -74,7 +74,17 @@ try
             _ => Task.CompletedTask);
         throw new Exception("Enforced policy was silently downgraded.");
     }
-    catch (InvalidOperationException) { Check(true, "observation backend refuses enforced policy"); }
+    catch (ExecutionRefusedException) { Check(true, "observation backend explicitly refuses enforced policy before admission"); }
+    try
+    {
+        await native.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Policy = new ExecutionPolicy { Mode = ExecutionMode.ObservationOnly }
+        }, _ => throw new Exception("Incompatible native mode reached evidence collection."));
+        throw new Exception("Native backend silently accepted observation policy.");
+    }
+    catch (ExecutionRefusedException) { Check(true, "native backend explicitly refuses observation policy before admission"); }
 
     var events = new ConcurrentQueue<EvidenceEvent>();
     var input = Channel.CreateUnbounded<string>();
@@ -146,6 +156,10 @@ try
     events.Clear();
     await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; });
     Check(events.Single().Kind == "collector.failure", "malformed denial report disclosed");
+    await using (var oversized = File.OpenWrite(fixtureReport)) oversized.SetLength(16 * 1024 * 1024 + 1);
+    events.Clear();
+    await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; });
+    Check(events.Single().Kind == "collector.failure", "oversized denial report disclosed without parsing");
 
     var enforced = new LaunchRequest
     {
@@ -158,6 +172,18 @@ try
     events.Clear();
     if (capability.Available)
     {
+        var forbiddenCaptures = Path.Combine(workspace, "forbidden-captures");
+        try
+        {
+            await new MxcExecutionBackend(forbiddenCaptures).ExecuteAsync(enforced,
+                _ => throw new Exception("Unsafe capture boundary reached execution."));
+            throw new Exception("Capture directory inside workload grant was accepted.");
+        }
+        catch (ExecutionRefusedException)
+        {
+            Check(!Directory.Exists(forbiddenCaptures), "capture-boundary refusal creates no raw directory");
+        }
+
         var contained = await native.ExecuteAsync(enforced, e => { events.Enqueue(e); return Task.CompletedTask; });
         var output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
         Console.WriteLine("MXC fixture exit: " + contained.ExitCode);
@@ -181,10 +207,15 @@ try
         output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
         Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "explicit denied subtree overrides writable workspace");
         Check(events.Any(e => e.Kind == "policy.denied"), "explicit denied subtree produces native denial evidence");
-        using var nativeCancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(800));
+        using var nativeCancellation = new CancellationTokenSource();
         events.Clear();
         var terminated = await native.ExecuteAsync(enforced with { Arguments = ["/d", "/c", "set /p answer=Enter:"] },
-            e => { events.Enqueue(e); return Task.CompletedTask; },
+            e =>
+            {
+                events.Enqueue(e);
+                if (e.Kind == "process.started") nativeCancellation.CancelAfter(TimeSpan.FromMilliseconds(400));
+                return Task.CompletedTask;
+            },
             new ChannelReader(Channel.CreateUnbounded<string>().Reader), nativeCancellation.Token);
         Check(terminated is { Contained: true, Cancelled: true }, "native workload awaiting stdin is terminated by cancellation");
         Check(events.Any(e => e.Kind == "process.exited"), "native cancellation retains process exit evidence");
@@ -201,7 +232,28 @@ try
                     _ => throw new Exception("Incompatible GUI/network policy reached execution."));
                 throw new Exception("Incompatible GUI/network policy was accepted.");
             }
-            catch (InvalidOperationException) { Check(true, "isolated-GUI compatibility refuses network-allow policy"); }
+            catch (ExecutionRefusedException) { Check(true, "isolated-GUI compatibility explicitly refuses network-allow policy"); }
+        }
+        var vanishingExecutable = Path.Combine(workspace, "vanishing.exe");
+        File.Copy(command, vanishingExecutable);
+        events.Clear();
+        try
+        {
+            await native.ExecuteAsync(enforced with { Executable = vanishingExecutable }, e =>
+            {
+                events.Enqueue(e);
+                if (e.Kind == "coverage") File.Delete(vanishingExecutable);
+                return Task.CompletedTask;
+            });
+            throw new Exception("A vanished executable unexpectedly started.");
+        }
+        catch (Exception error) when (error is Microsoft.Mxc.Sdk.V1.MxcException or
+            System.ComponentModel.Win32Exception or IOException)
+        {
+            Check(!events.Any(e => e.Kind == "process.started"),
+                "ordinary spawn failure is not reclassified as deliberate policy refusal");
+            Check(!Directory.EnumerateDirectories(reports).Any(),
+                "raw native capture directory removed when spawn fails");
         }
         Check(!Directory.EnumerateFileSystemEntries(reports).Any(p => Directory.Exists(p)),
             "per-run raw native reports removed after normalization");
@@ -213,7 +265,7 @@ try
             await native.ExecuteAsync(enforced, _ => Task.CompletedTask);
             throw new Exception("Unavailable backend unexpectedly launched.");
         }
-        catch (InvalidOperationException) { Check(!File.Exists(Path.Combine(workspace, "native-allowed.txt")), "unavailable containment fails closed"); }
+        catch (ExecutionRefusedException) { Check(!File.Exists(Path.Combine(workspace, "native-allowed.txt")), "unavailable containment explicitly refuses launch"); }
         Console.WriteLine("SKIP native allowed/denied fixture: host containment unavailable.");
     }
     Console.WriteLine($"{checks} checks passed.");

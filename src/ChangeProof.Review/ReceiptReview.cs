@@ -71,7 +71,7 @@ public static partial class ReceiptReview
                     index.Matches(change, out _, out _))
                     return FileVerdict(claim.Kind, true, [change.Id]);
                 if (changes.Length == 0 && index.TryStates(path!, out var before, out var after) &&
-                    before is not null && after is not null && SnapshotEvidence.EqualHash(before.Hash, after.Hash))
+                    before is not null && after is not null && before.Length == after.Length && SnapshotEvidence.EqualHash(before.Hash, after.Hash))
                     return FileVerdict(claim.Kind, false, [$"snapshot:baseline:{path}", $"snapshot:final:{path}"]);
                 return Insufficient("No unambiguous pair of covered snapshot states proves this path claim.");
             case ClaimKind.RootCommandSucceeded:
@@ -108,7 +108,7 @@ public static partial class ReceiptReview
 
     private static ClaimResult Insufficient(string why) => new(ClaimVerdict.InsufficientEvidence, why, []);
     private static bool IsReviewPath(string? path) => path is { Length: > 0 and <= 4096 } && !path.Any(char.IsControl) &&
-        path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) < 0 && path.Split('/').All(p => p is not ("" or "." or ".."));
+        path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) < 0 && path.Split('/').All(p => !string.IsNullOrWhiteSpace(p) && p is not ("." or ".."));
 
     [GeneratedRegex(@"`([^`\r\n]{1,512})`", RegexOptions.CultureInvariant)]
     private static partial Regex QuotedPath();

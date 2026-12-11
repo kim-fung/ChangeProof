@@ -87,6 +87,7 @@
       "properties": {
         "capturedAt": { "type": "string", "format": "date-time" },
         "gitStatus": { "type": ["string", "null"] },
+        "rootPathHash": { "type": ["string", "null"], "pattern": "^[A-F0-9]{64}$" },
         "gitState": {
           "anyOf": [
             { "type": "null" },

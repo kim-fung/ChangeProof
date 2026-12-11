@@ -1,0 +1,63 @@
+name: Release checks
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 'true'
+
+jobs:
+  portable:
+    name: Portable build, tests and CLI acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Record tested revision and SDK
+        run: |
+          git rev-parse HEAD
+          dotnet --version
+      - run: dotnet restore ChangeProof.slnx
+      - run: dotnet build ChangeProof.slnx --configuration Release --no-restore
+      - run: dotnet test ChangeProof.slnx --configuration Release --no-build
+      - name: Exercise the built CLI (including unavailable-containment refusal)
+        run: python3 eng/acceptance/smoke.py --cli src/ChangeProof.Cli/bin/Release/net10.0/changeproof.dll
+
+  windows:
+    name: Hosted Windows x64 build and CLI acceptance
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Record tested revision and SDK
+        run: |
+          git rev-parse HEAD
+          dotnet --version
+      - run: dotnet restore ChangeProof.slnx
+      - run: dotnet build ChangeProof.slnx --configuration Release --no-restore
+      - run: dotnet test ChangeProof.slnx --configuration Release --no-build
+      - name: Exercise Windows execution and report native capability
+        run: dotnet run --project tests\ChangeProof.Execution.Tests --configuration Release --no-build
+      - name: Compile the WinUI desktop project (x64)
+        run: dotnet build src\ChangeProof.Desktop\ChangeProof.Desktop.csproj -p:Platform=x64
+      - name: Exercise desktop view-model and line-input transport
+        run: dotnet run --project src\ChangeProof.Desktop\Tests\ChangeProof.Desktop.Tests.csproj --configuration Release
+      - name: Exercise the built CLI without enabling host features
+        run: python .\eng\acceptance\smoke.py --cli .\src\ChangeProof.Cli\bin\Release\net10.0\changeproof.dll

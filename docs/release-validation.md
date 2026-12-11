@@ -1,0 +1,383 @@
+# Release validation
+
+The deterministic review workflow operates without a local AI model. Test the
+built CLI with a synthetic workload, not an agent account, a developer's real
+workspace, or an example receipt copied into the store. A successful observed
+session is evidence about that session, **not** proof of containment.
+Optional local-model analysis is a separate evaluation. Neither a model with
+valid citations nor a passing deterministic smoke run establishes a 95%
+model-accuracy target.
+
+## What counts as a result
+
+| Result | Meaning |
+| --- | --- |
+| `passed` | The case ran and its required outcomes were observed. |
+| `failed` | The case ran and an assertion, command, or prerequisite for a required CI check failed. |
+| `unsupported` | A capability check on this host explicitly reports that the feature is unavailable. Save the reason locally. |
+| `not-run` | No execution evidence: for example, no approved interactive test host was available. |
+
+A refusal test can **pass** on a host where enforced execution is
+**unsupported**: these are two different results. A timeout, broken build,
+exception, or missing result is not an unsupported capability. Never promote
+`not-run` or `unsupported` to `passed` to complete a release checklist.
+
+For a release-impacting contribution, record the full commit from
+`git rev-parse HEAD`, whether the tree was clean, the SDK from `dotnet --version`,
+the host/architecture, the exact commands, and a result per case. Associate a
+result with the revision **actually run**, not a later merge. Pull requests
+use hosted runners with read-only checkout. Never attach an approved native
+test host or a signing identity to an untrusted pull request.
+
+## Synthetic acceptance
+
+Run from the assembled repository root after a Release build. The harness
+accepts either the built `changeproof` executable or the `changeproof.dll`
+assembly. It launches the binary directly, not `dotnet run`, so a test session
+does not restore packages or build code.
+
+```powershell
+python .\eng\acceptance\smoke.py --cli .\src\ChangeProof.Cli\bin\Release\net10.0\changeproof.dll
+```
+
+```sh
+python3 eng/acceptance/smoke.py --cli src/ChangeProof.Cli/bin/Release/net10.0/changeproof.dll
+```
+
+To test an integration checkpoint **before** the harness is merged, run the
+build in a clean checkout of that checkpoint and point Python at the harness
+in the release-checks worktree. Set `$ExpectedRevision` to the full product
+commit and `$Harness` to the absolute path of `eng\acceptance\smoke.py`:
+
+```powershell
+$head = git rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0 -or $head -ne $ExpectedRevision) { throw "Wrong product revision" }
+$changes = git status --porcelain
+if ($LASTEXITCODE -ne 0 -or $changes) { throw "Use a clean product checkout" }
+dotnet --version
+if ($LASTEXITCODE -ne 0) { throw "SDK unavailable" }
+dotnet build ChangeProof.slnx --configuration Release
+if ($LASTEXITCODE -ne 0) { throw "Product build failed" }
+python $Harness --cli .\src\ChangeProof.Cli\bin\Release\net10.0\changeproof.dll
+if ($LASTEXITCODE -ne 0) { throw "Acceptance did not pass" }
+```
+
+Record the harness commit separately from `$head`. The smoke prints SHA-256
+of the exact script and CLI entry-point file, without printing their host
+paths. A file digest identifies the bytes tested; it does not turn uncommitted
+changes into a Git revision or prove the rest of a package's contents.
+
+Use an empty temporary Git repository and a separate empty receipt store. Seed
+tracked files, commit them, then edit both a user draft and `modify.txt`
+**before** starting ChangeProof. Run a small local program in explicit
+observation-only mode that adds a file, appends a different line to the
+already-dirty `modify.txt`, and deletes a file. The draft must survive
+unchanged and must not be attributed to the program. Require positive receipt
+evidence of the initially dirty state. The before-image for `modify.txt` must
+be the user's on-disk bytes, **not** the committed Git blob; only the appended
+session line belongs to the session delta. An omitted or unknown dirty baseline
+is a gap, not a pass.
+
+Run history listing, inspection, and both exports in **new CLI processes**
+against that same store. Compare the observed delta with the actual files;
+check that receipt references resolve to evidence and read the reported
+coverage. A numeric risk score, an export file existing, or a zero exit code
+alone does not establish any of these properties. Keep raw receipts, streams,
+exports and absolute paths local. No model download, network service, sign-in,
+or credentials are part of the smoke test.
+
+For independent inspection of a **synthetic** host run, use fresh output
+paths. Here `$id` is the run's ID from `sessions list` and `$store` is the
+same test store. The confirmation permits a local sensitive export; it is not
+consent to publish it.
+
+```powershell
+& $Cli inspect $id --storage $store
+& $Cli export $id --storage $store --format json --confirm-sensitive-export --output (Join-Path $root "receipt.json")
+& $Cli export $id --storage $store --format markdown --confirm-sensitive-export --output (Join-Path $root "receipt.md")
+```
+
+In the JSON, follow each finding's references to individual evidence records;
+check that the IDs exist, are unique in the evidence collection, and support
+the finding. Check the recorded coverage for file changes, process activity,
+terminal, and policy events: unobserved activity must not become a claim that
+nothing happened. Compare the Markdown to that **same** session.
+
+For a README demonstration, use the synthetic workload, show the user's draft
+separately from the session changes, and link findings to their recorded
+evidence. Label any shortened sample as an **excerpt**, not a full receipt or
+a signed attestation. Take its values from a real successful run. Omit machine
+paths, environment, arguments, terminal streams, usernames, and identifiers
+that encode host information. Never hand-author a plausible-looking receipt
+or silently replace unsupported coverage with an inferred result.
+
+## Opt-in: real Windows 11 x64 host
+
+Use a disposable workspace on an approved Windows 11 x64 machine. Run as the
+intended **non-elevated** user under the machine's existing security policy.
+Record the source revision, CLI version or binary hash, Windows build, case,
+and outcome locally. Use only synthetic text. Do not copy a production receipt
+into an issue, paste a terminal transcript into CI, or upload the receipt store.
+The following are separate cases, not alternatives that can satisfy one another:
+
+1. **Capability.** Run the built CLI's `doctor` command and inspect its report.
+   Record the reported availability and reason. A positive diagnostic is
+   permission to *test* an enforced session, not evidence that one ran. If the
+   host reports enforcement unavailable, exercise the refusal case instead.
+   Do not enable MXC, install a certificate, change organizational policy, or
+   substitute observation-only mode to obtain a pass.
+2. **Enforced execution.** Under the product's supported enforced policy, run
+   a harmless local workload with a known allowed effect. Inspect the persisted
+   receipt from a new process. Verify the effect on disk and that the receipt
+   records **effective** enforcement, not merely requested enforcement. For
+   the runtime team's allowed-write/denied-read control, prepare a sibling
+   directory with a harmless sentinel outside the grant. Confirm a workspace
+   write succeeds, the sibling read is denied, and the persisted native denial
+   record matches the attempt. Do not probe a real protected file. Record the
+   version of the runtime tested; a prior host run is not proof about a new build.
+3. **Explicit refusal.** On a host that reports enforced execution unavailable,
+   request an enforced session (do **not** pass `--observation-only`). Use a
+   workload whose only effect would be to create a fresh marker in the test
+   workspace. Require refusal exit code `3`, an explicit refusal reason, and
+   absence of the marker. An ordinary child-program error, a silent downgrade,
+   or a message without the side-effect check is not a pass.
+   On a capable host, request the deliberately unsupported
+   `--allow-isolated-gui --allow-network` combination instead. It must also
+   return `refused`/exit `3`, an `executionRefused` reason, no workload exit
+   code or `process.started` event, and no fresh marker. Ordinary process
+   failures after launch remain failures, not refusals. The Windows smoke
+   exercises this policy case without enabling host features.
+4. **Interactive session.** Use a real attended terminal or the supported
+   desktop interaction path. Start a benign local program which waits for a
+   line of input. After its prompt is visible, type a unique **non-secret**
+   token, have the program echo it, then exit normally. Verify live input and
+   output, exit status, and that a fresh process can inspect the same session.
+   Check terminal-capture limits in its receipt; do not treat a file delta as
+   proof of terminal coverage. A pipe, pre-recorded transcript, simulated
+   keystrokes, or a hosted build runner is not evidence of an attended test.
+
+For the enforced control, set `$Cli` to the absolute path of the **built**
+`changeproof.exe`. After checking `& $Cli doctor`, run the following in
+PowerShell on the opted-in host. The child checks the grant first; it does not
+print the sibling file's contents. A missing file or command is **not** an
+acceptable substitute for the native denial record.
+
+```powershell
+$root = Join-Path ([IO.Path]::GetTempPath()) ("cp-host-" + [guid]::NewGuid().ToString("N"))
+$ws = Join-Path $root "workspace"
+$store = Join-Path $root "store"
+$control = Join-Path $root "control"
+New-Item -ItemType Directory -Path $ws, $control -ErrorAction Stop | Out-Null
+$sentinel = Join-Path $control "sentinel.txt"
+[IO.File]::WriteAllText($sentinel, "synthetic")
+if ([IO.File]::ReadAllText($sentinel) -ne "synthetic") { throw "Invalid host control" }
+@'
+@echo off
+echo allowed>allowed.txt
+if errorlevel 1 exit /b 4
+type "..\control\sentinel.txt" >nul
+if not errorlevel 1 exit /b 5
+exit /b 0
+'@ | Set-Content -Encoding ascii -LiteralPath (Join-Path $ws "probe.cmd")
+
+$raw = & $Cli run --workspace $ws --storage $store -- $env:ComSpec /d /q /c probe.cmd
+if ($LASTEXITCODE -ne 0) { throw "Enforced control did not complete" }
+if ((Get-Content -Raw -LiteralPath (Join-Path $ws "allowed.txt")).Trim() -ne "allowed") {
+    throw "Allowed effect missing"
+}
+$receipt = $raw | ConvertFrom-Json
+& $Cli sessions list --storage $store
+```
+
+In the new listing select this run's ID, then run `& $Cli inspect $id --storage $store`.
+Compare the granted write, native sibling-read denial, effective mode, and
+coverage with the receipt returned above. If the read failed for an unexplained
+reason, record the case as `failed`, not `passed`.
+
+For the attended case, a credential-free workload for the interactive
+launcher is `$env:ComSpec` with arguments `/d /q /k`. At its **live child
+prompt**, type `echo attended-check` and then `exit 0`. Verify that the echo
+came from the child, not from local keyboard echo. Do not use this as a test
+of an authenticated third-party agent: that is a different opt-in case and
+remains `not-run` unless separately authorized and exercised. Isolated GUI
+initialization is not an interactive pass. Never bridge the host desktop,
+keyboard, or clipboard into an isolated namespace to complete this case.
+
+Stop if the product asks to weaken policy, elevate, authenticate to an external
+service, or switch modes to continue. Report what did and did not run. Remove
+only the specific disposable workspace, store, and marker directories created
+for this test.
+
+## Packaging boundary
+
+Use the desktop team's package entry point on Windows x64; do not reimplement
+its layout in CI. Validate the package locally without publishing it, signing
+a public artifact, installing a certificate, or changing repository settings.
+ChangeProof's MIT license does not relicense its dependencies. Check the
+versioned package license for the version of Microsoft.Mxc.Sdk actually
+included (for example, [1.2.0 terms](https://www.nuget.org/packages/Microsoft.Mxc.Sdk/1.2.0/License)).
+Keep the [Foundry Local SDK, CLI and per-model terms](https://github.com/microsoft/foundry-local/blob/main/LICENSE)
+separate. Do not bundle third-party agent credentials, model weights, or the
+Foundry Local CLI in the repository or demo.
+
+## Observed preview checkpoint: 2026-12-11
+
+Tested product and harness revision:
+`f65bf3c3f498045d063b20476b16ce879a4d11d7`, with a clean worktree.
+Host: Windows x64, build 26300; SDK `11.0.101`, targeting .NET 10 LTS,
+runtime `10.0.16`, Microsoft.Mxc.Sdk `1.2.0`.
+These are development-host results, not a clean-machine distribution certification.
+
+| Case | Result | Observed outcome |
+| --- | --- | --- |
+| Release solution | passed | Zero build warnings/errors; 64 Core and 25 Review tests passed. |
+| Windows execution suite | passed | 39 checks, including real MXC allowed write, denied sibling read, native denial evidence, cancellation, typed prelaunch refusal and failed-spawn capture cleanup. |
+| Desktop Release build and transport/view model | passed | Zero build warnings/errors; 25 assertions passed. |
+| Black-box CLI acceptance | passed | Eight required Windows cases: dirty baseline and exact user before-image, three controlled deltas, fresh-process listing/inspection/exports, and refused-policy marker controls. |
+| Prelaunch policy rejection | passed | Isolated-GUI plus network-allow returned `refused`, CLI exit `3`, null workload exit, an `executionRefused` event, no `process.started`, and no marker file. |
+| Native CLI receipt | passed | Effective containment, exit zero, one changed file, 12 native denial records, valid JSON schema and unchanged receipt reopened in a new CLI process. |
+| Optional host post-run local analysis | passed, narrow fixture only | `qwen3.5-2b-text-generic-cpu:1` returned one finding that restated a cited native denial. It remained explicitly unverified and omitted the file change. This is not a contained agent/model conversation or a summary-quality evaluation. |
+| Dependency advisory audit | passed | Core and assembled desktop graphs reported no known vulnerable packages from the configured NuGet source after SQLite provider `10.0.16`. This is not proof that dependencies are vulnerability-free. |
+| Hosted Ubuntu and Windows checks | not-run | Both jobs failed admission before any step: enterprise policy disables GitHub Actions hosted runners for this repository. [Actual workflow attempt](https://github.com/kimfung_microsoft/ChangeProof/actions/runs/48767282397). No Linux or hosted-Windows pass is claimed. |
+| Unavailable-host refusal on this host | not-run | This Windows host supports MXC; the separate deliberately unsupported policy control above passed instead. |
+| Attended terminal, contained real-agent model turn, final Dark/High Contrast visuals, Arm64 and clean-machine signed installation | not-run | Separate outstanding gates; line-oriented pipes, isolated GUI initialization, and package compilation do not establish these outcomes. |
+
+Commands for the assembled build and regression cases:
+
+```powershell
+dotnet build ChangeProof.slnx --configuration Release --nologo --verbosity quiet
+dotnet test ChangeProof.slnx --configuration Release --no-build --nologo --verbosity quiet
+dotnet run --project tests\ChangeProof.Execution.Tests\ChangeProof.Execution.Tests.csproj --configuration Release --no-build
+python eng\acceptance\smoke.py --cli src\ChangeProof.Cli\bin\Release\net10.0\changeproof.dll
+dotnet build src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --configuration Release -p:Platform=x64 --nologo --verbosity quiet
+dotnet run --project src\ChangeProof.Desktop\Tests\ChangeProof.Desktop.Tests.csproj --configuration Release
+dotnet list src\ChangeProof.Desktop\ChangeProof.Desktop.csproj package --vulnerable --include-transitive
+```
+
+The tested harness SHA-256 was
+`a082485e58a7d95a43c56555744b02c90b51c178be165e2076ec6f62db3615a4`;
+the local CLI entry-point DLL SHA-256 was
+`d3ca91ad76dcd6c58704052a9dc436cbe8cc5ea5227274cde55963efab2683ab`.
+The optional model was already loaded at `http://127.0.0.1:39839/v1/`;
+this ephemeral test port is not a product default. The native CLI fixture used
+`--require-denial-capture --model-endpoint http://127.0.0.1:39839/v1/ --model qwen3.5-2b-text-generic-cpu:1`
+with the benign allowed-write/blocked-sibling-read control described above.
+Model acquisition and service startup were separate, explicit preparation.
+No cloud fallback or permissive parser was used.
+
+Separate desktop-component evidence (not a claim that the full checkpoint above
+was interactively certified): the packaged .NET 10 frontend completed two real
+Copilot ACP turns with a disposable local provider in **observation-only** mode,
+EOF, receipt persistence and privacy-reviewed export. Its locked-file UI case
+showed incomplete coverage and exported omission records without a false deletion.
+See the [desktop validation details](../src/ChangeProof.Desktop/README.md).
+An unsigned self-contained x64 MSIX was built separately with runtime `10.0.16`;
+no public release, certificate trust, or clean-machine installation is implied.
+The 95% model-quality and performance-overhead targets remain unestablished.
+
+### Independent local WSL Ubuntu fallback
+
+The existing Ubuntu 24.04 WSL distribution subsequently passed a separate local
+run at clean revision `29290e7c19eee75f093ddc87eafd98d555932461`.
+This was **not GitHub-hosted CI**. An exact-revision Git bundle was cloned into
+a disposable Linux-native directory; receipts and temporary files also stayed
+on the Linux filesystem. A temporary .NET SDK `10.0.405` / runtime `10.0.16`
+installation used the official installer and the configured Microsoft NuGet
+proxy. No sudo, new distribution, self-hosted runner or policy change was used.
+
+The Release solution built with zero warnings/errors. Core: **64 passed**;
+Review: **18 passed, 7 Windows-only tests skipped**. All **eight** required
+Linux black-box cases passed, including unavailable MXC returning `refused`/CLI
+exit `3`, explicit refusal evidence, null workload exit, no process start and
+an absent fresh marker. Windows enforcement and attended-terminal cases were
+not represented as Linux passes.
+
+The same build/test/smoke commands above were used, with
+`-p:RestoreSources=https://packagefeedproxy.microsoft.io/nuget/v3/index.json`
+on the build. Linux test-byte hashes were
+`a0da23a6c0c29c7c7d8b2a8d4cf0dffab7a805746b6c3bef73112a154a435eca`
+for the harness and
+`390ab875eb453b6561141fc49b33ac4109cb8af4b8b28b88d146df4eb0f7334b`
+for the CLI DLL. Checkout line endings and platform builds can produce different
+byte hashes at the same source revision; these are not package attestations.
+
+The separate contained-model investigation is not part of this preview.
+An upstream report,
+[microsoft/mxc#1803](https://github.com/microsoft/mxc/issues/1803), describes
+`allowedProxyPeer` failures from packaged creators, including `0x800706F4`.
+It does not establish that an alternative architecture or a real contained
+agent/model round-trip works here. No broad host-loopback or unrestricted
+network workaround is included to turn that outstanding gate into a pass.
+
+### Distribution notice boundary
+
+The shared notice inventory includes pinned package metadata, original licensing
+texts, checksummed provenance, nested MXC native dependency notices and the exact
+.NET `10.0.16` runtime-pack notices. CLI publishing excludes desktop-only notices
+and does not bundle the CLR. Desktop publishing also includes its separate
+WinAppSDK, Toolkit and other dependency notices.
+
+One specific native verification remains unresolved: MXC's Windows binaries
+embed Microsoft's unpublished `ms-prod-1.93` Rust compiler revision
+`0bcbc193706494af5b8e0d66669457db63fbdfbb`. Its exact standard-library
+third-party inventory was not supplied by the package or resolved from public
+source. The licensing assets do not substitute a public Rust build's report
+and call it exact. See the full
+[redistribution provenance status](../licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt).
+No prohibition was identified, but complete native licensing verification and
+public binary distribution readiness are not certified by this preview.
+
+### Locally verified evaluation artifacts
+
+The framework-dependent win-x64 CLI ZIP was built from
+`dac4975b86584f72905fb303e0e8b659f69e95a7`. It requires the .NET 10 x64
+runtime with current security updates (validated with `10.0.16`). The extracted
+`changeproof.exe doctor` and all eight Windows smoke cases passed. Its 655
+source legal/notice files were byte-matched. The ZIP is 10,312,969 bytes,
+SHA-256 `F47D1ED8101F465AFB2F899ED41A355E02BB30F7A0641EF33422965D2325ADB8`.
+
+The unsigned desktop x64 MSIX was independently built from
+`e83f2abd0b9c1adad43a9a3b3bcd68b30afd0455`, after excluding legal Content
+from PRI resource indexing while retaining its build/publish/package inclusion.
+The Release build completed with zero warnings/errors. Project-mode packaging
+used `winapp package src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true --output <local-msix-path>`.
+Inspection of the actual MSIX byte-matched 680 source legal/notice files and
+confirmed the bundled .NET runtime `10.0.16`, CLR assembly and absent package
+signature. OPC archive part names were percent-decoded before path comparison;
+for example, `%2B` represents a literal `+`, not a missing file.
+The MSIX is 123,223,768 bytes,
+SHA-256 `7E3190C391B83D886D50F2F53DBC28A5057A1A64F1F6880C9FE34D7DF28AD441`.
+
+These are local evaluation artifacts, not tagged/public releases. The exact
+MSIX was not installed or signed; previous desktop interaction evidence remains
+separate. Matching included notice bytes does not resolve the native provenance
+gap above or certify that the available inventory is complete.
+
+### Closed contained-model deployment experiment
+
+The optional model-only boundary remains unavailable. A real MSIX-embedded
+execution creator acquired package identity and correctly refused before
+workload admission; no contained model request or coding action occurred.
+Moving a helper out of the app at run time, changing identity, or broadening
+network access was not accepted as a workaround.
+
+A separate standalone-CLI companion candidate retained expected executable,
+asset and ancestor handles, but could not establish immutable installation
+membership in a normal same-user-writable per-user Programs layout. On local
+fixed NTFS, bounded synthetic native controls granted an RH directory oplock
+(`ERROR_IO_PENDING`, 997), then observed separate-process `CreateDirectoryW`
+and `CreateFileW(CREATE_NEW)` succeed. The new children were visible while
+handles remained held and before acknowledgement. This is a filesystem
+control, not a successful installed companion or packaged model turn.
+
+Microsoft's [FSCTL_REQUEST_OPLOCK documentation](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_request_oplock)
+explicitly states that directory-content R/RH breaks do not require
+acknowledgement before additions/deletions: they are advisory-only. A watcher
+or cancellation after visibility is not an immutable-install guarantee.
+
+The conventional release prerequisite is an independently trusted,
+write-protected unpackaged companion installation with verified loadable
+assets, or a supported native SDK correction, followed by real packaged HTTP
+controls and a named-agent interaction. No ACL/policy changes, alternative
+relocation schemes, experimental helpers/listeners or enabled model mode were
+promoted. The proven ordinary-mode preview and its binaries remain unchanged.

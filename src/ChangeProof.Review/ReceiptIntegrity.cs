@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ChangeProof.Core;
 
 namespace ChangeProof.Review;
@@ -14,6 +15,27 @@ public static class ReceiptIntegrity
     public const string Format = "changeproof-integrity-v1";
     public static string Genesis { get; } = new('0', 64);
     private static readonly JsonSerializerOptions Options = new(ReceiptJson.Options);
+    private static readonly JsonSerializerOptions StrictOptions = new(Options) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+
+    public static SessionReceipt ReadReceipt(Stream json) => ReadExact<SessionReceipt>(json);
+    public static IntegritySeal ReadSeal(Stream json) => ReadExact<IntegritySeal>(json);
+
+    public static IntegrityResult Verify(Stream receiptJson, Stream sealJson, ECDsa? trustedKey = null)
+    {
+        try { return Verify(ReadReceipt(receiptJson), ReadSeal(sealJson), trustedKey); }
+        catch (JsonException) { return new(false, false, "The JSON is not an exact, unambiguous ChangeProof receipt/seal document."); }
+    }
+
+    private static T ReadExact<T>(Stream json) where T : class
+    {
+        using var doc = JsonDocument.Parse(json);
+        var value = doc.RootElement.Deserialize<T>(StrictOptions) ?? throw new JsonException("Missing document.");
+        var roundTrip = JsonSerializer.SerializeToElement(value, Options);
+        // Deserialization can silently drop duplicate fields, fill omitted fields, or normalize an enum.
+        if (!CanonicalHash(doc.RootElement).AsSpan().SequenceEqual(CanonicalHash(roundTrip)))
+            throw new JsonException("Input contains duplicate, omitted, or non-round-tripping properties.");
+        return value;
+    }
 
     public static ChainedEvent ChainEvent(string receiptId, int index, string previousHash, EvidenceEvent entry)
     {
@@ -69,7 +91,7 @@ public static class ReceiptIntegrity
             return Reject("The chain head or full receipt digest does not match the seal.");
         if (seal.Signature is null)
             return trustedKey is null
-                ? new(true, false, "Matches the unsigned seal. This does not authenticate its origin or prove complete observation.")
+                ? new(true, false, "The typed receipt matches the unsigned seal as of seal creation, not capture. Origin and completeness are not authenticated.")
                 : Reject("A trusted key was supplied but the seal has no signature.");
         if (trustedKey is null)
             return Reject("The seal is signed; verification requires a separately trusted P-256 public key.");
@@ -82,7 +104,7 @@ public static class ReceiptIntegrity
         {
             RequireP256(trustedKey);
             return trustedKey.VerifyHash(Anchor(seal), signature, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)
-                ? new(true, true, "Recorded receipt and events match the trusted signature. This does not prove complete observation.")
+                ? new(true, true, "The typed receipt and events match the trusted signature as of seal creation, not capture. This does not prove complete observation.")
                 : Reject("Signature does not match the supplied trusted key.");
         }
         catch (CryptographicException ex) { return Reject(ex.Message); }
@@ -103,7 +125,11 @@ public static class ReceiptIntegrity
 
     private static byte[] Digest(string domain, params object?[] fields)
     {
-        var element = JsonSerializer.SerializeToElement(new object[] { Format, domain, fields }, Options);
+        return CanonicalHash(JsonSerializer.SerializeToElement(new object[] { Format, domain, fields }, Options));
+    }
+
+    private static byte[] CanonicalHash(JsonElement element)
+    {
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer)) Canonicalize(writer, element);
         return SHA256.HashData(buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length)));
