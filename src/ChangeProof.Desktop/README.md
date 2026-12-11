@@ -72,6 +72,12 @@ explicit consent, extra-flag rejection and refusal before ordinary launch.
 The WinUI build has zero warnings/errors. The panel was not activated or tested
 with a live picker, keyboard, screen reader or guest; hidden/disabled source and
 build-output checks are not an interactive UI pass.
+The unsigned, uninstalled staging MSIX built from
+`586bc5f0de55751ee6cb63576c2886955a490472` is 123355440 bytes, SHA-256
+`7056F1B1701C132A4CE5D9596605A42958E3DF785A42F83BBEAB0576A2B61250`.
+Its actual archive root contains the exact manifest above, no companion creator
+payload, and no ModelHost assembly. No certificate, registration, companion
+installation, model listener or UI activation was performed for this stage.
 
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
