@@ -25,8 +25,6 @@ public sealed class ObservationOnlyBackend : IExecutionBackend
         ArgumentNullException.ThrowIfNull(onEvent);
         if (request.Policy.Mode != ExecutionMode.ObservationOnly)
             throw new ExecutionRefusedException("Observation-only execution requires explicit ObservationOnly policy; enforced requests are never downgraded.");
-        if (request.Policy.AllowLocalModel)
-            throw new ExecutionRefusedException("The selected model-only bridge policy requires enforced execution.");
         var workspace = Validate(request);
         var executable = ExecutableDiscovery.Resolve(request.Executable)
             ?? throw new FileNotFoundException("The selected executable was not found on the configured PATH or absolute path.");

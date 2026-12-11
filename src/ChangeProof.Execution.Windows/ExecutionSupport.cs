@@ -82,27 +82,13 @@ internal static class ExecutionSupport
         CancellationToken cancellationToken)
     {
         await using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: false);
-        await PumpTextAsync(input, async text =>
-        {
-            await writer.WriteAsync(text.AsMemory(), cancellationToken);
-            await writer.FlushAsync(cancellationToken);
-        }, cancellationToken);
-    }
-
-    internal static async Task PumpTextAsync(TextReader input, Func<string, Task> forward,
-        CancellationToken cancellationToken)
-    {
         var buffer = new char[1024];
-        var pending = "";
         int count;
         while ((count = await input.ReadAsync(buffer.AsMemory(), cancellationToken).AsTask().WaitAsync(cancellationToken)) > 0)
         {
-            var text = pending + new string(buffer, 0, count);
-            pending = char.IsHighSurrogate(text[^1]) ? text[^1..] : "";
-            if (pending.Length != 0) text = text[..^1];
-            if (text.Length != 0) await forward(text);
+            await writer.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+            await writer.FlushAsync(cancellationToken);
         }
-        if (pending.Length != 0) await forward("\uFFFD");
     }
 
     internal static async Task SuperviseAsync(Task exit, params Task?[] streams)

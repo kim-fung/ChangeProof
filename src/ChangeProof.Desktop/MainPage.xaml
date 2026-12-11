@@ -58,26 +58,21 @@
                                       IsOn="{x:Bind ViewModel.ObservationOnly, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="ObservationOnly"/>
                         <ToggleSwitch Header="Network permission requested in enforced mode" OnContent="Allow network" OffContent="Deny network"
-                                      IsOn="{x:Bind ViewModel.AllowNetwork, Mode=TwoWay}" Toggled="PolicyChanged" AutomationProperties.AutomationId="AllowNetwork"/>
+                                      IsOn="{x:Bind ViewModel.AllowNetwork, Mode=TwoWay}" Toggled="PolicyChanged"/>
                         <ToggleSwitch Header="Enforced-mode compatibility (off by default)" OffContent="Strict - no GUI initialization"
                                       OnContent="Allow isolated GUI initialization"
                                       IsOn="{x:Bind ViewModel.AllowIsolatedGui, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="AllowIsolatedGui"/>
                         <TextBlock Text="Isolated GUI compatibility permits the workload's own GUI subsystem, not access to your desktop. Host-window handles and atoms remain isolated; clipboard, input injection and system controls remain denied. Host support is checked by the backend. No automatic retry or terminal emulation." TextWrapping="Wrap"/>
-                        <ToggleSwitch Header="Contained Copilot local-model access (unavailable in this preview)" Visibility="Collapsed" IsEnabled="False"
-                                      OffContent="No model bridge permitted" OnContent="Permit only the selected local model through ChangeProof"
-                                      IsOn="{x:Bind ViewModel.AllowLocalModel, Mode=TwoWay}" Toggled="PolicyChanged"
-                                      AutomationProperties.AutomationId="AllowLocalModel"/>
-                        <TextBlock Visibility="Collapsed" Text="Requires enforced Copilot ACP with general networking denied. ChangeProof hosts a session-only, authenticated model bridge under its own package identity. Only its exact local peer and port are granted. A fresh auxiliary Copilot profile is writable outside the workspace snapshot; host credentials and general loopback access are not granted. Configure the agent endpoint/model separately in Settings." TextWrapping="Wrap"/>
                         <Expander Header="Advanced permissions and environment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="AdvancedPermissions">
                             <StackPanel Spacing="12">
                                 <TextBox Header="Additional read-only absolute paths (JSON string array)" Text="{x:Bind ViewModel.ReadOnlyPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="ReadOnlyPaths"/>
                                 <TextBox Header="Denied absolute paths (JSON string array)" Text="{x:Bind ViewModel.DeniedPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="DeniedPaths"/>
                                 <TextBox Header="Explicit environment variables (JSON string-to-string object; avoid secrets)" Text="{x:Bind ViewModel.EnvironmentVariables, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="EnvironmentVariables"/>
-                                <TextBlock Text="The workspace is the only writable root. Enforced runs require denial capture. Unsupported permission combinations fail closed; these controls cannot constrain observation-only runs." TextWrapping="Wrap"/>
+                                <TextBlock Text="The workspace is the only requested writable root. Enforced runs require denial capture. Unsupported permission combinations fail closed; these controls cannot constrain observation-only runs." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
-                        <TextBlock Text="Review all writable grants before starting. Observation-only mode does NOT enforce filesystem or network permissions and does NOT protect receipt storage from the workload. Do not run untrusted code in observation-only mode."
+                        <TextBlock Text="Only the workspace is requested as writable. Observation-only mode does NOT enforce filesystem or network permissions and does NOT protect receipt storage from the workload. Do not run untrusted code in observation-only mode."
                                    TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         <TextBlock Text="Agent presets identify installed commands, not validated integrations. I/O is redirected, line-oriented stdin/stdout/stderr, not a full terminal. Interactive authentication, fullscreen TUIs and ConPTY support are not validated."
                                    TextWrapping="Wrap"/>
@@ -196,12 +191,6 @@
                     <TextBox x:Name="ModelEndpoint" Header="Local service endpoint (HTTP/S loopback only; use the port reported by Foundry)"
                              IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="ModelEndpoint"/>
                     <TextBox x:Name="ModelName" Header="Loaded local model name" IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="ModelName"/>
-                    <TextBlock Visibility="Collapsed" Text="Contained agent inference (separate from post-run review)" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
-                    <TextBlock Visibility="Collapsed" Text="These settings do not enable access by themselves. Each launch must explicitly request the local-model-only policy. Use an already-running loopback service and a loaded text model. The bridge exposes model inference only, not service administration or arbitrary forwarding." TextWrapping="Wrap"/>
-                    <TextBox x:Name="LocalAgentEndpoint" Visibility="Collapsed" Header="Contained agent endpoint (HTTP numeric loopback, /v1 only)"
-                             IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="LocalAgentEndpoint"/>
-                    <TextBox x:Name="LocalAgentModel" Visibility="Collapsed" Header="Contained agent loaded model name"
-                             IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="LocalAgentModel"/>
                     <TextBox x:Name="StoragePath" Header="Receipt storage (logical path; Windows packaging may redirect it)" IsReadOnly="True"/>
                     <NumberBox x:Name="RetentionDays" Header="Retention days (0 = keep indefinitely)" Value="0" Minimum="0" Maximum="3650" SpinButtonPlacementMode="Inline"/>
                     <Button Content="Save settings" Click="SaveSettings" AutomationProperties.AutomationId="SaveSettings"/>

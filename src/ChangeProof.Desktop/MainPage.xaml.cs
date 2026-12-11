@@ -78,10 +78,10 @@ public sealed partial class MainPage : Page
         if (NewPanel is not null) UpdateBoundary();
     }
 
-    private IExecutionBackend CreateBackend(LocalModelBridge? bridge = null)
+    private IExecutionBackend CreateBackend()
     {
         IExecutionBackend backend = ViewModel.ObservationOnly
-            ? new ObservationOnlyBackend() : new MxcExecutionBackend(denialOutputDirectory: null, localModelBridge: bridge);
+            ? new ObservationOnlyBackend() : new MxcExecutionBackend();
         return ViewModel.UseCopilotAcp ? new CopilotAcpBackend(backend) : backend;
     }
 
@@ -91,9 +91,7 @@ public sealed partial class MainPage : Page
         ViewModel.Boundary = ViewModel.ObservationOnly
             ? "OBSERVATION ONLY: no containment. The workload has your user account's filesystem, registry and network access. Snapshots monitor the chosen workspace only."
             : $"Enforced containment: {(capability.Available && capability.SupportsContainment ? "backend available; configuration still validated at launch" : "unavailable; launch will be refused")}. " +
-              $"Network requested: {(ViewModel.AllowNetwork ? "allow" : "deny")}. " +
-              (ViewModel.AllowLocalModel ? "Workspace plus a new disposable Copilot profile requested writable; receipt storage excluded." :
-                  "Workspace write access only; receipt storage excluded.");
+              $"Network requested: {(ViewModel.AllowNetwork ? "allow" : "deny")}. Workspace write access only; receipt storage excluded.";
         ViewModel.Boundary += ViewModel.ObservationOnly
             ? "\nGUI restrictions are NOT enforced in observation-only mode."
             : $"\nIsolated GUI compatibility: {(ViewModel.AllowIsolatedGui ? "explicitly requested; host protection capabilities must pass" : "not requested")}. Host clipboard, input injection and desktop controls remain denied.";
@@ -102,12 +100,6 @@ public sealed partial class MainPage : Page
         ViewModel.Boundary += ViewModel.UseCopilotAcp
             ? "\nCopilot ACP selected: the task is sent as the initial prompt; later input is sent as plain-language prompts. Tool permissions are denied."
             : "\nRaw redirected process streams selected; the task description is receipt metadata, not automatic process input.";
-        if (ViewModel.AllowLocalModel)
-            ViewModel.Boundary += "\nLOCAL MODEL ONLY: an authenticated, session-only bridge in this packaged app exposes only the selected model. " +
-                "Only its exact peer/ephemeral port is requested; other host loopback and general egress remain denied. " +
-                "A fresh auxiliary Copilot profile is writable and is outside workspace snapshots. No host credentials are inherited. " +
-                "This mode replaces custom arguments/environment with a fixed, tool-disabled Copilot launch. " +
-                $"Upstream: {LocalAgentEndpoint.Text}; model: {LocalAgentModel.Text}.";
         ViewModel.CapabilityDetails = string.Join("\n\n", capability.Limitations);
     }
 
@@ -115,9 +107,6 @@ public sealed partial class MainPage : Page
     {
         if (ViewModel.IsRunning) return;
         var request = ViewModel.CreateRequest();
-        if (request.Policy.AllowLocalModel &&
-            (string.IsNullOrWhiteSpace(LocalAgentEndpoint.Text) || string.IsNullOrWhiteSpace(LocalAgentModel.Text)))
-            throw new InvalidOperationException("Configure the contained agent's loopback endpoint and loaded model in Settings first.");
         ILocalAnalyzer? analyzer = ModelEnabled.IsOn
             ? new FoundryLocalAnalyzer(new Uri(ModelEndpoint.Text, UriKind.Absolute), ModelName.Text)
             : null;
@@ -127,7 +116,7 @@ public sealed partial class MainPage : Page
             $"Read-only grants: {string.Join(", ", request.Policy.ReadOnlyPaths.DefaultIfEmpty("(none)"))}\n" +
             $"Denied paths: {string.Join(", ", request.Policy.DeniedPaths.DefaultIfEmpty("(none beyond receipt storage)"))}\n" +
             $"Local analysis: {(analyzer is null ? "disabled; no model required" : $"enabled at {ModelEndpoint.Text}; structured metadata only")}.\n\n" +
-            "Collected source, arguments and output can contain secrets. " +
+            "The agent may communicate externally. Collected source, arguments and output can contain secrets. " +
             "Do not enter credentials through the line-input view.", "Start session") != ContentDialogResult.Primary) return;
         runCancellation = new();
         sessionInput = new();
@@ -145,13 +134,7 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            await using var bridge = request.Policy.AllowLocalModel
-                ? await LocalModelBridge.StartAsync(new Uri(LocalAgentEndpoint.Text, UriKind.Absolute), LocalAgentModel.Text, token,
-                    profileParentDirectory: Windows.Storage.ApplicationData.Current.TemporaryFolder.Path)
-                : null;
-            if (bridge is not null)
-                request = bridge.PrepareCopilotRequest(request);
-            var service = new SessionService(store, CreateBackend(bridge), analyzer, ReceiptReview.Analyze);
+            var service = new SessionService(store, CreateBackend(), analyzer, ReceiptReview.Analyze);
             // Snapshotting and persistence must not block the XAML dispatcher.
             var receipt = await Task.Run(() => service.RunAsync(request, item =>
             {
@@ -316,8 +299,6 @@ public sealed partial class MainPage : Page
         ModelEnabled.IsOn = settings.ModelEnabled;
         ModelEndpoint.Text = settings.ModelEndpoint;
         ModelName.Text = settings.ModelName;
-        LocalAgentEndpoint.Text = settings.LocalAgentEndpoint;
-        LocalAgentModel.Text = settings.LocalAgentModel;
     }
 
     private async void SaveSettings(object sender, RoutedEventArgs e) => await GuardAsync(async () =>
@@ -326,12 +307,10 @@ public sealed partial class MainPage : Page
             throw new InvalidOperationException("Retention must be a whole number of days.");
         if (ModelEnabled.IsOn)
             _ = new FoundryLocalAnalyzer(new Uri(ModelEndpoint.Text, UriKind.Absolute), ModelName.Text);
-        if (ViewModel.AllowLocalModel)
-            _ = new FoundryLocalAnalyzer(new Uri(LocalAgentEndpoint.Text, UriKind.Absolute), LocalAgentModel.Text);
         Directory.CreateDirectory(storageRoot);
         await File.WriteAllTextAsync(Path.Combine(storageRoot, "desktop-settings.json"),
             JsonSerializer.Serialize(new DesktopSettings(ThemeChoice.SelectedIndex, (int)RetentionDays.Value,
-                ModelEnabled.IsOn, ModelEndpoint.Text, ModelName.Text, LocalAgentEndpoint.Text, LocalAgentModel.Text)));
+                ModelEnabled.IsOn, ModelEndpoint.Text, ModelName.Text)));
         ViewModel.Status = "Desktop settings saved. Retention runs only when explicitly applied.";
     });
 
@@ -374,4 +353,4 @@ public sealed partial class MainPage : Page
 }
 
 public sealed record DesktopSettings(int Theme, int RetentionDays, bool ModelEnabled = false,
-    string ModelEndpoint = "", string ModelName = "", string LocalAgentEndpoint = "", string LocalAgentModel = "");
+    string ModelEndpoint = "", string ModelName = "");

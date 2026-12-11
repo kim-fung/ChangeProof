@@ -26,7 +26,6 @@ public partial class MainPageViewModel : ObservableObject
     private bool observationOnly;
     private bool allowNetwork;
     private bool allowIsolatedGui;
-    private bool allowLocalModel;
     private bool useCopilotAcp;
     private string search = "";
     private string summary = "Select a session from history or complete a new session.";
@@ -54,7 +53,6 @@ public partial class MainPageViewModel : ObservableObject
     public bool ObservationOnly { get => observationOnly; set => SetProperty(ref observationOnly, value); }
     public bool AllowNetwork { get => allowNetwork; set => SetProperty(ref allowNetwork, value); }
     public bool AllowIsolatedGui { get => allowIsolatedGui; set => SetProperty(ref allowIsolatedGui, value); }
-    public bool AllowLocalModel { get => allowLocalModel; set => SetProperty(ref allowLocalModel, value); }
     public bool UseCopilotAcp { get => useCopilotAcp; set => SetProperty(ref useCopilotAcp, value); }
     public string Search { get => search; set => SetProperty(ref search, value); }
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
@@ -87,8 +85,6 @@ public partial class MainPageViewModel : ObservableObject
             throw new InvalidOperationException("Choose an existing workspace folder.");
         if (string.IsNullOrWhiteSpace(Executable))
             throw new InvalidOperationException("An executable name or absolute path is required.");
-        if (AllowLocalModel && (ObservationOnly || AllowNetwork || !UseCopilotAcp || !AllowIsolatedGui))
-            throw new InvalidOperationException("Local-model-only access requires enforced mode, Copilot ACP, explicit isolated-GUI compatibility, and general network access denied.");
         var args = JsonSerializer.Deserialize<string[]>(Arguments)
             ?? throw new InvalidOperationException("Arguments must be a JSON string array.");
         if (args.Any(a => a is null))
@@ -114,7 +110,6 @@ public partial class MainPageViewModel : ObservableObject
                 Mode = ObservationOnly ? ExecutionMode.ObservationOnly : ExecutionMode.Enforced,
                 AllowNetwork = AllowNetwork,
                 AllowIsolatedGui = !ObservationOnly && AllowIsolatedGui,
-                AllowLocalModel = AllowLocalModel,
                 WritablePaths = new[] { Path.GetFullPath(Workspace) },
                 ReadOnlyPaths = readOnly, DeniedPaths = denied,
                 RequireDenialCapture = !ObservationOnly
@@ -163,7 +158,6 @@ public partial class MainPageViewModel : ObservableObject
         Coverage = $"Containment: {(receipt.Contained ? "enforced by backend" : "NOT contained")}\n" +
             $"Requested policy: {receipt.Launch.Policy.Mode}\nWorkspace: {receipt.Launch.WorkingDirectory}\n" +
             $"Isolated GUI compatibility requested: {receipt.Launch.Policy.AllowIsolatedGui} (not host desktop access)\n" +
-            $"Local-model-only bridge requested: {receipt.Launch.Policy.AllowLocalModel} (not general network or host-loopback access)\n" +
             $"Executable: {receipt.Launch.Executable}\nAgent version: {receipt.AgentVersion ?? "not captured"}\n" +
             $"Exit code: {receipt.ExitCode?.ToString() ?? "not available"}\n" +
             $"Baseline record timestamp: {receipt.Baseline.CapturedAt:O} (not proof of complete capture; see limitations)\nFinal snapshot captured: {receipt.Final is not null}\n\n" +

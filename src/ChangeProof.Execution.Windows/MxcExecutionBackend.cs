@@ -11,10 +11,6 @@ public sealed class MxcExecutionBackend : IExecutionBackend
 {
     private const string Source = "Microsoft.Mxc.Sdk/1.2.0/ProcessContainer";
     private readonly string denialOutputDirectory;
-    private readonly bool defaultDenialDirectory;
-    private readonly LocalModelBridge? localModelBridge;
-    private readonly TrustedModelPeer? trustedPeer;
-    internal Func<int, Func<bool>, Task>? BeforeRootEvidence { get; init; }
     private static readonly string[] Limitations =
     [
         "Only root process lifecycle and redirected streams are observed; no independent child-process or shell-command tracing.",
@@ -24,16 +20,9 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         "ProcessContainer shares the host filesystem: only the explicitly granted paths are permitted, not a disposable workspace clone."
     ];
 
-    public MxcExecutionBackend(string? denialOutputDirectory = null, LocalModelBridge? localModelBridge = null)
-    {
-        this.localModelBridge = localModelBridge;
-        defaultDenialDirectory = denialOutputDirectory is null;
+    public MxcExecutionBackend(string? denialOutputDirectory = null) =>
         this.denialOutputDirectory = Path.GetFullPath(denialOutputDirectory ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeProof", "captures"));
-    }
-
-    internal MxcExecutionBackend(TrustedModelPeer peer, string? denialOutputDirectory)
-        : this(denialOutputDirectory) => trustedPeer = peer;
 
     public BackendCapability GetCapability()
     {
@@ -72,34 +61,8 @@ public sealed class MxcExecutionBackend : IExecutionBackend
             throw new ExecutionRefusedException("Use ObservationOnlyBackend for explicitly uncontained execution.");
         if (request.Policy.AllowIsolatedGui && request.Policy.AllowNetwork)
             throw new ExecutionRefusedException("Isolated-GUI compatibility requires network-deny policy; no workload was launched.");
-        if (request.Policy.AllowLocalModel &&
-            (request.Policy.AllowNetwork || (trustedPeer is null && (localModelBridge is null || !localModelBridge.IsActive))))
-            throw new ExecutionRefusedException("Local-model-only policy requires a live in-process packaged bridge and excludes broad networking.");
-        if (!request.Policy.AllowLocalModel && localModelBridge is not null)
-            throw new ExecutionRefusedException("A local-model bridge requires explicit AllowLocalModel policy.");
         var workspace = Validate(request);
         cancellationToken.ThrowIfCancellationRequested();
-        if (request.Policy.AllowLocalModel && localModelBridge is not null)
-        {
-            var peer = localModelBridge.ClaimExecution();
-            try
-            {
-                var captures = defaultDenialDirectory
-                    ? Path.Combine(Path.GetDirectoryName(localModelBridge.ProfileRoot)!, "ChangeProof-captures")
-                    : denialOutputDirectory;
-                return await TrustedExecutionHost.ExecuteAsync(request, peer, captures,
-                    evidence => onEvent(peer.Redact(evidence)), input, cancellationToken);
-            }
-            finally
-            {
-                await localModelBridge.StopAsync();
-                await onEvent(Event("localmodel.usage", "ChangeProof.LocalModelBridge",
-                    $"Selected local text completion requests completed: {localModelBridge.CompletedCompletions}; rejected: {localModelBridge.RejectedRequests}; failed: {localModelBridge.FailedRequests}. Session listener stopped; request content and session capability were not logged."));
-                if (localModelBridge.FailedRequests > 0)
-                    await onEvent(Event("agent.error", "ChangeProof.LocalModelBridge",
-                        "Selected local inference transport failed; root exit and end_turn do not establish model/task success."));
-            }
-        }
         if (!GetCapability().Available)
             throw new ExecutionRefusedException("MXC native containment is unavailable; execution refused. Observation-only mode must be selected explicitly.");
         var executable = ExecutableDiscovery.Resolve(request.Executable)
@@ -116,12 +79,6 @@ public sealed class MxcExecutionBackend : IExecutionBackend
             ["LOCALAPPDATA"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         };
         foreach (var pair in request.Environment) environment[pair.Key] = pair.Value;
-        if (request.Policy.AllowLocalModel)
-        {
-            trustedPeer!.ConfigureNativeEnvironment(environment);
-            var destination = onEvent;
-            onEvent = evidence => destination(trustedPeer.Redact(evidence));
-        }
         var nativeRequest = new ContainerRequest(string.Join(" ",
             new[] { Quote(executable) }.Concat(request.Arguments.Select(Quote))))
         {
@@ -153,20 +110,9 @@ public sealed class MxcExecutionBackend : IExecutionBackend
             Network = new NetworkPolicy
             {
                 Egress = new NetworkEgressPolicy { Default = request.Policy.AllowNetwork ? NetworkAction.Allow : NetworkAction.Deny },
-                Ingress = new NetworkIngressPolicy
-                {
-                    Default = request.Policy.AllowLocalModel ? NetworkAction.Allow : NetworkAction.Deny,
-                    HostLoopback = NetworkAction.Deny
-                }
+                Ingress = new NetworkIngressPolicy { Default = NetworkAction.Deny, HostLoopback = NetworkAction.Deny }
             }
         };
-        if (request.Policy.AllowLocalModel)
-        {
-            ((Containment.ProcessContainer)nativeRequest.Containment).Network =
-                new ProcessContainerNetworkPolicy { AllowedProxyPeer = trustedPeer!.PackageFamilyName };
-            nativeRequest.Network.RuntimeConfig = new NetworkRuntimeConfig
-            { NetworkProxy = trustedPeer.Endpoint.GetLeftPart(UriPartial.Authority) };
-        }
         string? denialPath = null;
         if (capture)
         {
@@ -179,10 +125,8 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         var limitations = new List<string>(Limitations);
         if (!capture) limitations.Add("Denial collector unavailable: blocked actions cannot be enumerated on this host.");
         limitations.Add(request.Policy.AllowIsolatedGui
-            ? "Explicit isolated-GUI compatibility: own GUI initialization permitted; host-window handles/atoms, clipboard, input injection, desktop control, system settings and IME changes remain restricted. General network access remains denied."
+            ? "Explicit isolated-GUI compatibility: own GUI initialization permitted; host-window handles/atoms, clipboard, input injection, desktop control, system settings and IME changes remain restricted. Network remains denied."
             : "Strict policy: GUI subsystem initialization is disabled.");
-        if (request.Policy.AllowLocalModel)
-            limitations.Add($"Explicit selected-local-model scope: {trustedPeer!.Model}; endpoint {trustedPeer.Endpoint}; packaged peer {trustedPeer.PackageFamilyName}. Native proxy mode requires bidirectional privateNetworkClientServer capability; verified effective egress is only that peer's exact loopback endpoint. General host loopback and direct public/private egress remain denied. Bridge accepts bounded text chat only; no tool execution, remote media, redirects, management routes or general proxying.");
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -205,8 +149,6 @@ public sealed class MxcExecutionBackend : IExecutionBackend
             var cancelled = false;
             try
             {
-                if (BeforeRootEvidence is not null)
-                    await BeforeRootEvidence(pid, () => process.TryGetExitCode(out _));
                 await onEvent(Event("process.started", Source,
                     $"{Path.GetFileName(executable)} started in MXC; arguments omitted to avoid recording credentials.", pid));
                 if (process.StandardOutput is null || process.StandardError is null || process.StandardInput is null)
