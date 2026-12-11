@@ -25,7 +25,10 @@ public sealed class CopilotAcpBackend(IExecutionBackend inner) : IExecutionBacke
         var arguments = request.Arguments.ToList();
         if (!arguments.Contains("--acp")) arguments.Add("--acp");
         if (!arguments.Contains("--stdio")) arguments.Add("--stdio");
-        var messages = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
+        var messages = Channel.CreateBounded<string>(new BoundedChannelOptions(16)
+        {
+            SingleReader = true, FullMode = BoundedChannelFullMode.Wait
+        });
         using var inputStop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var sessionReady = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var turns = new ConcurrentDictionary<int, TaskCompletionSource>();
@@ -107,6 +110,11 @@ public sealed class CopilotAcpBackend(IExecutionBackend inner) : IExecutionBacke
                         await FailAsync("Copilot negotiated an unsupported ACP protocol version.");
                         return;
                     }
+                    if (result.TryGetProperty("agentInfo", out var agentInfo) &&
+                        agentInfo.TryGetProperty("version", out var version) &&
+                        version.ValueKind == JsonValueKind.String)
+                        await onEvent(ExecutionSupport.Event("agent.version", Source,
+                            "Protocol-reported Copilot version: " + Redactor.Redact(version.GetString()!)));
                     await SendAsync(new { jsonrpc = "2.0", id = 2, method = "session/new",
                         @params = new { cwd = Path.GetFullPath(request.WorkingDirectory), mcpServers = Array.Empty<object>() } });
                 }

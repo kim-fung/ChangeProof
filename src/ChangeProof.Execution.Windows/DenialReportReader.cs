@@ -39,8 +39,8 @@ public static class DenialReportReader
             if (summary.GetProperty("deniedResourcesTruncated").GetBoolean())
                 events.Add(ExecutionSupport.Event("collector.failure", source, "MXC denial report is truncated; additional blocked operations may be absent."));
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or
-            KeyNotFoundException or InvalidOperationException or FormatException or ArgumentOutOfRangeException or OverflowException)
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
+            KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException or OverflowException)
         {
             events.Clear();
             events.Add(ExecutionSupport.Event("collector.failure", source,

@@ -58,21 +58,21 @@ public sealed class MxcExecutionBackend : IExecutionBackend
     {
         ArgumentNullException.ThrowIfNull(onEvent);
         if (request.Policy.Mode != ExecutionMode.Enforced)
-            throw new InvalidOperationException("Use ObservationOnlyBackend for explicitly uncontained execution.");
+            throw new ExecutionRefusedException("Use ObservationOnlyBackend for explicitly uncontained execution.");
         if (request.Policy.AllowIsolatedGui && request.Policy.AllowNetwork)
-            throw new InvalidOperationException("Isolated-GUI compatibility requires network-deny policy; no workload was launched.");
+            throw new ExecutionRefusedException("Isolated-GUI compatibility requires network-deny policy; no workload was launched.");
         var workspace = Validate(request);
         cancellationToken.ThrowIfCancellationRequested();
         if (!GetCapability().Available)
-            throw new InvalidOperationException("MXC native containment is unavailable; execution refused. Observation-only mode must be selected explicitly.");
+            throw new ExecutionRefusedException("MXC native containment is unavailable; execution refused. Observation-only mode must be selected explicitly.");
         var executable = ExecutableDiscovery.Resolve(request.Executable)
             ?? throw new FileNotFoundException("The selected executable was not found.");
         var backend = GetNativeBackend()!;
         var capture = backend.Capabilities.Contains(NativeCapability.CaptureDenials);
         if (request.Policy.RequireDenialCapture && !capture)
-            throw new InvalidOperationException("The selected policy requires denial capture, which is unavailable; no workload was launched.");
+            throw new ExecutionRefusedException("The selected policy requires denial capture, which is unavailable; no workload was launched.");
         if (request.Policy.DeniedPaths.Count > 0 && !backend.Capabilities.Contains(NativeCapability.FilesystemDeniedPaths))
-            throw new InvalidOperationException("The host cannot enforce explicit denied paths; no workload was launched.");
+            throw new ExecutionRefusedException("The host cannot enforce explicit denied paths; no workload was launched.");
         var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["SYSTEMROOT"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
@@ -117,78 +117,88 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         if (capture)
         {
             EnsureOutsideGrants(denialOutputDirectory, nativeRequest.Filesystem);
-            Directory.CreateDirectory(denialOutputDirectory);
             denialPath = Path.Combine(denialOutputDirectory, Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(denialPath);
             ((Containment.ProcessContainer)nativeRequest.Containment).CaptureDenials =
-                new CaptureDenialsPolicy { Mode = CaptureDenialsMode.Block, OutputPath = Path.Combine(denialPath, "denials.json"), RetainEtl = false };
+                new CaptureDenialsPolicy { Mode = CaptureDenialsMode.Block, RetainEtl = false };
         }
-        var probe = MxcContainer.Probe(nativeRequest);
-        if (probe.Error is not null || probe.Tier != IsolationTier.BaseContainer || probe.NeedsDaclAugmentation == true)
-            throw new InvalidOperationException("MXC could not enforce the exact request without host DACL changes; no workload was launched.");
-        if (request.Policy.AllowIsolatedGui && !HasIsolatedGuiSupport(probe))
-            throw new InvalidOperationException("Required clipboard, input, host-window/atom and system-control restrictions are unavailable; isolated-GUI compatibility refused.");
+        var probe = ProbeRequiredPolicy(nativeRequest, request.Policy.AllowIsolatedGui);
         var limitations = new List<string>(Limitations);
         if (!capture) limitations.Add("Denial collector unavailable: blocked actions cannot be enumerated on this host.");
         limitations.Add(request.Policy.AllowIsolatedGui
             ? "Explicit isolated-GUI compatibility: own GUI initialization permitted; host-window handles/atoms, clipboard, input injection, desktop control, system settings and IME changes remain restricted. Network remains denied."
             : "Strict policy: GUI subsystem initialization is disabled.");
-        await onEvent(Event("coverage", Source, string.Join(" ", limitations)));
-        foreach (var _ in probe.Warnings)
-            await onEvent(Event("backend.warning", Source, "MXC reported a request validation warning; capability coverage may be limited."));
-        // Spawn synchronously on a worker so cancellation cannot discard an admitted native process handle.
-        using var process = await Task.Run(() => MxcContainer.Spawn(nativeRequest), CancellationToken.None);
-        using var ioCancellation = new CancellationTokenSource();
-        var pid = checked((int)process.Id);
-        var cancelled = false;
         try
         {
-            await onEvent(Event("process.started", Source,
-                $"{Path.GetFileName(executable)} started in MXC; arguments omitted to avoid recording credentials.", pid));
-            if (process.StandardOutput is null || process.StandardError is null || process.StandardInput is null)
-                throw new IOException("MXC did not supply the requested standard streams.");
-            var stdout = PumpOutputAsync(process.StandardOutput, "stdout", Source, pid, onEvent, ioCancellation.Token);
-            var stderr = PumpOutputAsync(process.StandardError, "stderr", Source, pid, onEvent, ioCancellation.Token);
-            Task? inputTask = null;
-            if (input is null) process.StandardInput.Close();
-            else inputTask = PumpInputAsync(input, process.StandardInput, ioCancellation.Token);
-            WaitResult result;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (denialPath is not null)
+            {
+                Directory.CreateDirectory(denialPath);
+                ((Containment.ProcessContainer)nativeRequest.Containment).CaptureDenials =
+                    new CaptureDenialsPolicy { Mode = CaptureDenialsMode.Block,
+                        OutputPath = Path.Combine(denialPath, "denials.json"), RetainEtl = false };
+                // The SDK requires an existing parent directory for the final exact-path probe.
+                probe = ProbeRequiredPolicy(nativeRequest, request.Policy.AllowIsolatedGui);
+            }
+            await onEvent(Event("coverage", Source, string.Join(" ", limitations)));
+            foreach (var _ in probe.Warnings)
+                await onEvent(Event("backend.warning", Source, "MXC reported a request validation warning; capability coverage may be limited."));
+            // Spawn synchronously on a worker so cancellation cannot discard an admitted native process handle.
+            using var process = await Task.Run(() => MxcContainer.Spawn(nativeRequest), CancellationToken.None);
+            using var ioCancellation = new CancellationTokenSource();
+            var pid = checked((int)process.Id);
+            var cancelled = false;
             try
             {
-                var exit = process.WaitAsync(cancellationToken);
-                await SuperviseAsync(exit, stdout, stderr, inputTask);
-                result = await exit;
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                cancelled = true;
-                process.Kill();
-                result = await process.WaitAsync();
-            }
-            await FinishStreamsAsync(stdout, stderr, inputTask, ioCancellation, onEvent);
-            await onEvent(Event("process.exited", Source, result.TimedOut ? "MXC workload timed out." : cancelled ? "MXC workload terminated after cancellation." : "MXC workload exited.", pid, result.ExitCode));
-            foreach (var _ in process.Warnings)
-                await onEvent(Event("backend.warning", Source, "MXC reported an execution warning; monitoring coverage may be limited."));
-            if (capture)
-            {
-                if (process.OutputMetadata?.CaptureDenialsError is not null ||
-                    process.OutputMetadata?.CaptureDenials is null || denialPath is null)
-                    await onEvent(Event("collector.failure", Source, "MXC denial capture did not finalize successfully; policy evidence is incomplete."));
-                else
+                await onEvent(Event("process.started", Source,
+                    $"{Path.GetFileName(executable)} started in MXC; arguments omitted to avoid recording credentials.", pid));
+                if (process.StandardOutput is null || process.StandardError is null || process.StandardInput is null)
+                    throw new IOException("MXC did not supply the requested standard streams.");
+                var stdout = PumpOutputAsync(process.StandardOutput, "stdout", Source, pid, onEvent, ioCancellation.Token);
+                var stderr = PumpOutputAsync(process.StandardError, "stderr", Source, pid, onEvent, ioCancellation.Token);
+                Task? inputTask = null;
+                if (input is null) process.StandardInput.Close();
+                else inputTask = PumpInputAsync(input, process.StandardInput, ioCancellation.Token);
+                WaitResult result;
+                try
                 {
-                    var actualReport = Path.GetFullPath(process.OutputMetadata.CaptureDenials.OutputPath);
-                    if (!actualReport.StartsWith(denialPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        await onEvent(Event("collector.failure", Source, "MXC returned a denial report outside the private capture directory; report was not read."));
-                    else
-                        await DenialReportReader.ReadAsync(actualReport, onEvent, cancellationToken: CancellationToken.None);
+                    var exit = process.WaitAsync(cancellationToken);
+                    await SuperviseAsync(exit, stdout, stderr, inputTask);
+                    result = await exit;
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    cancelled = true;
+                    process.Kill();
+                    result = await process.WaitAsync();
+                }
+                await FinishStreamsAsync(stdout, stderr, inputTask, ioCancellation, onEvent);
+                await onEvent(Event("process.exited", Source, result.TimedOut ? "MXC workload timed out." : cancelled ? "MXC workload terminated after cancellation." : "MXC workload exited.", pid, result.ExitCode));
+                foreach (var _ in process.Warnings)
+                    await onEvent(Event("backend.warning", Source, "MXC reported an execution warning; monitoring coverage may be limited."));
+                if (capture)
+                {
+                    if (process.OutputMetadata?.CaptureDenialsError is not null ||
+                        process.OutputMetadata?.CaptureDenials is null || denialPath is null)
+                        await onEvent(Event("collector.failure", Source, "MXC denial capture did not finalize successfully; policy evidence is incomplete."));
+                    else
+                    {
+                        var actualReport = Path.GetFullPath(process.OutputMetadata.CaptureDenials.OutputPath);
+                        if (!actualReport.StartsWith(denialPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                            await onEvent(Event("collector.failure", Source, "MXC returned a denial report outside the private capture directory; report was not read."));
+                        else
+                            await DenialReportReader.ReadAsync(actualReport, onEvent, cancellationToken: CancellationToken.None);
+                    }
+                }
+                return new(result.ExitCode, true, cancelled, limitations);
             }
-            return new(result.ExitCode, true, cancelled, limitations);
+            finally
+            {
+                ioCancellation.Cancel();
+                if (!process.TryGetExitCode(out _)) process.Kill();
+            }
         }
         finally
         {
-            ioCancellation.Cancel();
-            if (!process.TryGetExitCode(out _)) process.Kill();
             if (denialPath is not null && Directory.Exists(denialPath))
                 Directory.Delete(denialPath, recursive: true);
         }
@@ -196,6 +206,21 @@ public sealed class MxcExecutionBackend : IExecutionBackend
 
     private static AvailableBackend? GetNativeBackend() =>
         MxcPlatform.GetAvailableBackends().FirstOrDefault(b => b.Backend == ContainmentBackend.ProcessContainer);
+
+    private static ProbeOutput ProbeRequiredPolicy(ContainerRequest request, bool requireIsolatedGui)
+    {
+        ProbeOutput probe;
+        try { probe = MxcContainer.Probe(request); }
+        catch (MxcException error)
+        {
+            throw new ExecutionRefusedException("MXC rejected the exact request (" + error.Code + "); no workload was launched.", error);
+        }
+        if (probe.Error is not null || probe.Tier != IsolationTier.BaseContainer || probe.NeedsDaclAugmentation == true)
+            throw new ExecutionRefusedException("MXC could not enforce the exact request without host DACL changes; no workload was launched.");
+        if (requireIsolatedGui && !HasIsolatedGuiSupport(probe))
+            throw new ExecutionRefusedException("Required clipboard, input, host-window/atom and system-control restrictions are unavailable; isolated-GUI compatibility refused.");
+        return probe;
+    }
 
     private static bool HasIsolatedGuiSupport(ProbeOutput probe)
     {
@@ -212,7 +237,7 @@ public sealed class MxcExecutionBackend : IExecutionBackend
 
     private static string ValidatePolicyPath(string path)
     {
-        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("Policy paths must be absolute.");
+        if (!Path.IsPathFullyQualified(path)) throw new ExecutionRefusedException("Policy paths must be absolute.");
         return Path.GetFullPath(path);
     }
 
@@ -223,7 +248,7 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         {
             var prefix = Path.TrimEndingDirectorySeparator(grant) + Path.DirectorySeparatorChar;
             if (protectedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Denial reports must be stored outside all workload filesystem grants.");
+                throw new ExecutionRefusedException("Denial reports must be stored outside all workload filesystem grants.");
         }
     }
 

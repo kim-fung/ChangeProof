@@ -116,6 +116,13 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         { receipt = receipt with { Status = SessionStatus.Cancelled }; }
+        catch (ExecutionRefusedException ex) when (!events.Any(e => e.Kind == "process.started"))
+        {
+            receipt = receipt with { Status = SessionStatus.Refused, ExitCode = null,
+                Summary = $"Execution refused before launch: {ex.Message}" };
+            await Record(new() { Kind = "executionRefused", Source = backend.GetType().Name,
+                Message = receipt.Summary });
+        }
         catch (Exception ex)
         {
             receipt = receipt with { Status = SessionStatus.Failed };
