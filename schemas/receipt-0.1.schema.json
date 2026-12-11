@@ -24,14 +24,15 @@
         "task": { "type": ["string", "null"] },
         "policy": {
           "type": "object",
-          "required": ["mode", "allowNetwork", "readOnlyPaths", "writablePaths", "deniedPaths", "requireDenialCapture"],
+          "required": ["mode", "allowNetwork", "readOnlyPaths", "writablePaths", "deniedPaths", "requireDenialCapture", "allowIsolatedGui"],
           "properties": {
             "mode": { "enum": ["enforced", "observationOnly"] },
             "allowNetwork": { "type": "boolean" },
             "readOnlyPaths": { "$ref": "#/$defs/strings" },
             "writablePaths": { "$ref": "#/$defs/strings" },
             "deniedPaths": { "$ref": "#/$defs/strings" },
-            "requireDenialCapture": { "type": "boolean" }
+            "requireDenialCapture": { "type": "boolean" },
+            "allowIsolatedGui": { "type": "boolean" }
           }
         }
       }
