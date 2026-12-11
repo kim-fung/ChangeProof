@@ -10,6 +10,13 @@ public sealed class WorkspaceScanner
     private const int MaxTextBytes = 128 * 1024;
     private const int MaxFiles = 100_000;
 
+    public static string RootPathHash(string root)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        if (OperatingSystem.IsWindows()) path = path.ToUpperInvariant();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
+    }
+
     public async Task<WorkspaceSnapshot> CaptureAsync(string root, CancellationToken cancellationToken = default)
     {
         root = Path.GetFullPath(root);
@@ -101,7 +108,8 @@ public sealed class WorkspaceScanner
         {
             Files = files.OrderBy(f => f.Path, StringComparer.Ordinal).ToArray(),
             Errors = errors,
-            IncompletePaths = incomplete.Order(StringComparer.Ordinal).ToArray()
+            IncompletePaths = incomplete.Order(StringComparer.Ordinal).ToArray(),
+            RootPathHash = RootPathHash(root)
         };
         var git = await GitMetadataReader.CaptureAsync(root, snapshot, cancellationToken);
         return snapshot with

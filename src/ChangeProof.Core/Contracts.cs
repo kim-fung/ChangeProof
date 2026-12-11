@@ -57,6 +57,7 @@ public sealed record WorkspaceSnapshot
     public IReadOnlyList<string> IncompletePaths { get; init; } = [];
     public string? GitStatus { get; init; }
     public GitWorkspaceState? GitState { get; init; }
+    public string? RootPathHash { get; init; }
 }
 public sealed record FileChange(string Id, string Kind, string Path, string? PreviousPath,
     string? BeforeHash, string? AfterHash, string? Diff, string Attribution,
