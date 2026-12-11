@@ -1,0 +1,158 @@
+using System.Collections.Concurrent;
+using System.Threading.Channels;
+using ChangeProof.Core;
+using ChangeProof.Execution.Windows;
+
+if (args.FirstOrDefault() == "--fixture")
+{
+    Console.Write("prompt>");
+    var line = Console.ReadLine();
+    Console.WriteLine("reply:" + line);
+    Console.Error.WriteLine("fixture stderr");
+    File.WriteAllText("allowed.txt", "fixture");
+    return 0;
+}
+
+if (!OperatingSystem.IsWindows())
+{
+    Console.WriteLine("SKIP Windows execution tests: Windows is required.");
+    return 0;
+}
+
+var root = Path.Combine(Path.GetTempPath(), "ChangeProof.Execution.Tests-" + Guid.NewGuid().ToString("N"));
+var workspace = Directory.CreateDirectory(Path.Combine(root, "workspace")).FullName;
+var reports = Directory.CreateDirectory(Path.Combine(root, "reports")).FullName;
+var blocked = Directory.CreateDirectory(Path.Combine(root, "blocked")).FullName;
+var checks = 0;
+void Check(bool condition, string name)
+{
+    if (!condition) throw new Exception("FAIL " + name);
+    checks++;
+    Console.WriteLine("PASS " + name);
+}
+
+try
+{
+    var observation = new ObservationOnlyBackend();
+    var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+    var native = new MxcExecutionBackend(reports);
+    var capability = native.GetCapability();
+    Console.WriteLine("MXC available: " + capability.Available);
+    foreach (var limitation in capability.Limitations) Console.WriteLine("  " + limitation);
+
+    Check(ExecutableDiscovery.Discover().Any(a => a.Definition.Id == "copilot"), "agent discovery includes Copilot");
+    Check(ExecutableDiscovery.Resolve(command) == command, "absolute executable discovery");
+    try
+    {
+        await observation.ExecuteAsync(new LaunchRequest { Executable = command, WorkingDirectory = workspace },
+            _ => Task.CompletedTask);
+        throw new Exception("Enforced policy was silently downgraded.");
+    }
+    catch (InvalidOperationException) { Check(true, "observation backend refuses enforced policy"); }
+
+    var events = new ConcurrentQueue<EvidenceEvent>();
+    var input = Channel.CreateUnbounded<string>();
+    await input.Writer.WriteAsync("hello\n");
+    var self = Environment.ProcessPath!;
+    var interactive = new LaunchRequest
+    {
+        Executable = self,
+        Arguments = ["--fixture"],
+        WorkingDirectory = workspace,
+        Policy = new ExecutionPolicy { Mode = ExecutionMode.ObservationOnly }
+    };
+    var result = await observation.ExecuteAsync(interactive, e =>
+    {
+        events.Enqueue(e);
+        return Task.CompletedTask;
+    }, new ChannelReader(input.Reader));
+    Check(result is { ExitCode: 0, Contained: false, Cancelled: false }, "explicit observation-only completion");
+    Check(events.Where(e => e.Kind == "stdout").Select(e => e.Message).Aggregate("", (a, b) => a + b).Contains("reply:hello"), "bidirectional pipe input and output");
+    Check(events.Any(e => e.Kind == "stderr" && e.Message.Contains("fixture stderr")), "stderr retained through process exit");
+    Check(events.Any(e => e.Kind == "process.started" && e.ProcessId > 0) &&
+          events.Any(e => e.Kind == "process.exited" && e.ExitCode == 0), "root lifecycle recorded");
+    Check(File.Exists(Path.Combine(workspace, "allowed.txt")), "fixture writes workspace");
+
+    events.Clear();
+    using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(600)))
+    {
+        var stopped = await observation.ExecuteAsync(interactive, e =>
+        {
+            events.Enqueue(e);
+            return Task.CompletedTask;
+        }, new ChannelReader(Channel.CreateUnbounded<string>().Reader), cancellation.Token);
+        Check(stopped.Cancelled, "cancellation terminates workload awaiting stdin");
+    }
+    Check(events.Any(e => e.Kind == "process.exited"), "cancelled root exit recorded");
+
+    var fixtureReport = Path.Combine(reports, "synthetic.denials.json");
+    await File.WriteAllTextAsync(fixtureReport, """
+        {"denials":[{"resource":"synthetic-private.txt","resourceType":"file","accessType":"read","pid":1234,"filetime":"133000000000000000"}],"summary":{"exitCode":0,"totalDenials":1,"deniedResourcesTruncated":true}}
+        """);
+    events.Clear();
+    await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; }, "synthetic fixture (not native evidence)");
+    Check(events.Any(e => e.Kind == "policy.denied" && e.Source.Contains("synthetic")), "synthetic denial parsing preserves provenance");
+    Check(events.Any(e => e.Kind == "collector.failure"), "truncated denial capture disclosed");
+    await File.WriteAllTextAsync(fixtureReport, "{malformed");
+    events.Clear();
+    await DenialReportReader.ReadAsync(fixtureReport, e => { events.Enqueue(e); return Task.CompletedTask; });
+    Check(events.Single().Kind == "collector.failure", "malformed denial report disclosed");
+
+    var enforced = new LaunchRequest
+    {
+        Executable = command,
+        Arguments = ["/d", "/c", "echo allowed>native-allowed.txt & type ..\\blocked\\denied.txt >nul 2>nul & if errorlevel 1 (echo BLOCKED) else (echo LEAK)"],
+        WorkingDirectory = workspace,
+        Policy = new ExecutionPolicy { Mode = ExecutionMode.Enforced }
+    };
+    await File.WriteAllTextAsync(Path.Combine(blocked, "denied.txt"), "harmless denied fixture");
+    events.Clear();
+    if (capability.Available)
+    {
+        var contained = await native.ExecuteAsync(enforced, e => { events.Enqueue(e); return Task.CompletedTask; });
+        var output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
+        Console.WriteLine("MXC fixture exit: " + contained.ExitCode);
+        foreach (var e in events.Where(e => e.Kind is "stdout" or "stderr" or "collector.failure"))
+            Console.WriteLine("  " + e.Kind + ": " + e.Message);
+        Check(contained.Contained, "real MXC enforcement launched");
+        Check(File.Exists(Path.Combine(workspace, "native-allowed.txt")), "real MXC allowed workspace write");
+        Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "real MXC denied ungranted file read");
+        Console.WriteLine("Native policy denial records: " + events.Count(e => e.Kind == "policy.denied"));
+        if (capability.Limitations.Contains("Host advertises native deny-and-record capture."))
+            Check(events.Any(e => e.Kind == "policy.denied"), "real MXC denial report collected");
+        foreach (var e in events.Where(e => e.Kind == "collector.failure")) Console.WriteLine("  " + e.Message);
+    }
+    else
+    {
+        try
+        {
+            await native.ExecuteAsync(enforced, _ => Task.CompletedTask);
+            throw new Exception("Unavailable backend unexpectedly launched.");
+        }
+        catch (InvalidOperationException) { Check(!File.Exists(Path.Combine(workspace, "native-allowed.txt")), "unavailable containment fails closed"); }
+        Console.WriteLine("SKIP native allowed/denied fixture: host containment unavailable.");
+    }
+    Console.WriteLine($"{checks} checks passed.");
+    return 0;
+}
+finally
+{
+    Directory.Delete(root, recursive: true);
+}
+
+sealed class ChannelReader(ChannelReader<string> reader) : TextReader
+{
+    private string pending = "";
+    public override async ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken = default)
+    {
+        while (pending.Length == 0)
+        {
+            if (!await reader.WaitToReadAsync(cancellationToken)) return 0;
+            if (reader.TryRead(out var value)) pending = value;
+        }
+        var count = Math.Min(pending.Length, buffer.Length);
+        pending.AsMemory(0, count).CopyTo(buffer);
+        pending = pending[count..];
+        return count;
+    }
+}

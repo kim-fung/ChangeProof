@@ -1,0 +1,205 @@
+using ChangeProof.Core;
+using Microsoft.Mxc.Sdk.V1;
+using static ChangeProof.Execution.Windows.ExecutionSupport;
+using CoreResult = ChangeProof.Core.ExecutionResult;
+using BackendCapability = ChangeProof.Core.BackendCapability;
+using NativeCapability = Microsoft.Mxc.Sdk.V1.BackendCapability;
+
+namespace ChangeProof.Execution.Windows;
+
+public sealed class MxcExecutionBackend : IExecutionBackend
+{
+    private const string Source = "Microsoft.Mxc.Sdk/1.2.0/ProcessContainer";
+    private readonly string denialOutputDirectory;
+    private static readonly string[] Limitations =
+    [
+        "Only root process lifecycle and redirected streams are observed; no independent child-process or shell-command tracing.",
+        "Redirected streams are not ConPTY terminal emulation; full-screen agents and authentication are not validated.",
+        "Denial capture depends on host capability and is not complete system-wide monitoring.",
+        "MXC Windows release binaries send Required diagnostic telemetry to Microsoft; ChangeProof does not control that SDK behavior.",
+        "ProcessContainer shares the host filesystem: only the explicitly granted paths are permitted, not a disposable workspace clone."
+    ];
+
+    public MxcExecutionBackend(string? denialOutputDirectory = null) =>
+        this.denialOutputDirectory = Path.GetFullPath(denialOutputDirectory ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeProof", "captures"));
+
+    public BackendCapability GetCapability()
+    {
+        if (!OperatingSystem.IsWindows())
+            return new("MXC ProcessContainer", false, false, false, ["Windows is required.", .. Limitations]);
+        try
+        {
+            var backend = GetNativeBackend();
+            var probe = MxcContainer.Probe();
+            var available = backend is not null && probe.Error is null &&
+                probe.Tier == IsolationTier.BaseContainer && probe.NeedsDaclAugmentation != true;
+            var details = new List<string>(Limitations);
+            if (!available)
+                details.Add("A native BaseContainer without host DACL augmentation is required; this host did not pass the runtime probe.");
+            details.Add(backend?.Capabilities.Contains(NativeCapability.CaptureDenials) == true
+                ? "Host advertises native deny-and-record capture."
+                : "Native denial capture is unavailable on this host.");
+            return new("MXC ProcessContainer", available, available, false, details);
+        }
+        catch (Exception error) when (IsRuntimeUnavailable(error))
+        {
+            return new("MXC ProcessContainer", false, false, false,
+                ["MXC runtime probing failed (" + error.GetType().Name + "); no workload was launched.", .. Limitations]);
+        }
+    }
+
+    public async Task<CoreResult> ExecuteAsync(LaunchRequest request,
+        Func<EvidenceEvent, Task> onEvent, TextReader? input = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(onEvent);
+        if (request.Policy.Mode != ExecutionMode.Enforced)
+            throw new InvalidOperationException("Use ObservationOnlyBackend for explicitly uncontained execution.");
+        var workspace = Validate(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!GetCapability().Available)
+            throw new InvalidOperationException("MXC native containment is unavailable; execution refused. Observation-only mode must be selected explicitly.");
+        var executable = ExecutableDiscovery.Resolve(request.Executable)
+            ?? throw new FileNotFoundException("The selected executable was not found.");
+        var backend = GetNativeBackend()!;
+        var capture = backend.Capabilities.Contains(NativeCapability.CaptureDenials);
+        if (request.Policy.RequireDenialCapture && !capture)
+            throw new InvalidOperationException("The selected policy requires denial capture, which is unavailable; no workload was launched.");
+        if (request.Policy.DeniedPaths.Count > 0 && !backend.Capabilities.Contains(NativeCapability.FilesystemDeniedPaths))
+            throw new InvalidOperationException("The host cannot enforce explicit denied paths; no workload was launched.");
+        var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SYSTEMROOT"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            ["LOCALAPPDATA"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        };
+        foreach (var pair in request.Environment) environment[pair.Key] = pair.Value;
+        var nativeRequest = new ContainerRequest(string.Join(" ",
+            new[] { Quote(executable) }.Concat(request.Arguments.Select(Quote))))
+        {
+            Containment = new Containment.ProcessContainer(),
+            WorkingDirectory = workspace,
+            InheritDefaultEnvironment = false,
+            Environment = environment,
+            Filesystem = new FilesystemPolicy
+            {
+                ReadonlyPaths = request.Policy.ReadOnlyPaths.Select(ValidatePolicyPath).ToList(),
+                ReadwritePaths = request.Policy.WritablePaths.Select(ValidatePolicyPath).Append(workspace).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                DeniedPaths = request.Policy.DeniedPaths.Select(ValidatePolicyPath).ToList()
+            },
+            Network = new NetworkPolicy
+            {
+                Egress = new NetworkEgressPolicy { Default = request.Policy.AllowNetwork ? NetworkAction.Allow : NetworkAction.Deny },
+                Ingress = new NetworkIngressPolicy { Default = NetworkAction.Deny, HostLoopback = NetworkAction.Deny }
+            }
+        };
+        string? denialPath = null;
+        if (capture)
+        {
+            EnsureOutsideGrants(denialOutputDirectory, nativeRequest.Filesystem);
+            Directory.CreateDirectory(denialOutputDirectory);
+            denialPath = Path.Combine(denialOutputDirectory, Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(denialPath);
+            ((Containment.ProcessContainer)nativeRequest.Containment).CaptureDenials =
+                new CaptureDenialsPolicy { Mode = CaptureDenialsMode.Block, OutputPath = Path.Combine(denialPath, "denials.json"), RetainEtl = false };
+        }
+        var probe = MxcContainer.Probe(nativeRequest);
+        if (probe.Error is not null || probe.Tier != IsolationTier.BaseContainer || probe.NeedsDaclAugmentation == true)
+            throw new InvalidOperationException("MXC could not enforce the exact request without host DACL changes; no workload was launched.");
+        var limitations = capture ? Limitations : [.. Limitations, "Denial collector unavailable: blocked actions cannot be enumerated on this host."];
+        await onEvent(Event("coverage", Source, string.Join(" ", limitations)));
+        foreach (var _ in probe.Warnings)
+            await onEvent(Event("backend.warning", Source, "MXC reported a request validation warning; capability coverage may be limited."));
+        // Spawn synchronously on a worker so cancellation cannot discard an admitted native process handle.
+        using var process = await Task.Run(() => MxcContainer.Spawn(nativeRequest), CancellationToken.None);
+        using var ioCancellation = new CancellationTokenSource();
+        var pid = checked((int)process.Id);
+        var cancelled = false;
+        try
+        {
+            await onEvent(Event("process.started", Source,
+                $"{Path.GetFileName(executable)} started in MXC; arguments omitted to avoid recording credentials.", pid));
+            if (process.StandardOutput is null || process.StandardError is null || process.StandardInput is null)
+                throw new IOException("MXC did not supply the requested standard streams.");
+            var stdout = PumpOutputAsync(process.StandardOutput, "stdout", Source, pid, onEvent, ioCancellation.Token);
+            var stderr = PumpOutputAsync(process.StandardError, "stderr", Source, pid, onEvent, ioCancellation.Token);
+            Task? inputTask = null;
+            if (input is null) process.StandardInput.Close();
+            else inputTask = PumpInputAsync(input, process.StandardInput, ioCancellation.Token);
+            WaitResult result;
+            try
+            {
+                var exit = process.WaitAsync(cancellationToken);
+                await SuperviseAsync(exit, stdout, stderr, inputTask);
+                result = await exit;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                cancelled = true;
+                process.Kill();
+                result = await process.WaitAsync();
+            }
+            await FinishStreamsAsync(stdout, stderr, inputTask, ioCancellation, onEvent);
+            await onEvent(Event("process.exited", Source, result.TimedOut ? "MXC workload timed out." : cancelled ? "MXC workload terminated after cancellation." : "MXC workload exited.", pid, result.ExitCode));
+            foreach (var _ in process.Warnings)
+                await onEvent(Event("backend.warning", Source, "MXC reported an execution warning; monitoring coverage may be limited."));
+            if (capture)
+            {
+                if (process.OutputMetadata?.CaptureDenialsError is not null ||
+                    process.OutputMetadata?.CaptureDenials is null || denialPath is null)
+                    await onEvent(Event("collector.failure", Source, "MXC denial capture did not finalize successfully; policy evidence is incomplete."));
+                else
+                {
+                    var actualReport = Path.GetFullPath(process.OutputMetadata.CaptureDenials.OutputPath);
+                    if (!actualReport.StartsWith(denialPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        await onEvent(Event("collector.failure", Source, "MXC returned a denial report outside the private capture directory; report was not read."));
+                    else
+                        await DenialReportReader.ReadAsync(actualReport, onEvent, cancellationToken: CancellationToken.None);
+                }
+            }
+            return new(result.ExitCode, true, cancelled, limitations);
+        }
+        finally
+        {
+            ioCancellation.Cancel();
+            if (!process.TryGetExitCode(out _)) process.Kill();
+            if (denialPath is not null && Directory.Exists(denialPath))
+                Directory.Delete(denialPath, recursive: true);
+        }
+    }
+
+    private static AvailableBackend? GetNativeBackend() =>
+        MxcPlatform.GetAvailableBackends().FirstOrDefault(b => b.Backend == ContainmentBackend.ProcessContainer);
+
+    private static bool IsRuntimeUnavailable(Exception error) => error is
+        MxcException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or PlatformNotSupportedException;
+
+    private static string ValidatePolicyPath(string path)
+    {
+        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("Policy paths must be absolute.");
+        return Path.GetFullPath(path);
+    }
+
+    private static void EnsureOutsideGrants(string directory, FilesystemPolicy policy)
+    {
+        var protectedPath = Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar;
+        foreach (var grant in policy.ReadwritePaths.Concat(policy.ReadonlyPaths))
+        {
+            var prefix = Path.TrimEndingDirectorySeparator(grant) + Path.DirectorySeparatorChar;
+            if (protectedPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Denial reports must be stored outside all workload filesystem grants.");
+        }
+    }
+
+    internal static async Task FinishStreamsAsync(Task stdout, Task stderr, Task? input,
+        CancellationTokenSource ioCancellation, Func<EvidenceEvent, Task> onEvent)
+    {
+        try { await Task.WhenAll(stdout, stderr).WaitAsync(TimeSpan.FromSeconds(3)); }
+        catch (TimeoutException)
+        {
+            await onEvent(Event("collector.failure", "stdio", "Output did not close after root exit; detached descendants may retain pipes. Remaining output was not collected."));
+        }
+        finally { ioCancellation.Cancel(); }
+        await ObservationOnlyBackend.DrainAsync(stdout, stderr, input, ioCancellation.Token, onEvent);
+    }
+}
