@@ -352,3 +352,32 @@ These are local evaluation artifacts, not tagged/public releases. The exact
 MSIX was not installed or signed; previous desktop interaction evidence remains
 separate. Matching included notice bytes does not resolve the native provenance
 gap above or certify that the available inventory is complete.
+
+### Closed contained-model deployment experiment
+
+The optional model-only boundary remains unavailable. A real MSIX-embedded
+execution creator acquired package identity and correctly refused before
+workload admission; no contained model request or coding action occurred.
+Moving a helper out of the app at run time, changing identity, or broadening
+network access was not accepted as a workaround.
+
+A separate standalone-CLI companion candidate retained expected executable,
+asset and ancestor handles, but could not establish immutable installation
+membership in a normal same-user-writable per-user Programs layout. On local
+fixed NTFS, bounded synthetic native controls granted an RH directory oplock
+(`ERROR_IO_PENDING`, 997), then observed separate-process `CreateDirectoryW`
+and `CreateFileW(CREATE_NEW)` succeed. The new children were visible while
+handles remained held and before acknowledgement. This is a filesystem
+control, not a successful installed companion or packaged model turn.
+
+Microsoft's [FSCTL_REQUEST_OPLOCK documentation](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_request_oplock)
+explicitly states that directory-content R/RH breaks do not require
+acknowledgement before additions/deletions: they are advisory-only. A watcher
+or cancellation after visibility is not an immutable-install guarantee.
+
+The conventional release prerequisite is an independently trusted,
+write-protected unpackaged companion installation with verified loadable
+assets, or a supported native SDK correction, followed by real packaged HTTP
+controls and a named-agent interaction. No ACL/policy changes, alternative
+relocation schemes, experimental helpers/listeners or enabled model mode were
+promoted. The proven ordinary-mode preview and its binaries remain unchanged.
