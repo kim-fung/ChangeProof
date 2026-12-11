@@ -25,6 +25,17 @@ public static class ReceiptExporter
         Field("Arguments", string.Join(" ", safe.Launch.Arguments));
         Field("Working directory", safe.Launch.WorkingDirectory);
         Field("Task", safe.Launch.Task);
+        text.Append("## Requested execution policy\n\n");
+        Field("Policy enforcement", safe.Launch.Policy.Mode == ExecutionMode.ObservationOnly
+            ? "UNENFORCED: observation-only settings do not restrict host access."
+            : "Requested MXC policy. Containment outcome and coverage must be reviewed separately.");
+        Field("Network access", safe.Launch.Policy.AllowNetwork ? "Requested allow" : "Requested deny");
+        Field("Isolated GUI initialization", safe.Launch.Policy.AllowIsolatedGui ? "Explicitly requested" : "Disabled");
+        Field("Denial capture required", safe.Launch.Policy.RequireDenialCapture.ToString());
+        Field("Workspace grant", "Selected workspace requested writable; see working directory and containment result.");
+        Field("Read-only paths", safe.Launch.Policy.ReadOnlyPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.ReadOnlyPaths));
+        Field("Additional writable paths", safe.Launch.Policy.WritablePaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.WritablePaths));
+        Field("Denied paths", safe.Launch.Policy.DeniedPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.DeniedPaths));
         text.Append("## Evidence coverage and attribution\n\n")
             .Append("Evidence records observations, not proof of intent or causation. Workspace differences may include concurrent or unrelated edits; attribution is reported per change. Missing events do not prove an action did not occur. Model findings are not independently verified.\n\n")
             .Append("Full snapshot file text is omitted. Evidence is redacted; redaction is best effort. Coverage is limited to the configured backend and captured snapshots, not a complete system audit.\n\n");
@@ -71,6 +82,9 @@ public static class ReceiptExporter
             Field("Evidence ID", item.Id);
             Field("Event", $"{item.Timestamp:O} | {item.Kind} | source: {item.Source}");
             Field("Message", item.Message);
+            if (item.ProcessId is { } pid) Field("Process ID", pid.ToString());
+            if (item.ParentProcessId is { } parent) Field("Parent process ID", parent.ToString());
+            if (item.ExitCode is { } exit) Field("Observed process exit code", exit.ToString());
         }
         text.Append("## Workspace changes\n\n");
         foreach (var change in safe.Changes)

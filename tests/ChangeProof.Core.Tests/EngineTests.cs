@@ -91,6 +91,19 @@ public sealed class EngineTests : IDisposable
         Assert.Contains(result.Events, e => e.Kind == "collectorError" && e.Message.Contains("fixture failure"));
     }
 
+    [Theory]
+    [InlineData("agent.error", SessionStatus.Failed)]
+    [InlineData("collector.failure", SessionStatus.Interrupted)]
+    public async Task SuccessfulProcessExitDoesNotHideAgentOrCaptureFailure(string kind, SessionStatus expected)
+    {
+        var result = await new SessionService(Store, new SemanticErrorBackend(kind)).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains(result.Events, e => e.Kind == kind);
+        Assert.Equal(expected, (await Store.GetAsync(result.Id))!.Status);
+    }
+
     [Fact]
     public async Task RejectsStorageInsideWorkspace()
     {
@@ -206,6 +219,17 @@ public sealed class EngineTests : IDisposable
         public Task<IReadOnlyList<ReviewFinding>> AnalyzeAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<ReviewFinding>>([new("All tests passed",
                 "False assertion citing an unrelated process start", [receipt.Events[0].Id], true)]);
+    }
+
+    private sealed class SemanticErrorBackend(string kind) : IExecutionBackend
+    {
+        public BackendCapability GetCapability() => new("fixture", true, true, false, []);
+        public async Task<ExecutionResult> ExecuteAsync(LaunchRequest request, Func<EvidenceEvent, Task> onEvent,
+            TextReader? input = null, CancellationToken cancellationToken = default)
+        {
+            await onEvent(new() { Kind = kind, Source = "fixture", Message = "Synthetic protocol/capture failure" });
+            return new(0, true, false, []);
+        }
     }
 
     private sealed class FakeBackend(bool containment, Func<Task>? action = null) : IExecutionBackend

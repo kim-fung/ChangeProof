@@ -25,6 +25,7 @@ public static class Redactor
                 m => m.Groups["key"].Value + Hidden, Flags, RegexTimeout);
             text = Replace(text, @"\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16})\b", Hidden);
             text = Replace(text, @"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b", Hidden);
+            text = Replace(text, @"\bS-1-(?:5-21|12-1)(?:-\d+){3,5}\b", "[USER-SID]");
             text = Replace(text, @"(?<=://)[^/\s:@]+:[^/\s@]+@", Hidden + "@");
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home))
@@ -71,7 +72,8 @@ public static class Redactor
                 Policy = launch.Policy with
                 {
                     ReadOnlyPaths = launch.Policy.ReadOnlyPaths.Select(Redact).ToArray(),
-                    WritablePaths = launch.Policy.WritablePaths.Select(Redact).ToArray()
+                    WritablePaths = launch.Policy.WritablePaths.Select(Redact).ToArray(),
+                    DeniedPaths = launch.Policy.DeniedPaths.Select(Redact).ToArray()
                 }
             },
             Baseline = Snapshot(receipt.Baseline),

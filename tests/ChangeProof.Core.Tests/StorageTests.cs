@@ -243,10 +243,37 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void MarkdownShowsUnenforcedPolicyAndProcessFieldsWithoutLeakingDeniedRoots()
+    {
+        var receipt = new SessionReceipt
+        {
+            Launch = new() { Policy = new()
+            {
+                Mode = ExecutionMode.ObservationOnly, AllowNetwork = true, AllowIsolatedGui = true,
+                RequireDenialCapture = true, ReadOnlyPaths = ["<untrusted>"],
+                WritablePaths = ["extra"], DeniedPaths = [@"C:\Users\private-person\sensitive"]
+            } },
+            Events = [new() { ProcessId = 123, ParentProcessId = 45, ExitCode = 0,
+                Message = "S-1-12-1-111111-222222-333333-444444" }]
+        };
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        Assert.Contains("UNENFORCED", markdown);
+        Assert.Contains("Network access", markdown);
+        Assert.Contains("Isolated GUI initialization", markdown);
+        Assert.Contains("Denial capture required", markdown);
+        Assert.Contains("Read-only paths", markdown);
+        Assert.Contains("Process ID", markdown);
+        Assert.Contains("Parent process ID", markdown);
+        Assert.DoesNotContain("private-person", ReceiptExporter.ToJson(receipt));
+        Assert.DoesNotContain("<untrusted>", markdown);
+        Assert.DoesNotContain("S-1-12-1-111111", markdown);
+    }
+
+    [Fact]
     public async Task AnalyzerSendsOnlyStructuredEvidenceAndMarksEvenReferencedOutputUnverified()
     {
         await using var server = new LoopbackServer("""
-            {"choices":[{"message":{"content":"{\"findings\":[{\"title\":\"Review change\",\"detail\":\"Inspect this observation\",\"evidenceIds\":[\"change-1\"]},{\"title\":\"Unsupported\",\"detail\":\"Needs checking\",\"evidenceIds\":[]}]}"}}]}
+            {"choices":[{"message":{"content":"{\"findings\":[{\"title\":\"Review change\",\"detail\":\"Inspect this observation\",\"evidenceIds\":[\"C1\"]},{\"title\":\"Unsupported\",\"detail\":\"Needs checking\",\"evidenceIds\":[]}]}"}}]}
             """);
         var findings = await new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
         {
@@ -259,10 +286,12 @@ public sealed class StorageTests : IDisposable
         var request = await server.Request;
         using var document = JsonDocument.Parse(request);
         var evidence = document.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!;
-        Assert.Contains("change-1", evidence);
+        Assert.Contains("C1", evidence);
+        Assert.DoesNotContain("change-1", evidence);
         foreach (var forbidden in new[] { "RAW-BASELINE-TEXT", "RAW-FINAL-TEXT", "RAW-DIFF-TEXT", "TERMINAL-FILE-TEXT", "PRIVATE-SUMMARY" })
             Assert.DoesNotContain(forbidden, request);
         Assert.Equal(2, findings.Count);
+        Assert.Equal("change-1", Assert.Single(findings[0].EvidenceIds));
         Assert.All(findings, finding => Assert.False(finding.Verified));
         Assert.Contains("no supporting evidence", findings[1].Detail);
     }

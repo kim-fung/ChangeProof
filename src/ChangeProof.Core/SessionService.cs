@@ -114,12 +114,23 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 await Record(new() { Kind = "collectorError", Source = "snapshot", Message = limitations[^1] });
             }
         }
+        if (events.Any(e => e.Kind == "agent.error"))
+        {
+            receipt = receipt with { Status = SessionStatus.Failed };
+            limitations.Add("The agent protocol reported an error; root process exit status does not establish task success.");
+        }
+        else if (receipt.Status == SessionStatus.Completed &&
+            events.Any(e => e.Kind is "collector.failure" or "collectorError" or "collectorWarning"))
+        {
+            receipt = receipt with { Status = SessionStatus.Interrupted };
+            limitations.Add("Capture reported missing or truncated evidence; the receipt is incomplete despite the observed process exit.");
+        }
         receipt = receipt with
         {
             EndedAt = DateTimeOffset.UtcNow, Events = events.ToArray(), Limitations = limitations.Distinct().ToArray(),
             Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
                 $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
-                "Changes reflect the session interval, not proven agent attribution. No AI model was used.",
+                "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. No AI model was used.",
             Findings = receipt.Changes.Where(c => c.DependencyManifest || c.Lockfile)
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
