@@ -86,6 +86,31 @@
       "properties": {
         "capturedAt": { "type": "string", "format": "date-time" },
         "gitStatus": { "type": ["string", "null"] },
+        "gitState": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["available", "paths", "limitations"],
+              "properties": {
+                "available": { "type": "boolean" },
+                "limitations": { "$ref": "#/$defs/strings" },
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["path", "indexStatus", "worktreeStatus"],
+                    "properties": {
+                      "path": { "type": "string" },
+                      "indexStatus": { "type": "string" },
+                      "worktreeStatus": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
         "errors": { "$ref": "#/$defs/strings" },
         "incompletePaths": { "$ref": "#/$defs/strings" },
         "files": {

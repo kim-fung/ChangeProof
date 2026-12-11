@@ -31,6 +31,37 @@ public static class ReceiptExporter
         Field("Baseline capture", safe.Baseline.CapturedAt.ToString("O"));
         Field("Final capture", safe.Final?.CapturedAt.ToString("O"));
         Field("Snapshot files", $"{safe.Baseline.Files.Count} baseline; {safe.Final?.Files.Count.ToString() ?? "unknown"} final");
+        void IncompletePaths(string name, WorkspaceSnapshot? snapshot)
+        {
+            if (snapshot is null)
+                Field(name, "Not captured; coverage unknown");
+            else if (snapshot.IncompletePaths.Count == 0)
+                Field(name, "None reported; this is not proof of complete coverage");
+            else
+                foreach (var path in snapshot.IncompletePaths)
+                    Field(name, path == "." ? ". (all workspace coverage unknown)" : path);
+        }
+        IncompletePaths("Baseline incomplete path", safe.Baseline);
+        IncompletePaths("Final incomplete path", safe.Final);
+        text.Append("## Git workspace state\n\n")
+            .Append("Index status describes staged changes; worktree status describes unstaged changes. Untracked and unknown states are reported explicitly, not treated as unchanged. Git state does not establish which process caused a change.\n\n");
+        void GitState(string name, WorkspaceSnapshot? snapshot)
+        {
+            if (snapshot?.GitStatus is not null)
+                Field(name + " Git summary", snapshot.GitStatus);
+            if (snapshot?.GitState is not { } state)
+            {
+                Field(name + " Git availability", "Not captured; unknown");
+                return;
+            }
+            Field(name + " Git availability", state.Available ? "Available within reported limitations" : "Unavailable; coverage unknown");
+            foreach (var path in state.Paths)
+                Field(name + " Git path", $"{path.Path}; staged/index: {path.IndexStatus}; unstaged/worktree: {path.WorktreeStatus}");
+            foreach (var limitation in state.Limitations)
+                Field(name + " Git limitation", limitation);
+        }
+        GitState("Baseline", safe.Baseline);
+        GitState("Final", safe.Final);
         text.Append("## Summary\n\n").Append(Escape(safe.Summary)).Append("\n\n## Limitations\n\n");
         foreach (var limitation in safe.Limitations.Concat(safe.Baseline.Errors).Concat(safe.Final?.Errors ?? []))
             text.Append("- ").Append(Escape(limitation)).Append('\n');

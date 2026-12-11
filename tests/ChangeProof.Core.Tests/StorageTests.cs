@@ -132,6 +132,86 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public async Task IncompleteSnapshotPathsAreRedactedPersistedAndDisclosedInExports()
+    {
+        var receipt = new SessionReceipt
+        {
+            Id = "incomplete-paths",
+            Baseline = new() { IncompletePaths = [@"C:\Users\Private User\unreadable", "token=path-secret"] },
+            Final = new() { IncompletePaths = [".", "<script>unknown</script>"] }
+        };
+        var store = new SessionStore(root);
+        await store.SaveAsync(receipt);
+        var loaded = Assert.IsType<SessionReceipt>(await store.GetAsync(receipt.Id));
+        Assert.Equal(@"~\unreadable", loaded.Baseline.IncompletePaths[0]);
+        Assert.DoesNotContain("path-secret", loaded.Baseline.IncompletePaths[1]);
+        Assert.Contains(".", loaded.Final!.IncompletePaths);
+        var json = ReceiptExporter.ToJson(receipt);
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        foreach (var secret in new[] { "Private User", "path-secret" })
+        {
+            Assert.DoesNotContain(secret, json);
+            Assert.DoesNotContain(secret, markdown);
+        }
+        Assert.Contains("incompletePaths", json);
+        Assert.Contains("Baseline incomplete path", markdown);
+        Assert.Contains("Final incomplete path", markdown);
+        Assert.Contains("all workspace coverage unknown", markdown);
+        Assert.DoesNotContain("<script>", markdown);
+        Assert.Equal(@"C:\Users\Private User\unreadable", receipt.Baseline.IncompletePaths[0]);
+    }
+
+    [Fact]
+    public async Task StructuredGitStateIsDeeplyRedactedAndExportedWithStagedAndUnstagedCoverage()
+    {
+        var receipt = new SessionReceipt
+        {
+            Id = "git-state",
+            Baseline = new()
+            {
+                GitStatus = "token=summary-secret",
+                GitState = new(true,
+                    [
+                        new(@"C:\Users\Private User\file.txt", "token=index-secret", "password=worktree-secret"),
+                        new("package.json", "modified", "modified"),
+                        new("<script>new.txt", "untracked", "untracked")
+                    ],
+                    ["api_key=limitation-secret"])
+            },
+            Final = new()
+            {
+                GitState = new(false, [new("/home/private-user/file.txt", "unknown", "unknown")],
+                    ["password=final-limit-secret"])
+            }
+        };
+        var store = new SessionStore(root);
+        await store.SaveAsync(receipt);
+        var loaded = Assert.IsType<SessionReceipt>(await store.GetAsync(receipt.Id));
+        Assert.True(loaded.Baseline.GitState!.Available);
+        Assert.False(loaded.Final!.GitState!.Available);
+        Assert.Equal(@"~\file.txt", loaded.Baseline.GitState.Paths[0].Path);
+        Assert.Equal("~/file.txt", loaded.Final.GitState.Paths[0].Path);
+        var json = ReceiptExporter.ToJson(receipt);
+        var markdown = ReceiptExporter.ToMarkdown(receipt);
+        foreach (var secret in new[] { "Private User", "private-user", "index-secret", "worktree-secret",
+                     "limitation-secret", "final-limit-secret", "summary-secret" })
+        {
+            Assert.DoesNotContain(secret, json);
+            Assert.DoesNotContain(secret, markdown);
+        }
+        Assert.Contains("gitState", json);
+        Assert.Contains("staged", markdown);
+        Assert.Contains("unstaged", markdown);
+        Assert.Contains("untracked", markdown);
+        Assert.Contains("package.json", markdown);
+        Assert.Contains("Baseline Git limitation", markdown);
+        Assert.Contains("Final Git limitation", markdown);
+        Assert.Contains("Unavailable", markdown);
+        Assert.DoesNotContain("<script>", markdown);
+        Assert.Equal("token=index-secret", receipt.Baseline.GitState!.Paths[0].IndexStatus);
+    }
+
+    [Fact]
     public void MarkdownCannotInjectHtmlLinksOrTerminateDiffBlocksAndDisclosesCoverage()
     {
         var markdown = ReceiptExporter.ToMarkdown(new()

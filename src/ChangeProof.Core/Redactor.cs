@@ -98,7 +98,18 @@ public static class Redactor
     {
         Files = snapshot.Files.Select(f => f with { Path = Redact(f.Path), Hash = Redact(f.Hash), Text = null }).ToArray(),
         Errors = snapshot.Errors.Select(Redact).ToArray(),
-        GitStatus = Optional(snapshot.GitStatus)
+        IncompletePaths = snapshot.IncompletePaths.Select(Redact).ToArray(),
+        GitStatus = Optional(snapshot.GitStatus),
+        GitState = snapshot.GitState is null ? null : snapshot.GitState with
+        {
+            Paths = snapshot.GitState.Paths.Select(p => p with
+            {
+                Path = Redact(p.Path),
+                IndexStatus = Redact(p.IndexStatus),
+                WorktreeStatus = Redact(p.WorktreeStatus)
+            }).ToArray(),
+            Limitations = snapshot.GitState.Limitations.Select(Redact).ToArray()
+        }
     };
 
     private static bool IsSecretName(string value) =>

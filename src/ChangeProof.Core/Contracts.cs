@@ -45,6 +45,9 @@ public interface IExecutionBackend
 public sealed record ExecutionResult(int? ExitCode, bool Contained, bool Cancelled,
     IReadOnlyList<string> Limitations);
 public sealed record FileState(string Path, string Hash, long Length, string? Text);
+public sealed record GitPathState(string Path, string IndexStatus, string WorktreeStatus);
+public sealed record GitWorkspaceState(bool Available, IReadOnlyList<GitPathState> Paths,
+    IReadOnlyList<string> Limitations);
 public sealed record WorkspaceSnapshot
 {
     public DateTimeOffset CapturedAt { get; init; } = DateTimeOffset.UtcNow;
@@ -52,6 +55,7 @@ public sealed record WorkspaceSnapshot
     public IReadOnlyList<string> Errors { get; init; } = [];
     public IReadOnlyList<string> IncompletePaths { get; init; } = [];
     public string? GitStatus { get; init; }
+    public GitWorkspaceState? GitState { get; init; }
 }
 public sealed record FileChange(string Id, string Kind, string Path, string? PreviousPath,
     string? BeforeHash, string? AfterHash, string? Diff, string Attribution,
