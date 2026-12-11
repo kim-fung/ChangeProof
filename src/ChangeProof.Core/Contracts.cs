@@ -50,6 +50,7 @@ public sealed record WorkspaceSnapshot
     public DateTimeOffset CapturedAt { get; init; } = DateTimeOffset.UtcNow;
     public IReadOnlyList<FileState> Files { get; init; } = [];
     public IReadOnlyList<string> Errors { get; init; } = [];
+    public IReadOnlyList<string> IncompletePaths { get; init; } = [];
     public string? GitStatus { get; init; }
 }
 public sealed record FileChange(string Id, string Kind, string Path, string? PreviousPath,

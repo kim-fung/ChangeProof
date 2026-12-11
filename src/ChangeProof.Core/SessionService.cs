@@ -25,6 +25,10 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
             "Text diffs are bounded to UTF-8 files of 128 KiB, 4000 total lines and a 16 MiB snapshot text budget.",
             "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
+            "Git status is not collected: repository-controlled hooks, filters and helpers are never run on the host for metadata.",
+            "Sensitive-pattern files and text matching redaction rules have hash evidence only; aggregate diff text is capped at 2 Mi characters.",
+            "Unreadable or unstable paths/subtrees are excluded from definitive change classification.",
+            "Live output checkpoints are throttled to two seconds; abrupt termination can lose the latest output interval.",
             "No system-wide process, shell builtin, registry or network monitoring is claimed.",
             "File contents are not retained in snapshots; exported text and arguments are best-effort redacted.",
             "Observation-only workloads have the current user's permissions and can access session storage."
@@ -134,9 +138,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 var findings = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
-                var ids = receipt.Events.Select(e => e.Id).Concat(receipt.Changes.Select(c => c.Id)).ToHashSet();
-                findings = findings.Select(f => f with
-                { Verified = f.Verified && f.EvidenceIds.Count > 0 && f.EvidenceIds.All(ids.Contains) }).ToArray();
+                findings = findings.Select(f => f with { Verified = false }).ToArray();
                 receipt = receipt with { Findings = receipt.Findings.Concat(findings).ToArray(),
                     Summary = receipt.Summary.Replace("No AI model was used.", "Local AI review suggestions are included; evidence remains authoritative.") };
             }

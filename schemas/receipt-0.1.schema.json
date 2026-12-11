@@ -87,6 +87,7 @@
         "capturedAt": { "type": "string", "format": "date-time" },
         "gitStatus": { "type": ["string", "null"] },
         "errors": { "$ref": "#/$defs/strings" },
+        "incompletePaths": { "$ref": "#/$defs/strings" },
         "files": {
           "type": "array",
           "items": {

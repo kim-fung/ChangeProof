@@ -119,6 +119,67 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
+    public async Task ValidButIrrelevantEvidenceCannotVerifyModelProse()
+    {
+        var result = await new SessionService(Store, new FakeBackend(true), new FalseAnalyzer()).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        var finding = Assert.Single(result.Findings);
+        Assert.False(finding.Verified);
+        Assert.Contains(result.Events, e => finding.EvidenceIds.Contains(e.Id));
+        Assert.Contains("unverified", ReceiptExporter.ToMarkdown(result), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task UnreadablePathIsNotADeletionAndUnrelatedChangeRemainsVisible()
+    {
+        var blocked = Path.Combine(Workspace, "blocked.txt");
+        var known = Path.Combine(Workspace, "known.txt");
+        await File.WriteAllTextAsync(blocked, "before");
+        await File.WriteAllTextAsync(known, "before");
+        var scanner = new WorkspaceScanner();
+        var before = await scanner.CaptureAsync(Workspace);
+        await File.WriteAllTextAsync(known, "after");
+        using var locked = new FileStream(blocked, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var final = await scanner.CaptureAsync(Workspace);
+        Assert.Contains("blocked.txt", final.IncompletePaths);
+        var changes = WorkspaceScanner.Compare(before, final);
+        Assert.Equal("known.txt", Assert.Single(changes).Path);
+        Assert.DoesNotContain(WorkspaceScanner.Compare(final, before), c => c.Path == "blocked.txt");
+    }
+
+    [Fact]
+    public void IncompleteSubtreeCannotSupplyRenameOrRollbackEvidence()
+    {
+        var before = new WorkspaceSnapshot { Files = [new("hidden/old.txt", "HASH", 1, "x")] };
+        var final = new WorkspaceSnapshot
+        {
+            Files = [new("new.txt", "HASH", 1, "x")], Errors = ["Access denied"], IncompletePaths = ["hidden"]
+        };
+        var change = Assert.Single(WorkspaceScanner.Compare(before, final));
+        Assert.Equal("created", change.Kind);
+        Assert.Equal("new.txt", change.Path);
+    }
+
+    [Fact]
+    public async Task SensitiveFilesAndSecretLikeContentsNeverBecomeDiffText()
+    {
+        await File.WriteAllTextAsync(Path.Combine(Workspace, ".env"), "innocent-looking but private");
+        await File.WriteAllTextAsync(Path.Combine(Workspace, "source.txt"), "api_key = synthetic-fixture-value");
+        var snapshot = await new WorkspaceScanner().CaptureAsync(Workspace);
+        Assert.All(snapshot.Files, f => Assert.Null(f.Text));
+        Assert.All(WorkspaceScanner.Compare(new(), snapshot), c => Assert.Null(c.Diff));
+    }
+
+    [Fact]
+    public void AggregateDiffTextHasAHardBudget()
+    {
+        var files = Enumerable.Range(0, 40).Select(i => new FileState($"{i}.txt", i.ToString(), 100_000, new string('x', 100_000))).ToArray();
+        var changes = WorkspaceScanner.Compare(new(), new() { Files = files });
+        Assert.Equal(40, changes.Count);
+        Assert.InRange(changes.Sum(c => c.Diff?.Length ?? 0), 1, 2 * 1024 * 1024);
+    }
+
+    [Fact]
     public async Task AnalysisFailureDoesNotLoseDeterministicReceipt()
     {
         var result = await new SessionService(Store, new FakeBackend(true), new FailingAnalyzer()).RunAsync(new()
@@ -138,6 +199,13 @@ public sealed class EngineTests : IDisposable
     {
         public Task<IReadOnlyList<ReviewFinding>> AnalyzeAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
             => throw new HttpRequestException("Model unavailable");
+    }
+
+    private sealed class FalseAnalyzer : ILocalAnalyzer
+    {
+        public Task<IReadOnlyList<ReviewFinding>> AnalyzeAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<ReviewFinding>>([new("All tests passed",
+                "False assertion citing an unrelated process start", [receipt.Events[0].Id], true)]);
     }
 
     private sealed class FakeBackend(bool containment, Func<Task>? action = null) : IExecutionBackend
