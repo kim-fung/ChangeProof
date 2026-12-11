@@ -198,7 +198,10 @@ edit or launches a shell on the agent's behalf.
 The staging API `PrepareCopilotEditRequest(request, selectedRelativeFile,
 confirmSessionScopedWrite: true)` requires a fresh bridge, explicit consent and
 an existing ordinary relative file before preparing the profile. Consent defaults
-to false. It rejects custom arguments/environment or extra user grants, pattern
+to false. Desktop can reuse the public pure
+`CopilotEditScope.ValidateRelativeFile(relative)` syntax validator; it does not
+inspect a file, grant access, qualify compatibility or prepare a session.
+The profile rejects custom arguments/environment or extra user grants, pattern
 metacharacters, traversal, absolute/ambiguous paths, reserved device names,
 reparse traversal, hard-linked files and a different agent binary. This candidate
 pins `@github/copilot-win32-x64@1.0.121` executable SHA-256
@@ -210,6 +213,46 @@ The executable remains read-only pinned; the selected existing file permits
 in-place writes but is pinned against replacement. Editors that need an atomic
 rename or a temporary sibling may fail rather than receive a directory-wide grant.
 The ordinary `PrepareCopilotRequest` preset remains text-only with all tools denied.
+
+The pinned native CLI's tool definition was observed in one credential-free,
+explicitly observation-only synthetic-provider capture: it advertised `edit`
+with string `path`, `old_str` and `new_str`, schema `required: ["path"]` and an
+absolute-path requirement in its description. The provider replied only
+`CAPTURE_ONLY`; the native process exited 0 and the selected fixture file was
+unchanged. This establishes the advertised data contract, not execution inside
+MXC, local-model inference, an actual edit or a successful packaged workflow.
+
+Only the opt-in scoped profile admits that exact observed definition. Its data
+boundary reconstructs selected-model text/history, forces non-streaming upstream
+JSON, temperature 0, at most 1,024 output tokens and no parallel calls. The entire
+response is bounded to 128 KiB and validated before any downstream bytes are
+released. Streaming clients receive newly encoded SSE from the validated JSON,
+never a raw upstream tool stream. At most one `edit` response per session is
+accepted, with exactly the selected canonical absolute path, nonempty `old_str`
+and bounded replacement text. Other tools, extra calls/fields, alternate path
+spellings, capability echoes and mutated/replayed histories fail closed. Requests
+are bounded to eight completions. Tool JSON remains inert data in ChangeProof;
+only Copilot inside the requested native boundary may interpret it. The bridge
+never dispatches tools or implements host filesystem/terminal callbacks.
+
+The tool-call and tool-result history fixtures are **synthetic**, including the
+one-edit/ID-matching continuation checks. The exact missing positive operation is
+an actual pinned Copilot native edit response, its resulting provider history
+and filesystem effect under the packaged MXC/companion boundary. No such response
+was requested from the capture stub, no real model-backed coding task occurred,
+and no actual editor-result history is claimed. If Copilot emits a different
+history envelope or needs atomic replacement, the candidate refuses rather than
+guessing a schema or broadening access.
+
+A separately qualified **tool-capable** local model is a prerequisite for the
+guest workflow; summary quality and `/models` discovery do not establish native
+tool compatibility. Coordinator-reported host-side proposal-only checks returned
+HTTP 500 twice for `qwen3.5-2b-text-generic-cpu:1`, with a missing model-published
+tool-marker error. `qwen2.5-0.5b-instruct-generic-cpu:4` produced one mismatching
+edit proposal and then a response without a tool call. No tool was executed in
+those checks. Do not prescribe the 2B summary model for agent tool calling or
+certify the 0.5B model from this evidence. A failed completion, disallowed proposal
+or no-edit response must be recorded as such, never as completion of the task.
 
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
@@ -369,7 +412,7 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The current staging suite passes **168 checks** on this host, including real MXC
+The current staging suite passes **228 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
@@ -378,6 +421,16 @@ Files/ancestor validation under retained pins, rejection of a real user-writable
 directory, unelevated machine-install refusal and self-contained-runtime checks.
 These controls do not establish that the companion was installed or that the
 packaged positive workflow completed.
+Fifty-seven editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
+including zero emitted bytes for disallowed upstream calls, malformed/oversized
+responses, unexpected media and unsuccessful responses.
+Eight additional scoped-launch controls run against the exact acquired native
+executable without executing an agent or model:
+
+```powershell
+dotnet run --project tests\ChangeProof.Execution.Tests -c Release -- --copilot-edit-scope-controls C:\tools\pinned-copilot.exe
+```
+
 Three native component controls also establish the effective existing-file
 scope: an explicit writable file below the denied workspace remains writable,
 while an earlier dirty sibling is unchanged and creating an ungranted sibling

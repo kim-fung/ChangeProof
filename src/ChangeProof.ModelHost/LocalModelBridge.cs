@@ -34,6 +34,7 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
     private int admitted;
     private bool prepared;
     private CopilotEditScope? editScope;
+    private CopilotEditDataBoundary? editData;
 
     private LocalModelBridge(HttpClient upstream, Uri endpoint, string model, string packageFamily,
         string profileParentDirectory)
@@ -171,6 +172,7 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
         try
         {
             var launch = scope.Apply(PrepareCopilotRequest(request));
+            editData = new CopilotEditDataBoundary(scope.AbsoluteFile, capability);
             editScope = scope;
             return launch;
         }
@@ -265,10 +267,20 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
         {
             var bytes = await ReadBoundedAsync(context.Request.Body, MaximumRequestBytes, deadline.Token);
             using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
-            var payload = NormalizeTextRequest(document.RootElement, Model, capability);
+            var payload = editData is null
+                ? JsonSerializer.SerializeToElement(NormalizeTextRequest(document.RootElement, Model, capability))
+                : editData.NormalizeRequest(document.RootElement, Model, capability);
             using var request = new HttpRequestMessage(HttpMethod.Post, completionEndpoint)
             { Content = JsonContent.Create(payload) };
             using var response = await upstream.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+            if (editData is not null)
+            {
+                var streaming = document.RootElement.TryGetProperty("stream", out var selectedStream) &&
+                    selectedStream.ValueKind == JsonValueKind.True;
+                await WriteEditorResponseAsync(context.Response, response, editData, streaming, deadline.Token);
+                Interlocked.Increment(ref completions);
+                return;
+            }
             var mediaType = response.Content.Headers.ContentType?.MediaType;
             if (response.StatusCode != HttpStatusCode.OK || mediaType is not ("application/json" or "text/event-stream"))
                 throw new HttpRequestException("The fixed local completion service rejected the request.");
@@ -299,6 +311,54 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
             else context.Response.StatusCode = StatusCodes.Status502BadGateway;
         }
         finally { completion.Release(); }
+    }
+
+    internal static async Task WriteEditorResponseAsync(HttpResponse downstream, HttpResponseMessage upstreamResponse,
+        CopilotEditDataBoundary boundary, bool streaming, CancellationToken cancellationToken)
+    {
+        if (upstreamResponse.StatusCode != HttpStatusCode.OK ||
+            upstreamResponse.Content.Headers.ContentType?.MediaType != "application/json")
+            throw new HttpRequestException("The selected editor DATA path requires a successful buffered JSON completion.");
+        JsonElement normalized;
+        try
+        {
+            await using var modelBody = await upstreamResponse.Content.ReadAsStreamAsync(cancellationToken);
+            using var modelResponse = JsonDocument.Parse(
+                await ReadBoundedAsync(modelBody, 131_072, cancellationToken));
+            normalized = boundary.NormalizeResponse(modelResponse.RootElement);
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException)
+        {
+            throw new HttpRequestException("The selected model returned disallowed native editor DATA.", error);
+        }
+        downstream.ContentType = streaming ? "text/event-stream" : "application/json";
+        // Validate the entire response before releasing any tool-call bytes.
+        await downstream.WriteAsync(streaming ? EncodeEditorEvents(normalized) : normalized.GetRawText(), cancellationToken);
+    }
+
+    internal static string EncodeEditorEvents(JsonElement validated)
+    {
+        var choice = validated.GetProperty("choices")[0];
+        var message = choice.GetProperty("message");
+        var delta = new Dictionary<string, object?> { ["role"] = "assistant" };
+        if (message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String)
+            delta["content"] = content.GetString();
+        if (message.TryGetProperty("tool_calls", out var calls))
+            delta["tool_calls"] = new[]
+            {
+                new
+                {
+                    index = 0, id = calls[0].GetProperty("id").GetString(), type = "function",
+                    function = calls[0].GetProperty("function")
+                }
+            };
+        string Chunk(object body, string? finish) => "data: " + JsonSerializer.Serialize(new
+        {
+            id = validated.GetProperty("id").GetString(), @object = "chat.completion.chunk", created = 0,
+            model = validated.GetProperty("model").GetString(),
+            choices = new[] { new { index = 0, delta = body, finish_reason = finish } }
+        }) + "\n\n";
+        return Chunk(delta, null) + Chunk(new { }, choice.GetProperty("finish_reason").GetString()) + "data: [DONE]\n\n";
     }
 
     internal static object NormalizeTextRequest(JsonElement root, string model, string capability)
