@@ -45,6 +45,14 @@ void Check(bool condition, string name)
 
 try
 {
+    if (args.FirstOrDefault() == "--copilot-edit-scope-controls")
+    {
+        if (args.Length != 2) throw new ArgumentException("Supply the exact pinned Copilot executable.");
+        CopilotEditScopeFixtures.RunPathControls(Check);
+        CopilotEditScopeFixtures.RunPinnedControls(args[1], workspace, Check);
+        Console.WriteLine($"{checks} scoped launch controls passed; no model or agent process was executed.");
+        return 0;
+    }
     if (args.FirstOrDefault() == "--execution-host-controls")
     {
         if (args.Length != 2) throw new ArgumentException("Specify --execution-host-controls <installed-package-family>.");
@@ -68,6 +76,7 @@ try
     }
     var observation = new ObservationOnlyBackend();
     await AcpFixtures.RunAsync(Check);
+    CopilotEditScopeFixtures.RunPathControls(Check);
     await LocalModelBridgeFixtures.RunAsync(Check);
     checks += ProtectedInstallationTests.Run();
     using (var pins = new CliCompanion.Pins())

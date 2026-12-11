@@ -33,6 +33,7 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
     private int rejections;
     private int admitted;
     private bool prepared;
+    private CopilotEditScope? editScope;
 
     private LocalModelBridge(HttpClient upstream, Uri endpoint, string model, string packageFamily,
         string profileParentDirectory)
@@ -163,6 +164,23 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
         };
     }
 
+    public LaunchRequest PrepareCopilotEditRequest(LaunchRequest request, string selectedRelativeFile,
+        bool confirmSessionScopedWrite = false)
+    {
+        var scope = CopilotEditScope.Create(request, selectedRelativeFile, confirmSessionScopedWrite);
+        try
+        {
+            var launch = scope.Apply(PrepareCopilotRequest(request));
+            editScope = scope;
+            return launch;
+        }
+        catch
+        {
+            scope.Dispose();
+            throw;
+        }
+    }
+
     internal TrustedModelPeer ClaimExecution()
     {
         if (!IsActive) throw new ExecutionRefusedException("The selected local-model bridge is no longer active.");
@@ -177,6 +195,12 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
     {
         if (request.Policy.Mode != ExecutionMode.Enforced || !request.Policy.AllowLocalModel || request.Policy.AllowNetwork)
             throw new ExecutionRefusedException("The selected model-only bridge requires explicitly enforced execution without broad networking.");
+        editScope?.ValidateExecution(request);
+        if (editScope is not null)
+            await onEvent(ExecutionSupport.Event("agent.permissionScope", "ChangeProof scoped Copilot profile",
+                $"Explicit session-scoped native write permission for {editScope.RelativeFile}; not a one-call approval. " +
+                "Workspace parent denied; only the selected existing file and disposable profile are writable. " +
+                "ACP permissions and host filesystem/terminal callbacks remain denied. This records consent scope, not an observed file edit."));
         var peer = ClaimExecution();
         try
         {
@@ -344,6 +368,7 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
         await StopAsync();
         if (application is not null) await application.DisposeAsync();
         upstream.Dispose();
+        editScope?.Dispose();
         if (Directory.Exists(ProfileRoot)) Directory.Delete(ProfileRoot, recursive: true);
     }
 }

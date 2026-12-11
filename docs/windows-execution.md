@@ -189,12 +189,27 @@ single-path scope. GitHub documents
 as a specific-file native permission. This is **session-scoped**, not a one-call
 approval; a future opt-in profile must explicitly disclose and obtain consent
 for that scope, validate parser-safe literal path syntax and verify the pinned
-Copilot binary/ACP honors it. No such profile is enabled here, and the text-only
-model bridge does not yet support the agent's tool-call data format. No approval
+Copilot binary/ACP honors it. No such profile is enabled in the shipping UI. No approval
 has been inferred from a title or a plausible `rawInput.path`. The client continues
 to deny tool permissions and now explicitly rejects unsupported client RPCs
 with JSON-RPC `-32601`, including `fs/write_text_file`. It never performs a file
 edit or launches a shell on the agent's behalf.
+
+The staging API `PrepareCopilotEditRequest(request, selectedRelativeFile,
+confirmSessionScopedWrite: true)` requires a fresh bridge, explicit consent and
+an existing ordinary relative file before preparing the profile. Consent defaults
+to false. It rejects custom arguments/environment or extra user grants, pattern
+metacharacters, traversal, absolute/ambiguous paths, reserved device names,
+reparse traversal, hard-linked files and a different agent binary. This candidate
+pins `@github/copilot-win32-x64@1.0.121` executable SHA-256
+`30FADCC84D79B058729CE10F6FAD55216F35189FC0CFBF946E6B2001A3EA9D19`.
+Its only advertised native tool is `edit`; `write(relative/file)` is a
+session-scoped permission, not an ACP metadata approval. The approved launch
+arguments, environment and path grants cannot subsequently be broadened.
+The executable remains read-only pinned; the selected existing file permits
+in-place writes but is pinned against replacement. Editors that need an atomic
+rename or a temporary sibling may fail rather than receive a directory-wide grant.
+The ordinary `PrepareCopilotRequest` preset remains text-only with all tools denied.
 
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through

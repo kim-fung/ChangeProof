@@ -338,12 +338,12 @@ public static class CliCompanion
             if (requireProtection) ProtectedInstallation.Verify(path);
         }
 
-        internal FileStream PinFile(string path)
+        internal FileStream PinFile(string path, bool allowWrites = false)
         {
             path = NormalizePath(path);
             PinDirectoryTree(Path.GetDirectoryName(path)!);
             if (files.TryGetValue(path, out var existing)) return existing;
-            var handle = OpenPinned(path, directory: false);
+            var handle = OpenPinned(path, directory: false, share: allowWrites ? 3u : 1u);
             try
             {
                 var stream = new FileStream(handle, FileAccess.Read);
@@ -352,6 +352,14 @@ public static class CliCompanion
                 return stream;
             }
             catch { handle.Dispose(); throw; }
+        }
+
+        internal static void RequireSingleLink(FileStream stream)
+        {
+            if (!GetFileInformationByHandle(stream.SafeFileHandle, out var information))
+                throw NativeFailure("GetFileInformationByHandle(single-link file)");
+            if (information.NumberOfLinks != 1)
+                throw Refused("The selected file must have exactly one hard link.");
         }
 
         internal void ValidatePayload(string root, Manifest manifest, byte[] trustedManifest, bool requireProtection = false)
@@ -500,11 +508,11 @@ public static class CliCompanion
         }
     }
 
-    private static SafeFileHandle OpenPinned(string path, bool directory)
+    private static SafeFileHandle OpenPinned(string path, bool directory, uint share = 1)
     {
         // OPEN_REPARSE_POINT opens the link itself, not its target. BACKUP_SEMANTICS
         // permits directory handles; it does not enable privileges or change identity.
-        var handle = CreateFileW(path, 0x80000000 /* GENERIC_READ */, 1 /* FILE_SHARE_READ */,
+        var handle = CreateFileW(path, 0x80000000 /* GENERIC_READ */, share,
             IntPtr.Zero, 3 /* OPEN_EXISTING */, 0x00200000 | 0x02000000, IntPtr.Zero);
         if (handle.IsInvalid)
         {
