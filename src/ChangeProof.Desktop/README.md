@@ -109,7 +109,7 @@ or accessibility certification.
 Focused packaged-app checks additionally exercised real MXC execution and
 deny-and-record events, saved a JSON export through the privacy dialog and native
 picker, and verified persisted receipts after restart. The view-model/transport
-harness has 23 assertions, including ACP argument recording, chunk assembly,
+harness has 25 assertions, including ACP argument recording, chunk assembly,
 input EOF and control-byte visibility.
 
 `Tests\agent-ui-tests.ps1` accepts a caller-supplied disposable launch JSON,
@@ -122,8 +122,14 @@ downloaded by this script.
 Real host-side post-run analysis with `qwen3.5-2b-text-generic-cpu:1` returned
 evidence-linked, explicitly unverified process/file findings on a small receipt.
 The earlier 0.5B model returned invalid JSON, and the 2B model timed out on a
-protocol-heavy agent receipt. Both failures remained explicit limitations with
+protocol-heavy agent receipt. A compact-request retry rejected an unknown
+evidence reference. These failures remained explicit limitations with
 deterministic review intact, not cloud fallbacks or successful-model claims.
+
+`Tests\collector-ui-tests.ps1` holds a synthetic file exclusively open during
+both snapshots. The actual .NET 10 packaged UI displayed an INCOMPLETE coverage
+warning; the privacy-reviewed export retained both omission records without
+inventing a deletion, while still recording the independently observable change.
 
 The initial packaged observation UI batch passed all eight scenarios and its
 Light screenshots were inspected. Later focused window captures returned black

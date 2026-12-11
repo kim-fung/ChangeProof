@@ -168,7 +168,12 @@
                     <TabViewItem Header="Processes" IsClosable="False" AutomationProperties.Name="Processes" AutomationProperties.AutomationId="ProcessesTab"><ScrollViewer><TextBlock Text="{x:Bind ViewModel.ProcessEvidence, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></ScrollViewer></TabViewItem>
                     <TabViewItem Header="Dependencies" IsClosable="False" AutomationProperties.Name="Dependencies" AutomationProperties.AutomationId="DependenciesTab"><ScrollViewer><TextBlock Text="{x:Bind ViewModel.DependencyEvidence, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></ScrollViewer></TabViewItem>
                     <TabViewItem Header="Policy events" IsClosable="False" AutomationProperties.Name="Policy events" AutomationProperties.AutomationId="PolicyTab"><ScrollViewer><TextBlock Text="{x:Bind ViewModel.PolicyEvidence, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></ScrollViewer></TabViewItem>
-                    <TabViewItem Header="Coverage" IsClosable="False" AutomationProperties.Name="Coverage" AutomationProperties.AutomationId="CoverageTab"><ScrollViewer><TextBlock Text="{x:Bind ViewModel.Coverage, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></ScrollViewer></TabViewItem>
+                    <TabViewItem Header="Coverage" IsClosable="False" AutomationProperties.Name="Coverage" AutomationProperties.AutomationId="CoverageTab">
+                        <ScrollViewer><StackPanel Spacing="12">
+                            <TextBlock Text="{x:Bind ViewModel.SnapshotCoverage, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.AutomationId="SnapshotCoverage"/>
+                            <TextBlock Text="{x:Bind ViewModel.Coverage, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="CoverageText"/>
+                        </StackPanel></ScrollViewer>
+                    </TabViewItem>
                 </TabView>
             </Grid>
 

@@ -31,6 +31,7 @@ public partial class MainPageViewModel : ObservableObject
     private string summary = "Select a session from history or complete a new session.";
     private string receiptHeading = "No session selected";
     private string coverage = "";
+    private string snapshotCoverage = "";
     private string findings = "";
     private string processEvidence = "";
     private string policyEvidence = "";
@@ -57,6 +58,7 @@ public partial class MainPageViewModel : ObservableObject
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
     public string ReceiptHeading { get => receiptHeading; set => SetProperty(ref receiptHeading, value); }
     public string Coverage { get => coverage; set => SetProperty(ref coverage, value); }
+    public string SnapshotCoverage { get => snapshotCoverage; set => SetProperty(ref snapshotCoverage, value); }
     public string Findings { get => findings; set => SetProperty(ref findings, value); }
     public string ProcessEvidence { get => processEvidence; set => SetProperty(ref processEvidence, value); }
     public string PolicyEvidence { get => policyEvidence; set => SetProperty(ref policyEvidence, value); }
@@ -147,6 +149,12 @@ public partial class MainPageViewModel : ObservableObject
         OnPropertyChanged(nameof(HasReceipt));
         ReceiptHeading = $"{receipt.StartedAt.ToLocalTime():g}  |  {receipt.Status}  |  {receipt.Id}";
         Summary = EscapeForDisplay(receipt.Summary);
+        var incompletePaths = receipt.Baseline.IncompletePaths
+            .Concat(receipt.Final?.IncompletePaths ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        SnapshotCoverage = incompletePaths.Length > 0 || receipt.Baseline.Errors.Count > 0 || receipt.Final?.Errors.Count > 0
+            ? "INCOMPLETE snapshot coverage: unreadable or unenumerated resources were omitted. Missing observations are not proof of deletion."
+            : receipt.Final is null ? "Final snapshot unavailable; no complete-comparison claim."
+            : "No snapshot read failures recorded within the configured scope. Exclusions and collector limitations still apply.";
         Coverage = $"Containment: {(receipt.Contained ? "enforced by backend" : "NOT contained")}\n" +
             $"Requested policy: {receipt.Launch.Policy.Mode}\nWorkspace: {receipt.Launch.WorkingDirectory}\n" +
             $"Isolated GUI compatibility requested: {receipt.Launch.Policy.AllowIsolatedGui} (not host desktop access)\n" +
@@ -160,6 +168,9 @@ public partial class MainPageViewModel : ObservableObject
             "\n\nNo network packet collector or independent shell-command interception is provided by this desktop. " +
             "File differences establish state changes, not exclusive agent attribution. " +
             "Local AI is optional; the deterministic receipt remains usable without a model.";
+        if (incompletePaths.Length > 0)
+            Coverage += "\n\nUnreadable or unenumerated snapshot paths:\n" +
+                string.Join("\n", incompletePaths.Select(path => path.Length == 0 ? "(workspace enumeration)" : path));
         Findings = receipt.Findings.Count == 0 ? "No review findings recorded. This does not imply the session was safe." :
             string.Join("\n\n", receipt.Findings.Select(f => EscapeForDisplay(
                 $"{f.Title} [{(f.Verified ? "evidence-linked" : "unverified")}]\n{f.Detail}\nEvidence: {string.Join(", ", f.EvidenceIds)}")));
@@ -182,7 +193,7 @@ public partial class MainPageViewModel : ObservableObject
         OnPropertyChanged(nameof(HasReceipt));
         ReceiptHeading = "No session selected";
         Summary = "Select a session from history or complete a new session.";
-        Coverage = Findings = ProcessEvidence = PolicyEvidence = DependencyEvidence = "";
+        Coverage = SnapshotCoverage = Findings = ProcessEvidence = PolicyEvidence = DependencyEvidence = "";
         Changes.Clear();
         Diff = "Select a changed file.";
     }
