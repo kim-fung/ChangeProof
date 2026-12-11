@@ -13,6 +13,7 @@ public sealed record ExecutionPolicy
     public IReadOnlyList<string> WritablePaths { get; init; } = [];
     public IReadOnlyList<string> DeniedPaths { get; init; } = [];
     public bool RequireDenialCapture { get; init; }
+    public bool AllowIsolatedGui { get; init; }
 }
 public sealed record LaunchRequest
 {

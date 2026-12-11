@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:changeproof:receipt:0.1",
+  "title": "ChangeProof receipt 0.1",
+  "type": "object",
+  "required": ["schemaVersion", "id", "startedAt", "status", "launch", "contained", "baseline", "events", "changes", "findings", "summary", "limitations"],
+  "properties": {
+    "schemaVersion": { "const": "0.1" },
+    "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "endedAt": { "type": ["string", "null"], "format": "date-time" },
+    "status": { "enum": ["running", "completed", "failed", "cancelled", "refused", "interrupted"] },
+    "contained": { "type": "boolean" },
+    "exitCode": { "type": ["integer", "null"] },
+    "agentVersion": { "type": ["string", "null"] },
+    "launch": {
+      "type": "object",
+      "required": ["executable", "arguments", "workingDirectory", "environment", "policy"],
+      "properties": {
+        "executable": { "type": "string" },
+        "arguments": { "type": "array", "items": { "type": "string" } },
+        "workingDirectory": { "type": "string" },
+        "environment": { "type": "object", "additionalProperties": { "type": "string" } },
+        "task": { "type": ["string", "null"] },
+        "policy": {
+          "type": "object",
+          "required": ["mode", "allowNetwork", "readOnlyPaths", "writablePaths", "deniedPaths", "requireDenialCapture", "allowIsolatedGui"],
+          "properties": {
+            "mode": { "enum": ["enforced", "observationOnly"] },
+            "allowNetwork": { "type": "boolean" },
+            "readOnlyPaths": { "$ref": "#/$defs/strings" },
+            "writablePaths": { "$ref": "#/$defs/strings" },
+            "deniedPaths": { "$ref": "#/$defs/strings" },
+            "requireDenialCapture": { "type": "boolean" },
+            "allowIsolatedGui": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "baseline": { "$ref": "#/$defs/snapshot" },
+    "final": { "anyOf": [{ "$ref": "#/$defs/snapshot" }, { "type": "null" }] },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "timestamp", "kind", "source", "message"],
+        "properties": {
+          "id": { "type": "string" }, "timestamp": { "type": "string", "format": "date-time" },
+          "kind": { "type": "string" }, "source": { "type": "string" }, "message": { "type": "string" },
+          "processId": { "type": ["integer", "null"] }, "parentProcessId": { "type": ["integer", "null"] },
+          "exitCode": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "path", "attribution", "dependencyManifest", "lockfile"],
+        "properties": {
+          "id": { "type": "string" }, "kind": { "enum": ["created", "modified", "deleted", "renamed"] },
+          "path": { "type": "string" }, "previousPath": { "type": ["string", "null"] },
+          "beforeHash": { "type": ["string", "null"] }, "afterHash": { "type": ["string", "null"] },
+          "diff": { "type": ["string", "null"] }, "attribution": { "type": "string" },
+          "dependencyManifest": { "type": "boolean" }, "lockfile": { "type": "boolean" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["title", "detail", "evidenceIds", "verified"],
+        "properties": {
+          "title": { "type": "string" }, "detail": { "type": "string" },
+          "evidenceIds": { "$ref": "#/$defs/strings" }, "verified": { "type": "boolean" }
+        }
+      }
+    },
+    "summary": { "type": "string" },
+    "limitations": { "$ref": "#/$defs/strings" }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "snapshot": {
+      "type": "object",
+      "required": ["capturedAt", "files", "errors"],
+      "properties": {
+        "capturedAt": { "type": "string", "format": "date-time" },
+        "gitStatus": { "type": ["string", "null"] },
+        "gitState": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["available", "paths", "limitations"],
+              "properties": {
+                "available": { "type": "boolean" },
+                "limitations": { "$ref": "#/$defs/strings" },
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["path", "indexStatus", "worktreeStatus"],
+                    "properties": {
+                      "path": { "type": "string" },
+                      "indexStatus": { "type": "string" },
+                      "worktreeStatus": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "errors": { "$ref": "#/$defs/strings" },
+        "incompletePaths": { "$ref": "#/$defs/strings" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["path", "hash", "length"],
+            "properties": {
+              "path": { "type": "string" }, "hash": { "type": "string" },
+              "length": { "type": "integer", "minimum": 0 }, "text": { "type": "null" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
