@@ -1,0 +1,94 @@
+# ChangeProof desktop
+
+Packaged x64 WinUI 3 / C# MVVM frontend. It calls the shared `SessionService`,
+not a demo engine. Use Windows 11, .NET SDK 9 or newer that can target .NET 9,
+and released WinApp CLI 0.7+ (validated with 0.8). Developer Mode is needed
+for development registration; do not enable it or trust certificates silently.
+
+From the repository root:
+
+```powershell
+dotnet build .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj -p:Platform=x64
+winapp run .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --unique-identity --detach --json
+dotnet run --project .\src\ChangeProof.Desktop\Tests\ChangeProof.Desktop.Tests.csproj
+```
+
+For long worktree paths, add a unique short development layout directory:
+`--output-appx-directory "$env:USERPROFILE\ChangeProof-dev-layouts\Desktop-Debug-x64"`.
+The MSIX-installed WinApp CLI requires this layout to be outside AppData.
+Do not share a registered layout between configurations or architectures.
+
+## What is real
+
+- Explicit launch configuration, exact JSON argument arrays, workspace picker,
+  optional task text, and fail-closed enforced mode by default.
+- Explicitly confirmed observation-only mode; no implied containment.
+- Live evidence and bounded output, asynchronous line input, EOF and cancellation.
+- Local searchable history, file/diff/evidence review, policy events, dependency
+  file flags, model/coverage disclosure, and JSON/Markdown exports.
+- Full export content is shown in a privacy review before choosing a destination.
+- Theme selection follows Windows by default; Light, Dark and system High
+  Contrast use native controls and semantic resource brushes.
+- Appearance and retention preference are saved locally. Retention deletion
+  requires explicit confirmation, as does deleting an individual receipt.
+
+## Current boundaries
+
+Agent names are command presets, **not certifications of compatibility**.
+Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
+Fullscreen agents and interactive authentication may not work. No validated
+interactive coding-agent integration is claimed by this desktop alone.
+
+Actual containment support is the execution backend's responsibility. Missing
+MXC support refuses enforced launches; the UI never retries without containment.
+Observation-only mode cannot enforce filesystem/network policy or protect
+receipt storage from a workload running as the same user.
+
+No background desktop surveillance, shell-command interception or network packet
+capture is performed. File differences may include concurrent external changes.
+The desktop defaults to deterministic review without local model inference;
+a model is not needed to execute or review sessions. Settings can opt into an
+already-running Foundry Local service using its loopback endpoint and loaded
+model name. The adapter rejects non-loopback endpoints and does not follow
+redirects. Model download/runtime management remains outside this desktop.
+
+The shared store is `%LOCALAPPDATA%\ChangeProof`. A packaged Windows process may
+have filesystem redirection; the Settings page shows the exact path used by that
+process. Workspace changes are never automatically applied, reverted or deleted.
+Export redaction is best-effort; do not assume arbitrary secrets are removed.
+
+## Packaging
+
+Create an unsigned Release MSIX without registering a development package:
+
+```powershell
+winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign
+```
+
+Use the output path printed by the tool. A framework-dependent package needs its
+.NET 9 and Windows App SDK runtime dependencies. To bundle both runtime families:
+
+```powershell
+winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true
+```
+
+Unsigned packages are build artifacts, **not a trusted public release**. Production
+distribution needs a matching publisher certificate and an approved signing
+pipeline or Store identity. For a development test certificate, `winapp cert
+generate --manifest .\src\ChangeProof.Desktop\Package.appxmanifest` matches the
+manifest publisher; generate it outside Git. Certificate trust requires separate
+administrator approval on the intended test machine. Never commit PFX files,
+private keys, generated MSIX packages or dependency binaries.
+
+## Validation
+
+The dependency-free executable test project links the actual view model and
+line-input transport; failures return a nonzero exit code.
+
+`Tests\ui-tests.ps1` exercises a locally activated, packaged desktop against a
+fresh synthetic workspace. Run it only on a desktop where UI interaction is
+permitted. It captures structured assertions and screenshots into a caller-owned
+artifact directory. Windows Sandbox is preferred for manual/UI checks when ready;
+a pending restart or unavailable Sandbox must be reported, not silently repaired.
+The test does not constitute a real coding-agent, MXC-enforcement, authentication
+or accessibility certification.
