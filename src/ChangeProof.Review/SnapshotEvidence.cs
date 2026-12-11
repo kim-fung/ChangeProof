@@ -14,14 +14,15 @@ internal sealed class SnapshotEvidence(SessionReceipt receipt)
     private readonly ILookup<string, string> ids = receipt.Changes.Select(c => c.Id).Concat(receipt.Events.Select(e => e.Id))
         .ToLookup(id => id, StringComparer.Ordinal);
 
-    internal bool Complete => receipt.Final is not null && receipt.Baseline.Errors.Count == 0 && receipt.Final.Errors.Count == 0;
     internal IEnumerable<FileChange> ChangesFor(string path) => changes[path];
 
     internal bool TryStates(string path, out FileState? left, out FileState? right)
     {
         left = before[path].FirstOrDefault();
         right = after[path].FirstOrDefault();
-        return Complete && previous[path].Count() == 0 && before[path].Count() <= 1 && after[path].Count() <= 1 &&
+        return receipt.Final is not null && WorkspaceScanner.IsPathComplete(receipt.Baseline, path) &&
+            WorkspaceScanner.IsPathComplete(receipt.Final, path) && previous[path].Count() == 0 &&
+            before[path].Count() <= 1 && after[path].Count() <= 1 &&
             (left is null || left.Path == path && Valid(left)) && (right is null || right.Path == path && Valid(right));
     }
 
