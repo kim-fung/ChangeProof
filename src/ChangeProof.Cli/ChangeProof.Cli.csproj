@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="..\ChangeProof.Core\ChangeProof.Core.csproj" />
     <ProjectReference Include="..\ChangeProof.Execution.Windows\ChangeProof.Execution.Windows.csproj" />
+    <ProjectReference Include="..\ChangeProof.Review\ChangeProof.Review.csproj" />
   </ItemGroup>
 </Project>

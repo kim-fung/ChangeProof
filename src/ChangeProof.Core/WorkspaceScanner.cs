@@ -27,6 +27,7 @@ public sealed class WorkspaceScanner
                 foreach (var path in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (Path.GetFileName(path).Equals(".git", StringComparison.OrdinalIgnoreCase)) continue;
                     var attributes = File.GetAttributes(path);
                     var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
                     if ((attributes & FileAttributes.ReparsePoint) != 0)
@@ -96,11 +97,19 @@ public sealed class WorkspaceScanner
                 incomplete.Add(relative);
             }
         }
-        return new()
+        var snapshot = new WorkspaceSnapshot
         {
             Files = files.OrderBy(f => f.Path, StringComparer.Ordinal).ToArray(),
             Errors = errors,
             IncompletePaths = incomplete.Order(StringComparer.Ordinal).ToArray()
+        };
+        var git = await GitMetadataReader.CaptureAsync(root, snapshot, cancellationToken);
+        return snapshot with
+        {
+            GitState = git,
+            GitStatus = git is null ? null : git.Available
+                ? string.Join("\n", git.Paths.Select(p => $"{p.IndexStatus} / {p.WorktreeStatus}: {p.Path}"))
+                : "Git metadata unavailable: " + string.Join("; ", git.Limitations)
         };
     }
 

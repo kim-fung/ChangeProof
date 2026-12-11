@@ -25,7 +25,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
             "Text diffs are bounded to UTF-8 files of 128 KiB, 4000 total lines and a 16 MiB snapshot text budget.",
             "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
-            "Git status is not collected: repository-controlled hooks, filters and helpers are never run on the host for metadata.",
+            "Git baseline uses bounded managed index-v2/loose-object reads only; repository hooks, filters and helpers are never executed. Unsupported metadata and normalization remain unknown.",
             "Sensitive-pattern files and text matching redaction rules have hash evidence only; aggregate diff text is capped at 2 Mi characters.",
             "Unreadable or unstable paths/subtrees are excluded from definitive change classification.",
             "Live output checkpoints are throttled to two seconds; abrupt termination can lose the latest output interval.",
@@ -44,9 +44,10 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             try
             {
                 // Bound hostile stdout/stderr without silently implying complete capture.
-                if (events.Count < 10_000) events.Add(item);
-                else if (events.Count == 10_000)
-                    events.Add(new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." });
+                if (events.Count > 10_000) return;
+                if (events.Count == 10_000)
+                    item = new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." };
+                events.Add(item);
                 receipt = receipt with { Events = events.ToArray() };
                 if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr") ||
                     DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2))
