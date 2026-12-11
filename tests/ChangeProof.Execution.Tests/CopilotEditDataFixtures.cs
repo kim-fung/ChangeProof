@@ -50,6 +50,22 @@ internal static class CopilotEditDataFixtures
                 })
             };
         JsonElement Element(JsonNode node) => JsonSerializer.SerializeToElement(node);
+        JsonObject FoundryResponse(bool edit = true, string id = "call_synthetic_1")
+        {
+            var response = Response(edit, id: id);
+            response["usage"] = new JsonObject
+            {
+                ["completion_tokens"] = 69, ["prompt_tokens"] = 603, ["total_tokens"] = 672,
+                ["completion_tokens_details"] = new JsonObject { ["reasoning_tokens"] = 1 },
+                ["prompt_tokens_details"] = new JsonObject { ["cached_tokens"] = 0 }
+            };
+            response["choices"]![0]!["logprobs"] = null;
+            var message = response["choices"]![0]!["message"]!;
+            message["reasoning_content"] = "\n";
+            message["refusal"] = null;
+            message["content"] = edit ? "\n" : "SYNTHETIC_ONLY";
+            return response;
+        }
         CopilotEditDataBoundary Boundary() => new(Selected, Capability);
         void Reject(Action operation, string description)
         {
@@ -152,7 +168,7 @@ internal static class CopilotEditDataFixtures
         var initial = Request();
         Admit(session, initial);
         Reject(() => Admit(session, initial), "concurrent request before response rejected");
-        var call = session.NormalizeResponse(Element(Response(true)));
+        var call = session.NormalizeResponse(Element(FoundryResponse()));
         var editEvents = LocalModelBridge.EncodeEditorEvents(call).Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
         using (var first = JsonDocument.Parse(editEvents[0]["data: ".Length..]))
         using (var last = JsonDocument.Parse(editEvents[1]["data: ".Length..]))
@@ -179,9 +195,9 @@ internal static class CopilotEditDataFixtures
         tampered["messages"]![0]!["content"] = "Changed prefix";
         Reject(() => Admit(session, tampered), "history prefix mutation rejected");
         Admit(session, continuation);
-        Reject(() => session.NormalizeResponse(Element(Response(true, id: "call_synthetic_2"))),
+        Reject(() => session.NormalizeResponse(Element(FoundryResponse(id: "call_synthetic_2"))),
             "second edit call in session rejected even with a fresh ID");
-        var final = session.NormalizeResponse(Element(Response()));
+        var final = session.NormalizeResponse(Element(FoundryResponse(false)));
         var replay = (JsonObject)continuation.DeepClone();
         ((JsonArray)replay["messages"]!).Add(JsonNode.Parse(
             final.GetProperty("choices")[0].GetProperty("message").GetRawText()));
@@ -205,21 +221,49 @@ internal static class CopilotEditDataFixtures
         }
         Reject(() => Admit(boundedSession, boundedRequest), "session completion budget is bounded");
 
+        foreach (var whitespace in new[] { "", "\n", " \t\r\n", new string(' ', 1024) })
+        {
+            var boundary = Boundary();
+            Admit(boundary, Request());
+            var observedShape = FoundryResponse();
+            observedShape["choices"]![0]!["message"]!["reasoning_content"] = whitespace;
+            observedShape["choices"]![0]!["message"]!["content"] = whitespace;
+            var accepted = boundary.NormalizeResponse(Element(observedShape));
+            var message = accepted.GetProperty("choices")[0].GetProperty("message");
+            check(!accepted.TryGetProperty("usage", out _) &&
+                !accepted.GetProperty("choices")[0].TryGetProperty("logprobs", out _) &&
+                !message.TryGetProperty("reasoning_content", out _) && !message.TryGetProperty("refusal", out _) &&
+                message.GetProperty("content").ValueKind == JsonValueKind.Null &&
+                message.GetProperty("tool_calls")[0].GetProperty("function").GetProperty("name").GetString() == "edit",
+                "observed Foundry envelope with synthetic edit text discards only validated inert metadata and whitespace");
+        }
+        var maximumMetadata = FoundryResponse();
+        maximumMetadata["usage"]!["prompt_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["completion_tokens"] = 0;
+        maximumMetadata["usage"]!["total_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["prompt_tokens_details"]!["cached_tokens"] = 1_000_000;
+        maximumMetadata["usage"]!["completion_tokens_details"]!["reasoning_tokens"] = 0;
+        var maximumBoundary = Boundary();
+        Admit(maximumBoundary, Request());
+        check(!maximumBoundary.NormalizeResponse(Element(maximumMetadata)).TryGetProperty("usage", out _),
+            "inert integer token metadata accepts its exact inclusive bound and is discarded");
         foreach (var streaming in new[] { false, true })
         {
             var boundary = Boundary();
             Admit(boundary, Request());
             using var upstream = new HttpResponseMessage(HttpStatusCode.OK)
-            { Content = new StringContent(Response(true).ToJsonString(), Encoding.UTF8, "application/json") };
+            { Content = new StringContent(FoundryResponse().ToJsonString(), Encoding.UTF8, "application/json") };
             using var output = new MemoryStream();
             var context = new DefaultHttpContext();
             context.Response.Body = output;
             await LocalModelBridge.WriteEditorResponseAsync(context.Response, upstream, boundary, streaming, CancellationToken.None);
             var emitted = Encoding.UTF8.GetString(output.ToArray());
-            check(streaming
+            check(!emitted.Contains("reasoning_content", StringComparison.Ordinal) &&
+                !emitted.Contains("refusal", StringComparison.Ordinal) && !emitted.Contains("logprobs", StringComparison.Ordinal) &&
+                !emitted.Contains("tokens_details", StringComparison.Ordinal) && (streaming
                 ? context.Response.ContentType == "text/event-stream" && emitted.EndsWith("data: [DONE]\n\n", StringComparison.Ordinal)
                 : context.Response.ContentType == "application/json" &&
-                    JsonNode.Parse(emitted)!["choices"]![0]!["message"]!["tool_calls"]![0]!["function"]!["name"]!.GetValue<string>() == "edit",
+                    JsonNode.Parse(emitted)!["choices"]![0]!["message"]!["tool_calls"]![0]!["function"]!["name"]!.GetValue<string>() == "edit"),
                 "buffered synthetic upstream completion produces only validated JSON/SSE output without invoking an editor");
         }
         var extraCall = Response(true);
@@ -227,7 +271,7 @@ internal static class CopilotEditDataFixtures
             extraCall["choices"]![0]!["message"]!["tool_calls"]![0]!.DeepClone());
         var wrongModel = Response(true);
         wrongModel["model"] = "unselected";
-        foreach (var (body, media, status) in new[]
+        var rejectedResponses = new List<(string Body, string Media, HttpStatusCode Status)>
         {
             (Response(true, @"C:\synthetic-workspace\unselected.txt").ToJsonString(), "application/json", HttpStatusCode.OK),
             (extraCall.ToJsonString(), "application/json", HttpStatusCode.OK),
@@ -236,7 +280,53 @@ internal static class CopilotEditDataFixtures
             (new string(' ', 131_073), "application/json", HttpStatusCode.OK),
             ("data: " + Response(true).ToJsonString(), "text/event-stream", HttpStatusCode.OK),
             (Response(true).ToJsonString(), "application/json", HttpStatusCode.Forbidden)
+        };
+        foreach (var mutate in new Action<JsonObject>[]
+        {
+            r => r["choices"]![0]!["logprobs"] = new JsonObject(),
+            r => r["choices"]![0]!["logprobs"] = "",
+            r => r["choices"]![0]!["message"]!["refusal"] = "Cannot comply",
+            r => r["choices"]![0]!["message"]!["refusal"] = "",
+            r => r["choices"]![0]!["message"]!["refusal"] = false,
+            r => r["choices"]![0]!["message"]!["reasoning_content"] = "Substantive private reasoning",
+            r => r["choices"]![0]!["message"]!["reasoning_content"] = null,
+            r => r["choices"]![0]!["message"]!["reasoning_content"] = 0,
+            r => r["choices"]![0]!["message"]!["reasoning_content"] = new string(' ', 1025),
+            r => r["choices"]![0]!["message"]!["content"] = "I edited the file",
+            r => r["choices"]![0]!["message"]!["content"] = "data: [DONE]\n\n",
+            r => r["choices"]![0]!["message"]!["content"] = new string(' ', 1025),
+            r => r["choices"]![0]!["message"]!["unknown"] = null,
+            r => r["choices"]![0]!["message"]!["tool_calls"]![0]!["function"]!["name"] = "shell",
+            r => r["choices"]![0]!["message"]!["tool_calls"]![0]!["function"]!["arguments"] =
+                JsonSerializer.Serialize(new { path = @"C:\synthetic-workspace\other.txt", old_str = "x", new_str = "y" }),
+            r => r["choices"]![0]!["message"]!["tool_calls"]![0]!["function"]!["arguments"] =
+                JsonSerializer.Serialize(new { path = Selected, old_str = "x", new_str = "y", command = "no" }),
+            r => ((JsonArray)r["choices"]![0]!["message"]!["tool_calls"]!).Add(
+                r["choices"]![0]!["message"]!["tool_calls"]![0]!.DeepClone()),
+            r => r["usage"]!["unknown_tokens"] = 0,
+            r => r["usage"]!["prompt_tokens"] = 1_000_001,
+            r => r["usage"]!["total_tokens"] = -1,
+            r => r["usage"]!["prompt_tokens_details"] = null,
+            r => r["usage"]!["prompt_tokens_details"] = new JsonArray(),
+            r => r["usage"]!["prompt_tokens_details"] = new JsonObject(),
+            r => r["usage"]!["prompt_tokens_details"]!["unknown"] = 0,
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = -1,
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = "0",
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = false,
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = 0.5,
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = long.MaxValue,
+            r => r["usage"]!["prompt_tokens_details"]!["cached_tokens"] = 604,
+            r => r["usage"]!["completion_tokens_details"]!["reasoning_tokens"] = 70,
+            r => ((JsonObject)r["usage"]!).Remove("prompt_tokens")
         })
+        {
+            var invalid = FoundryResponse();
+            mutate(invalid);
+            rejectedResponses.Add((invalid.ToJsonString(), "application/json", HttpStatusCode.OK));
+        }
+        rejectedResponses.Add((FoundryResponse().ToJsonString().Replace("\"cached_tokens\":0", "\"cached_tokens\":0,\"cached_tokens\":0",
+            StringComparison.Ordinal), "application/json", HttpStatusCode.OK));
+        foreach (var (body, media, status) in rejectedResponses)
         {
             var boundary = Boundary();
             Admit(boundary, Request());

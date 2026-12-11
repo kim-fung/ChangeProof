@@ -254,6 +254,50 @@ those checks. Do not prescribe the 2B summary model for agent tool calling or
 certify the 0.5B model from this evidence. A failed completion, disallowed proposal
 or no-edit response must be recorded as such, never as completion of the task.
 
+On 2026-12-11, a bounded inert component probe source-linked the unchanged staging
+`f771917` validator to the coordinator-loaded local `qwen3-1.7b-generic-cpu:2`. One HTTP
+request used only the observed native descriptor and newly authored synthetic
+messages, not an agent transcript. The live response was HTTP 200 and proposed
+one `edit` with the exact selected synthetic path and before/after strings.
+That **unmodified validator rejected it**, first at the additional usage fields
+`prompt_tokens_details` and `completion_tokens_details`. The same response also
+contained unadmitted `choices[].logprobs`, `message.reasoning_content` and
+`message.refusal` fields. No response adapter or validator relaxation was applied.
+The probe stopped after that one request; a synthetic tool-result continuation
+was not sent because the initial response was not admitted. No native Copilot,
+tool execution, workspace file access, actual agent history or packaged/MXC
+workflow was involved. This model is a promising proposal candidate, not an
+integration-qualified replacement for the missing positive gate.
+
+The corrected response normalizer admits only the observed inert metadata forms:
+absent or null `logprobs`/`refusal`, optional empty or whitespace-only
+`reasoning_content` of at most 1,024 characters, and numeric
+`prompt_tokens_details.cached_tokens` / `completion_tokens_details.reasoning_tokens`.
+Token counts must be nonnegative integers at most 1,000,000; each detail count
+also requires and cannot exceed its parent count. Other detail keys, missing or
+malformed counts, real refusals and substantive reasoning fail closed. On a
+call-bearing response, ordinary content must likewise be null or whitespace-only
+and at most 1,024 characters. It is canonicalized to null. All admitted metadata
+is discarded, never surfaced downstream or used as evidence of execution.
+Only response-envelope normalization changed: native tool names, argument
+schemas, selected paths, call/session limits and strict client history fields
+remain enforced before any JSON/SSE bytes are released. Regression fixtures
+reproduce the captured shape using synthetic text, including zero-output cases
+for malformed/oversized metadata, refusals, substantive reasoning/content,
+unknown fields, additional tools, bad arguments and wrong paths.
+
+The corrected validator was then exercised with the same live model and
+synthetic-only fixture, bounded to two requests. It accepted the first HTTP 200
+response and its exact selected path/before/after proposal, discarding the
+admitted inert metadata and whitespace. The second request appended the
+canonical issued call and an explicitly **synthetic non-execution** tool result.
+The model's HTTP 200 continuation contained substantive reasoning and another
+edit call. The validator correctly refused it; neither reasoning nor that call
+was released as validated output. The probe stopped without retries, tools,
+workspace access or changed approvals. This demonstrates the envelope repair
+and continuation guards, not a fully compatible model, actual native agent
+history, an executed edit or packaged/MXC success.
+
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
 private control pipes. Writable grants overlapping the trusted installation,
@@ -412,7 +456,7 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The current staging suite passes **228 checks** on this host, including real MXC
+The current staging suite passes **266 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
@@ -421,7 +465,7 @@ Files/ancestor validation under retained pins, rejection of a real user-writable
 directory, unelevated machine-install refusal and self-contained-runtime checks.
 These controls do not establish that the companion was installed or that the
 packaged positive workflow completed.
-Fifty-seven editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
+Ninety-five editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
 including zero emitted bytes for disallowed upstream calls, malformed/oversized
 responses, unexpected media and unsuccessful responses.
 Eight additional scoped-launch controls run against the exact acquired native
