@@ -57,10 +57,10 @@ No consent is saved. The panel and launch remain unavailable pending actual
 protected installation, packaged transport and tool-capable-model qualification.
 
 Only the exact trusted **text manifest**, not the creator payload, is included
-in this separate stage: runtime `f771917d42d7c8322b7f7687b2e4ccc327e1bc0e`,
-build ID `75efd29168cbf5caac04308bbcc0d4f127ba8ec5679c167f254a6c33a778d17e`,
+in this separate stage: runtime `7e7170e8fafa0dc2889132dce0d686f6349ac49b`,
+build ID `4c0469a17ce527f5b2abb8dd67c913a2ee96c53df10f96422b7d88f95ff7b23b`,
 manifest SHA-256
-`EE725E6364333A2DF9A95E652EB413A441659D7BDA6FF69E2F202DD3B49AE5BC`.
+`256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18`.
 The 860-file payload inventory was independently reconstructed and produced
 the identical 178348-byte manifest. This is not an installed companion or an
 approved signed release. The separate installer qualification branch and its
@@ -75,9 +75,12 @@ build-output checks are not an interactive UI pass.
 The unsigned, uninstalled staging MSIX built from
 `586bc5f0de55751ee6cb63576c2886955a490472` is 123355440 bytes, SHA-256
 `7056F1B1701C132A4CE5D9596605A42958E3DF785A42F83BBEAB0576A2B61250`.
-Its actual archive root contains the exact manifest above, no companion creator
+That superseded archive root contains the earlier `f771917` manifest, no companion creator
 payload, and no ModelHost assembly. No certificate, registration, companion
 installation, model listener or UI activation was performed for this stage.
+Do not pair that earlier archive with the final `7e7170e` companion. The final
+manifest was refreshed only on the disabled staging revision; qualification
+artifacts and the separate installer branch remain unchanged.
 
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
