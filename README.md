@@ -178,4 +178,8 @@ trusted key with `--trusted-key`. An unsigned seal is not an authenticity guaran
 an attacker able to replace both the receipt and seal can recompute them.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for extension boundaries and safe fixture
-guidance. Distributed under the [MIT license](LICENSE).
+guidance. ChangeProof's own source uses the [MIT license](LICENSE); redistributed
+dependencies retain their separate [third-party terms and notices](THIRD-PARTY-NOTICES.txt).
+The MXC native toolchain notice inventory has a documented
+[upstream verification gap](licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt);
+the preview is not a certified public binary release.

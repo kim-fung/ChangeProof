@@ -274,3 +274,55 @@ See the [desktop validation details](../src/ChangeProof.Desktop/README.md).
 An unsigned self-contained x64 MSIX was built separately with runtime `10.0.16`;
 no public release, certificate trust, or clean-machine installation is implied.
 The 95% model-quality and performance-overhead targets remain unestablished.
+
+### Independent local WSL Ubuntu fallback
+
+The existing Ubuntu 24.04 WSL distribution subsequently passed a separate local
+run at clean revision `29290e7c19eee75f093ddc87eafd98d555932461`.
+This was **not GitHub-hosted CI**. An exact-revision Git bundle was cloned into
+a disposable Linux-native directory; receipts and temporary files also stayed
+on the Linux filesystem. A temporary .NET SDK `10.0.405` / runtime `10.0.16`
+installation used the official installer and the configured Microsoft NuGet
+proxy. No sudo, new distribution, self-hosted runner or policy change was used.
+
+The Release solution built with zero warnings/errors. Core: **64 passed**;
+Review: **18 passed, 7 Windows-only tests skipped**. All **eight** required
+Linux black-box cases passed, including unavailable MXC returning `refused`/CLI
+exit `3`, explicit refusal evidence, null workload exit, no process start and
+an absent fresh marker. Windows enforcement and attended-terminal cases were
+not represented as Linux passes.
+
+The same build/test/smoke commands above were used, with
+`-p:RestoreSources=https://packagefeedproxy.microsoft.io/nuget/v3/index.json`
+on the build. Linux test-byte hashes were
+`a0da23a6c0c29c7c7d8b2a8d4cf0dffab7a805746b6c3bef73112a154a435eca`
+for the harness and
+`390ab875eb453b6561141fc49b33ac4109cb8af4b8b28b88d146df4eb0f7334b`
+for the CLI DLL. Checkout line endings and platform builds can produce different
+byte hashes at the same source revision; these are not package attestations.
+
+The separate contained-model investigation is not part of this preview.
+An upstream report,
+[microsoft/mxc#1803](https://github.com/microsoft/mxc/issues/1803), describes
+`allowedProxyPeer` failures from packaged creators, including `0x800706F4`.
+It does not establish that an alternative architecture or a real contained
+agent/model round-trip works here. No broad host-loopback or unrestricted
+network workaround is included to turn that outstanding gate into a pass.
+
+### Distribution notice boundary
+
+The shared notice inventory includes pinned package metadata, original licensing
+texts, checksummed provenance, nested MXC native dependency notices and the exact
+.NET `10.0.16` runtime-pack notices. CLI publishing excludes desktop-only notices
+and does not bundle the CLR. Desktop publishing also includes its separate
+WinAppSDK, Toolkit and other dependency notices.
+
+One specific native verification remains unresolved: MXC's Windows binaries
+embed Microsoft's unpublished `ms-prod-1.93` Rust compiler revision
+`0bcbc193706494af5b8e0d66669457db63fbdfbb`. Its exact standard-library
+third-party inventory was not supplied by the package or resolved from public
+source. The licensing assets do not substitute a public Rust build's report
+and call it exact. See the full
+[redistribution provenance status](../licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt).
+No prohibition was identified, but complete native licensing verification and
+public binary distribution readiness are not certified by this preview.
