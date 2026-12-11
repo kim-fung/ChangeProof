@@ -1,0 +1,6 @@
+# Preserve upstream legal-text bytes and provenance hashes across checkouts.
+/Microsoft.*/** -text
+/SQLitePCLRaw-*/** -text
+/Tomlyn-*/** -text
+/PROVENANCE.json -text
+/.gitattributes -text

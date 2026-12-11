@@ -1,0 +1,68 @@
+Microsoft.Mxc.Sdk 1.2.0: native licensing provenance
+==================================================
+
+The package's own LICENSE.md declares MIT, including Microsoft copyright.
+The package's nuspec does not supply a source commit, but its net10.0
+portable PDB SourceLink records this public source URL:
+https://raw.githubusercontent.com/microsoft/mxc/d666552e8d88074f337ac522973341221f5f15cb/*
+The public v1.2.0 release tag resolves to that same commit.
+The accompanying native-dependencies inventory uses src/Cargo.lock from
+that immutable release, with SHA-256 verification against each crate's
+locked checksum. Only licensing text is extracted; no crate source code,
+libraries, executables, images or other payloads are copied here.
+
+The inventory is deliberately a conservative superset of the dependency
+closure for mxc_ffi and mxc-wslc-gateway, including optional features,
+development/build and other-platform components. It is not a binary SBOM
+or an assertion that all of those components are actually redistributed.
+The exact-source repository revisions for omitted crate licenses come
+from their .cargo_vcs_info.json metadata. The legacy winapi GNU-target
+packages have no such metadata; their canonical upstream project licenses
+are included with that limitation explicitly recorded. Those GNU-target
+packages are not win-x64 MSVC distribution assets.
+
+The native wslcsdk.dll SHA-256 matches Microsoft.WSL.Containers 3.0.5
+inside the exact MXC release source. Its MIT license and complete original
+137730-byte NOTICE.txt are preserved in the adjacent
+Microsoft.WSL.Containers-3.0.5 directory. That notice covers the upstream
+WSL project more broadly than this one DLL.
+
+The Linux gateway binary inside mxc-wslc-gateway.tar embeds Rust compiler
+commit 01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf, which matches public Rust
+1.93.1. The accompanying Rust-1.93.1 directory preserves its upstream
+MIT/Apache licenses, COPYRIGHT and complete COPYRIGHT-library.html from
+the public 1.93.1 distribution, without the compiler-only copyright report.
+Rust's source pins musl 1.2.5 plus security patches; musl-1.2.5 preserves
+that libc's complete original COPYRIGHT.
+
+Provenance limitation requiring upstream verification before claiming a
+fully audited native redistribution:
+
+The Windows mxc_ffi.dll and wxc-wslc-daemon.exe embed Rust compiler commit
+0bcbc193706494af5b8e0d66669457db63fbdfbb. The pinned upstream build pipeline
+uses Microsoft's ms-prod-1.93 toolchain, not the public Rust 1.93.1 build.
+That exact compiler commit could not be resolved in the public Rust
+repository or public microsoft/rust repository. Its exact standard-library
+third-party copyright inventory is not supplied in Microsoft.Mxc.Sdk
+1.2.0 or the release source. The public Rust 1.93.1 standard-library report
+included here is verified for the gateway; it is NOT represented as an
+exact report for the Windows compiler build. Obtain confirmation or the
+matching standard-library notice bundle from the upstream MXC publisher
+before asserting that the native Windows notice inventory is complete.
+No term prohibiting redistribution was identified; this is a specific
+missing-attribution/provenance verification, not a blanket legal opinion
+or a claim that MIT overrides embedded components' terms.
+
+Source access:
+
+Each inventoried Rust crate's complete, unchanged Source Code Form is
+available at the exact public source archive URL in
+native-dependencies/PROVENANCE.json. The crate archive SHA-256 is its
+Cargo.lock checksum. This includes option-ext 0.2.0 (MPL-2.0); preserve
+its MPL license and this source-availability information if distributed.
+For r-efi's MIT OR Apache-2.0 OR LGPL-2.1-or-later alternatives, the MIT
+grant in its original AUTHORS legal document is selected. Inventorying a
+license alternative does not elect every alternative simultaneously.
+
+Public upstream source:
+https://github.com/microsoft/mxc/tree/d666552e8d88074f337ac522973341221f5f15cb
