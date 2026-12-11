@@ -139,3 +139,41 @@ Dark or High Contrast visual certification is claimed. The UI is currently
 English-only. Windows Sandbox was not ready (pending restart), so these checks
 ran locally without enabling features, changing system themes or trusting a
 certificate.
+
+### Installer and accessibility qualification
+
+The generated package now requires Windows 11 build 22000, matching the source
+manifest. Preview version `0.1.0.1` provides a strictly increasing upgrade from
+`0.1.0.0` without changing the package name or publisher. This is not a public
+release or a completed clean-machine qualification.
+
+`Tests\accessibility-ui-tests.ps1 -AppPid <local-development-PID>
+-ArtifactDirectory <fresh-directory> -AttemptKeyboard` checks accessible names
+and native roles, validation-dialog default focus, app-scoped Light/Dark
+selection, real incomplete-coverage receipts and native privacy-reviewed exports.
+Its report explicitly separates UIA proxies from actual keyboard input,
+attended screen-reader announcements and visual/High Contrast review. It restores
+the app's original appearance; it does not change Windows accessibility settings.
+On a locked desktop, keyboard readiness is recorded as not-run, not bypassed.
+These checks do not certify a complete keyboard-only workflow.
+
+`Tests\export-support-tests.ps1` exercises the shared export reader against an
+empty picker placeholder and a partial asynchronous write. Merely opening the
+picker-created file is not proof that the app finished exporting a receipt.
+
+`Tests\installer-lifecycle.ps1` is an **approved disposable Windows 11 x64 target**
+harness, not a way to turn a shared development machine into a clean target.
+It requires exact prior/candidate SHA-256 values, an already-trusted pinned
+signer, the expected computer name and separately recorded image provenance.
+It never imports a certificate or deletes existing user history to make a target
+appear clean. `-PreflightOnly` makes no installation changes; actual lifecycle
+execution additionally requires `-DisposableTargetAcknowledged`. It exercises
+installed AUMID activation, a real prior receipt, an increasing-version upgrade,
+byte-identical receipt export from upgraded history, and uninstall while
+preserving the external synthetic workspace. The lifecycle remains **not-run**
+until the target and any guest-only certificate trust are approved.
+
+See [the dated qualification record](../../docs/release-validation.md#installer-and-accessibility-qualification-2026-12-11)
+for the test-signed pair, hashes, cryptographic controls, actual results and
+remaining prerequisites. Disposable self-signing is not release-publisher
+signing. No test certificate was trusted on the shared host.

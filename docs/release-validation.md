@@ -381,3 +381,103 @@ assets, or a supported native SDK correction, followed by real packaged HTTP
 controls and a named-agent interaction. No ACL/policy changes, alternative
 relocation schemes, experimental helpers/listeners or enabled model mode were
 promoted. The proven ordinary-mode preview and its binaries remain unchanged.
+
+## Installer and accessibility qualification: 2026-12-11
+
+Gate 2 remains **not qualified** for distribution. These are development-host
+checks and prepared test artifacts, not a clean installation, actual assistive
+technology run, or approved publisher signature.
+
+Product changes are represented by
+`3eb8e6cf3a52616cd730650b4222f2adf77ebb6d`, based on authoritative main
+`0764a6e6b84b9e98299bbd6b4d3ceba7a124d3a3`. The packages were assembled before
+committing the same product-file changes, not from an already-clean committed
+checkout. SDK `11.0.101` targeted .NET 10; host Windows x64 build `26300`.
+No protected-companion experiment was imported or enabled.
+
+The generated MSIX previously declared minimum Windows build 17763 despite
+the source manifest requesting 22000. The project property now agrees with
+the Windows 11 minimum. The candidate version is `0.1.0.1`, preserving identity
+`ChangeProof.Desktop`, publisher `CN=ChangeProof` and x64 architecture from the
+`0.1.0.0` prior package.
+
+| Case | Result | Exact scope |
+| --- | --- | --- |
+| Desktop build and transport/view model | passed | Zero build warnings/errors; 25 assertions. |
+| Test-signed pair identity/version | passed | Actual manifests verified; prior minimum `10.0.17763.0`, candidate `10.0.22000.0`; increasing versions and unchanged name/publisher/architecture. |
+| Signature-envelope cryptography | passed | Both CMS signatures verified without chain trust; deliberately corrupted signatures rejected. |
+| Native package validation | passed | MakeAppx unpack validation succeeded for both signed packages. |
+| Native publisher trust | failed as expected | SignTool rejected the self-signed root (`0x800B0109`); Authenticode did not report Valid. No certificate trust was installed. |
+| Installer preflight negative control | passed | The guarded lifecycle script refused the untrusted pinned pair before any installation. This is not a successful lifecycle run. |
+| Candidate payload | passed, narrow inventory | Bundled CLR/WinUI found; 679 packaged legal entries byte-matched source; no private key, model weights, companion manifest, ModelHost or embedded ExecutionHost found by inventory. Native MXC licensing provenance limitations above remain. |
+| Names/roles and validation | passed, UIA proxy | Dynamic status now exposes its actual message as Name; workspace Browse has a descriptive name. Native Close button had default focus in the validation dialog. No attended announcement claim. |
+| Light/Dark workflow | passed, UIA proxy | Actual app selection changed inspected edit text colors; in each theme a real unreadable-file receipt retained both omissions and the independent created file, and saved through the native picker. Privacy preview was named/read-only with native Cancel. Not visual contrast/layout evidence. |
+| Export completion regression | passed | Harness now waits past empty picker placeholders and partial JSON; focused asynchronous controls passed. |
+| Actual history selector | passed, development registration only | Reopened the actual saved session by ID. Not an upgrade-preservation result. |
+| Clean install/installed first run/upgrade/uninstall | not-run | No approved clean Windows 11 x64 guest was available. Neither signed package was installed. |
+| Complete keyboard-only workflow/visible focus | not-run | Actual focus/input request refused locked/unavailable interactive desktop; no alternate input route. |
+| Light/Dark visual layout/contrast | not-run | Available capture was unusable; UIA color/name results do not substitute visual inspection. |
+| System High Contrast | not-run | Shared-host accessibility settings were left unchanged. |
+| Attended screen reader | not-run | No active Narrator/NVDA session; installed Narrator alone is not test evidence. |
+| Approved release-publisher signing | not-run | No named authorized signing profile/process was supplied. No existing publisher key was requested or used. |
+
+### Prepared test-only artifacts
+
+All files remain local evaluation artifacts; none is a public release.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `ChangeProof-0.1.0.0-qualification-win-x64-TEST-SIGNED.msix` | 123224239 | `DAF721F187C5FEEC8B6AAA77055AE858AE41C04CFDEA7A3922960374D06F08D3` |
+| `ChangeProof-0.1.0.1-qualification-win-x64-TEST-SIGNED.msix` | 123224165 | `11856FE50E645BD8D0C713B34C2689136CE88C06FD2E80847D9C96FAF64892EC` |
+
+The candidate's unsigned SHA-256 is
+`0572B9943F11274372C77301CFE83D29A876D680823B12F6CA221A8F6F0E8A36`.
+Both test signatures use a fresh disposable `CN=ChangeProof` certificate,
+thumbprint `65B33AA9F7CEB0181A25F933E2DAB4FAF223DCF1`, valid until
+2026-12-25 18:21:27 UTC, with no timestamp. The public-only
+`ChangeProof-qualification-TEST-ONLY.cer` has SHA-256
+`73FA7074628A70DE1AAABA65EDD2973642CD5D1349CAC62EF6187E1565EAD2D2`.
+The generated PFX/private key and its generated personal-store entry were deleted.
+Before/after personal and trust-store inventories matched; no Root or
+TrustedPeople certificate was installed. A fresh approved signing pair will
+be required after expiry; this certificate does not establish a release publisher.
+
+### Pending target handoff
+
+Read-only Sandbox discovery reported a pending host restart and no running guest;
+Hyper-V inventory contained no VM. The shared DevBox is not a clean test target.
+No feature, policy, trust-store or system accessibility change, reboot, guest
+creation or admin companion installation was performed.
+
+An operator must supply an approved disposable Windows 11 x64 image and record
+its provenance, approve trust of the specific public test certificate **only in
+that guest** (or supply an approved publisher-signed pair), and provide an
+unlocked interactive desktop for keyboard/visual/High Contrast and attended AT.
+The coordinator owns that unanswered target/trust decision. Do not retry it by
+altering the shared development host.
+
+After that separate approval/provisioning, copy the exact package pair and
+repository test scripts to the target, verify their pins, and run in PowerShell 7:
+
+```powershell
+$checks = @{
+    PriorPackage = 'C:\Qualification\ChangeProof-0.1.0.0-qualification-win-x64-TEST-SIGNED.msix'
+    CandidatePackage = 'C:\Qualification\ChangeProof-0.1.0.1-qualification-win-x64-TEST-SIGNED.msix'
+    PriorSha256 = 'DAF721F187C5FEEC8B6AAA77055AE858AE41C04CFDEA7A3922960374D06F08D3'
+    CandidateSha256 = '11856FE50E645BD8D0C713B34C2689136CE88C06FD2E80847D9C96FAF64892EC'
+    SignerThumbprint = '65B33AA9F7CEB0181A25F933E2DAB4FAF223DCF1'
+    ExpectedComputerName = '<approved guest name>'
+    TargetProvenance = '<approved clean image ID and creation record>'
+    ArtifactDirectory = 'C:\Qualification\fresh-preflight-results'
+}
+.\src\ChangeProof.Desktop\Tests\installer-lifecycle.ps1 @checks -PreflightOnly
+if ($LASTEXITCODE -ne 0) { throw 'Preflight failed; do not install.' }
+$checks.ArtifactDirectory = 'C:\Qualification\fresh-lifecycle-results'
+.\src\ChangeProof.Desktop\Tests\installer-lifecycle.ps1 @checks -DisposableTargetAcknowledged
+```
+
+The complete lifecycle harness is prepared and syntax/selector checked but has
+**not** been exercised end to end. Preserve its actual result and diagnostic
+state if any later check fails; do not manufacture a clean target by deleting
+unknown packages or history. The separate accessibility script labels its
+UIA-only evidence explicitly and cannot certify attended AT or visual review.
