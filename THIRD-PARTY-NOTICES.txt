@@ -10,14 +10,15 @@ Upstream texts are preserved without editorial changes.
 
 Distribution scope
 ------------------
-The win-x64 CLI is framework-dependent: it distributes its application,
+The ordinary win-x64 CLI ZIP is framework-dependent: it distributes its application,
 NuGet dependencies and selected native runtime assets, NOT the .NET runtime.
 Users supply a compatible .NET runtime separately.
 
-The self-contained Windows desktop distribution additionally includes the
-.NET runtime. Its .NET 10.0.16 license and third-party notices are included
-here for that distribution. Their presence in the CLI's notices directory
-does not mean that the CLI bundles the .NET runtime.
+The self-contained Windows desktop and optional self-contained CLI companion
+distributions additionally include the .NET runtime. Its .NET 10.0.16 license
+and third-party notices are included here for those distributions. Their
+presence in the ordinary framework-dependent CLI's notices directory does
+not mean that that artifact bundles the .NET runtime.
 
 Desktop-only Windows App SDK, WinUI and Toolkit licensing material, when
 included in a desktop distribution, is under licenses\desktop\. Consult that
@@ -96,8 +97,8 @@ licenses\PROVENANCE.json.
    The copyright, both redistribution conditions and disclaimer are
    preserved from the exact source commit recorded by the package.
 
-.NET runtime: self-contained desktop only
-----------------------------------------
+.NET runtime: self-contained desktop and trusted execution host
+--------------------------------------------------------------
 Microsoft.NETCore.App.Runtime.win-x64 10.0.16
 MIT; Copyright (c) .NET Foundation and Contributors.
 Package copyright: Microsoft Corporation. All rights reserved.
@@ -107,8 +108,24 @@ Package copyright: Microsoft Corporation. All rights reserved.
 
 These are byte-for-byte copies from the exact 10.0.16 runtime pack, including
 its full third-party copyright/license inventory. They are not a generic
-MIT template. ASP.NET Core and Windows Desktop runtime packs are not
-asserted to be dependencies of this WinUI application.
+MIT template. The ordinary framework-dependent CLI does not bundle this runtime;
+the explicitly labeled self-contained CLI companion does.
+
+ASP.NET Core: optional packaged model-only host
+----------------------------------------------
+The separate ChangeProof.ModelHost component uses ASP.NET Core 10. Only
+applications explicitly referencing that component require that framework;
+ordinary CLI execution and the native execution creator do not.
+When the component is deployed self-contained, its pinned runtime legal
+texts are retained separately:
+  licenses\model-host\Microsoft.AspNetCore.App.Runtime.win-x64-10.0.16\
+    LICENSE.txt
+    THIRD-PARTY-NOTICES.TXT
+    microsoft.aspnetcore.app.runtime.win-x64.nuspec
+The original third-party notice is preserved in full, not replaced by the
+package-level MIT declaration. Exact source revision, package SHA-512 and
+legal-file SHA-256 values are in licenses\model-host\PROVENANCE.json.
+These notices do not imply that ASP.NET ships in the ordinary CLI.
 
 Redistribution
 --------------

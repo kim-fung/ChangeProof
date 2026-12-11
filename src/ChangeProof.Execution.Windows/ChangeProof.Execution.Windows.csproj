@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="ChangeProof.ModelHost" />
+    <InternalsVisibleTo Include="ChangeProof.Execution.Tests" />
+    <InternalsVisibleTo Include="ChangeProof.Execution.Host" />
+    <InternalsVisibleTo Include="changeproof" />
     <ProjectReference Include="..\ChangeProof.Core\ChangeProof.Core.csproj" />
     <PackageReference Include="Microsoft.Mxc.Sdk" Version="1.2.0" />
   </ItemGroup>

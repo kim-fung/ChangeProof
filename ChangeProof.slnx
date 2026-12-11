@@ -1,5 +1,9 @@
 <Solution>
   <Project Path="src/ChangeProof.Core/ChangeProof.Core.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/ChangeProof.Execution.Host/ChangeProof.Execution.Host.csproj" />
+    <Project Path="src/ChangeProof.ModelHost/ChangeProof.ModelHost.csproj" />
+  </Folder>
   <Project Path="src/ChangeProof.Cli/ChangeProof.Cli.csproj" />
   <Project Path="src/ChangeProof.Execution.Windows/ChangeProof.Execution.Windows.csproj" />
   <Project Path="src/ChangeProof.Review/ChangeProof.Review.csproj" />

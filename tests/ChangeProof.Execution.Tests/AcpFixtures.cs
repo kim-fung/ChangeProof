@@ -19,6 +19,7 @@ internal static class AcpFixtures
         check(result.ExitCode == 0 && !result.Contained, "synthetic ACP initial and subsequent plain prompts complete");
         check(fake.Prompts.SequenceEqual(["initial prompt", "follow-up"]), "synthetic ACP preserves prompt text and turn ordering");
         check(fake.PermissionCancelled, "synthetic ACP client declines tool permission requests");
+        check(fake.HostWriteRejected, "synthetic ACP client rejects host file-write RPC without performing filesystem work");
         check(events.Count(e => e.Kind == "agent.protocol") > 0 &&
             string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)) == "replyreply",
             "synthetic ACP exposes readable output and separate untrusted protocol evidence");
@@ -37,6 +38,7 @@ internal static class AcpFixtures
     {
         public List<string> Prompts { get; } = [];
         public bool PermissionCancelled { get; private set; }
+        public bool HostWriteRejected { get; private set; }
         public bool RejectSession { get; init; }
         public BackendCapability GetCapability() => new("synthetic ACP test fixture", true, false, false, []);
 
@@ -68,9 +70,27 @@ internal static class AcpFixtures
                 Prompts.Add(root.GetProperty("params").GetProperty("prompt")[0].GetProperty("text").GetString()!);
                 if (turn == 0)
                 {
-                    await EmitAsync(new { id = "permission", method = "session/request_permission", @params = new { } });
+                    await EmitAsync(new { id = "permission", method = "session/request_permission", @params = new
+                    {
+                        sessionId = "synthetic-session",
+                        toolCall = new
+                        {
+                            toolCallId = "synthetic-edit", name = "edit", kind = "edit",
+                            title = "Agent-authored edit description, not authorization",
+                            locations = new[] { new { path = @"C:\synthetic-only\selected.txt" } },
+                            rawInput = new { path = @"C:\synthetic-only\selected.txt", new_str = "synthetic edit" }
+                        },
+                        options = new[] { new { optionId = "server-allow-once", name = "Allow once", kind = "allow_once" } }
+                    } });
                     using var permission = await ReadAsync(input!);
                     PermissionCancelled = permission.RootElement.GetProperty("result").GetProperty("outcome").GetProperty("outcome").GetString() == "cancelled";
+                    await EmitAsync(new { id = "host-write", method = "fs/write_text_file", @params = new
+                    {
+                        sessionId = "synthetic-session", path = @"C:\synthetic-only\selected.txt", content = "must not be written"
+                    } });
+                    using var hostWrite = await ReadAsync(input!);
+                    HostWriteRejected = hostWrite.RootElement.GetProperty("id").GetString() == "host-write" &&
+                        hostWrite.RootElement.GetProperty("error").GetProperty("code").GetInt32() == -32601;
                 }
                 await EmitAsync(new { method = "session/update", @params = new
                 {

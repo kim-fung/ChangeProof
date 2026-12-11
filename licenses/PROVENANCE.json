@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "Shared CLI/Core/Execution/Review NuGet graph and self-contained desktop .NET runtime legal texts. Desktop UI legal texts have independent provenance in licenses/desktop.",
+  "scope": "Shared CLI/Core/Execution/Review NuGet graph and self-contained desktop/trusted execution-host .NET runtime legal texts. Desktop UI and optional model-host legal texts have independent provenance in licenses/desktop and licenses/model-host.",
   "resolved_from": "src/ChangeProof.Cli/obj/project.assets.json, net10.0; win-x64 publish verified separately",
   "packages": [
     {
@@ -90,7 +90,7 @@
     {
       "id": "Microsoft.NETCore.App.Runtime.win-x64",
       "version": "10.0.16",
-      "scope": "self-contained desktop only; not bundled by the framework-dependent CLI",
+      "scope": "self-contained desktop and trusted execution host only; not bundled by the framework-dependent CLI",
       "package_sha512": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A==",
       "repository": {
         "url": "https://github.com/dotnet/dotnet",

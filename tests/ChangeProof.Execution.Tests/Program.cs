@@ -3,6 +3,9 @@ using System.Threading.Channels;
 using ChangeProof.Core;
 using ChangeProof.Execution.Windows;
 
+if (args.FirstOrDefault() == "--model-bridge-http-controls")
+    return await LocalModelBridgeFixtures.RunHttpControlsAsync();
+
 if (args.FirstOrDefault() == "--fixture")
 {
     Console.Write("prompt>");
@@ -42,6 +45,19 @@ void Check(bool condition, string name)
 
 try
 {
+    if (args.FirstOrDefault() == "--copilot-edit-scope-controls")
+    {
+        if (args.Length != 2) throw new ArgumentException("Supply the exact pinned Copilot executable.");
+        CopilotEditScopeFixtures.RunPathControls(Check);
+        CopilotEditScopeFixtures.RunPinnedControls(args[1], workspace, Check);
+        Console.WriteLine($"{checks} scoped launch controls passed; no model or agent process was executed.");
+        return 0;
+    }
+    if (args.FirstOrDefault() == "--execution-host-controls")
+    {
+        if (args.Length != 2) throw new ArgumentException("Specify --execution-host-controls <installed-package-family>.");
+        return await ExecutionHostFixtures.RunAsync(workspace, reports, args[1]);
+    }
     if (args.FirstOrDefault() == "--agent-probe")
         return await CopilotProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
     if (args.FirstOrDefault() == "--codex-probe")
@@ -60,6 +76,63 @@ try
     }
     var observation = new ObservationOnlyBackend();
     await AcpFixtures.RunAsync(Check);
+    CopilotEditScopeFixtures.RunPathControls(Check);
+    await LocalModelBridgeFixtures.RunAsync(Check);
+    checks += ProtectedInstallationTests.Run();
+    using (var pins = new CliCompanion.Pins())
+    {
+        var programFiles = pins.PinDirectoryTree(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+        pins.ValidateProtectedAncestors(programFiles);
+        ProtectedInstallation.Verify(programFiles);
+        Check(true, "native Program Files descriptor and ancestors verify under retained read-only pins");
+        pins.PinDirectoryTree(workspace);
+        try
+        {
+            ProtectedInstallation.Verify(workspace);
+            throw new Exception("Same-user-writable workspace accepted as protected installation.");
+        }
+        catch (ExecutionRefusedException)
+        {
+            Check(true, "native same-user-writable directory refused as protected installation without changing ACLs");
+        }
+    }
+    if (!CliCompanion.ReadIdentity().IsElevated)
+    {
+        try
+        {
+            CliCompanion.InstallMachineFromDistribution(Path.Combine(workspace, "not-a-distribution"));
+            throw new Exception("Machine provisioning accepted an unelevated caller.");
+        }
+        catch (ExecutionRefusedException error)
+        {
+            Check(error.Message.Contains("explicitly elevated", StringComparison.Ordinal),
+                "machine companion provisioning refuses unelevated caller before reading or writing payload");
+        }
+    }
+    foreach (var configuration in new[]
+             {
+                 """{"runtimeOptions":{"framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App"}],"additionalProbingPaths":["C:\\untrusted"]}}""",
+                 """{"runtimeOptions":{}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{}]}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App"}],"includedFrameworks":[]}}"""
+             })
+    {
+        try
+        {
+            using var config = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(configuration));
+            CliCompanion.ValidateRuntimeConfiguration(config);
+            throw new Exception("Unsafe or incomplete runtime configuration accepted.");
+        }
+        catch (ExecutionRefusedException)
+        {
+            Check(true, "machine companion rejects external or malformed runtime configuration");
+        }
+    }
+    using (var config = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+               """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.16"}]}}""")))
+        CliCompanion.ValidateRuntimeConfiguration(config);
+    Check(true, "machine companion accepts pinned self-contained runtime configuration");
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
     var capability = native.GetCapability();
@@ -77,6 +150,16 @@ try
     catch (ExecutionRefusedException) { Check(true, "observation backend explicitly refuses enforced policy before admission"); }
     try
     {
+        await observation.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Policy = new() { Mode = ExecutionMode.ObservationOnly, AllowLocalModel = true }
+        }, _ => throw new Exception("Model-only observation policy reached evidence collection."));
+        throw new Exception("Model-only policy was accepted without containment.");
+    }
+    catch (ExecutionRefusedException) { Check(true, "observation backend refuses model-only policy before workload admission"); }
+    try
+    {
         await native.ExecuteAsync(new LaunchRequest
         {
             Executable = command, WorkingDirectory = workspace,
@@ -85,6 +168,36 @@ try
         throw new Exception("Native backend silently accepted observation policy.");
     }
     catch (ExecutionRefusedException) { Check(true, "native backend explicitly refuses observation policy before admission"); }
+    try
+    {
+        await native.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Policy = new ExecutionPolicy { AllowLocalModel = true }
+        }, _ => throw new Exception("Unbound model-only policy reached evidence collection."));
+        throw new Exception("Missing model-only bridge was accepted.");
+    }
+    catch (ExecutionRefusedException) { Check(true, "model-only policy refuses missing bridge before workload admission"); }
+    try
+    {
+        await TrustedExecutionHost.ExecuteAsync(new LaunchRequest
+        {
+            Executable = command, WorkingDirectory = workspace,
+            Arguments = ["/q", "/d", "/c", "echo unexpected>companion-marker.txt"],
+            Policy = new() { AllowLocalModel = true, AllowIsolatedGui = true }
+        }, new TrustedModelPeer
+        {
+            Endpoint = new Uri("http://127.0.0.1:49191/v1"), Model = "synthetic-no-inference",
+            PackageFamilyName = "synthetic-unadmitted-peer", Capability = new string('A', 64)
+        }, reports, _ => throw new Exception("Unavailable companion reached helper/workload admission."),
+            null, CancellationToken.None);
+        throw new Exception("Companion without enforceable installation pin was admitted.");
+    }
+    catch (ExecutionRefusedException)
+    {
+        Check(!File.Exists(Path.Combine(workspace, "companion-marker.txt")),
+            "missing or unenforceable companion pin refuses before helper/root admission and marker creation");
+    }
 
     var events = new ConcurrentQueue<EvidenceEvent>();
     var input = Channel.CreateUnbounded<string>();
@@ -114,6 +227,13 @@ try
     Check(eofResult.ExitCode == 0 &&
         string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)).Contains("reply:input ending with EOF"),
         "stdin EOF flushes and disposes writer before closing pipe");
+    using (var unicode = new MemoryStream())
+    {
+        var text = new string('x', 1023) + "\U0001F680\n";
+        await ExecutionSupport.PumpInputAsync(new StringReader(text), unicode, CancellationToken.None);
+        Check(System.Text.Encoding.UTF8.GetString(unicode.ToArray()) == text,
+            "UTF-8 input preserves surrogate pairs split across flushed read chunks");
+    }
 
     events.Clear();
     using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(600)))
@@ -207,6 +327,29 @@ try
         output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
         Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "explicit denied subtree overrides writable workspace");
         Check(events.Any(e => e.Kind == "policy.denied"), "explicit denied subtree produces native denial evidence");
+        var selectedFile = Path.Combine(workspace, "selected-edit.txt");
+        var preservedFile = Path.Combine(workspace, "earlier-user-edit.txt");
+        await File.WriteAllTextAsync(selectedFile, "before selected edit");
+        await File.WriteAllTextAsync(preservedFile, "earlier user edit must survive");
+        events.Clear();
+        await native.ExecuteAsync(enforced with
+        {
+            Arguments = ["/q", "/d", "/c",
+                "echo selected native edit>selected-edit.txt & echo forbidden>earlier-user-edit.txt & echo forbidden>ungranted-new.txt"],
+            Policy = enforced.Policy with
+            {
+                DeniedPaths = [workspace], WritablePaths = [selectedFile], RequireDenialCapture = true
+            }
+        }, e => { events.Enqueue(e); return Task.CompletedTask; });
+        foreach (var evidence in events.Where(e => e.Kind is "stderr" or "collector.failure"))
+            Console.WriteLine("single-file control " + evidence.Kind + ": " + evidence.Message);
+        Check((await File.ReadAllTextAsync(selectedFile)).Trim() == "selected native edit",
+            "real MXC permits an explicit existing-file write grant below denied workspace");
+        Check(await File.ReadAllTextAsync(preservedFile) == "earlier user edit must survive" &&
+            !File.Exists(Path.Combine(workspace, "ungranted-new.txt")),
+            "real MXC single-file policy preserves dirty sibling and refuses ungranted file creation");
+        Check(events.Any(e => e.Kind == "policy.denied"),
+            "real MXC single-file policy retains native denial evidence");
         using var nativeCancellation = new CancellationTokenSource();
         events.Clear();
         var terminated = await native.ExecuteAsync(enforced with { Arguments = ["/d", "/c", "set /p answer=Enter:"] },

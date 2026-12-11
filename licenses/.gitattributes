@@ -2,5 +2,6 @@
 /Microsoft.*/** -text
 /SQLitePCLRaw-*/** -text
 /Tomlyn-*/** -text
-/PROVENANCE.json -text
-/.gitattributes -text
+/PROVENANCE.json -text whitespace=cr-at-eol
+/model-host/Microsoft.*/** -text whitespace=cr-at-eol,-blank-at-eol
+/.gitattributes -text whitespace=cr-at-eol
