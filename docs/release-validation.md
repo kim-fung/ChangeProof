@@ -326,3 +326,29 @@ and call it exact. See the full
 [redistribution provenance status](../licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt).
 No prohibition was identified, but complete native licensing verification and
 public binary distribution readiness are not certified by this preview.
+
+### Locally verified evaluation artifacts
+
+The framework-dependent win-x64 CLI ZIP was built from
+`dac4975b86584f72905fb303e0e8b659f69e95a7`. It requires the .NET 10 x64
+runtime with current security updates (validated with `10.0.16`). The extracted
+`changeproof.exe doctor` and all eight Windows smoke cases passed. Its 655
+source legal/notice files were byte-matched. The ZIP is 10,312,969 bytes,
+SHA-256 `F47D1ED8101F465AFB2F899ED41A355E02BB30F7A0641EF33422965D2325ADB8`.
+
+The unsigned desktop x64 MSIX was independently built from
+`e83f2abd0b9c1adad43a9a3b3bcd68b30afd0455`, after excluding legal Content
+from PRI resource indexing while retaining its build/publish/package inclusion.
+The Release build completed with zero warnings/errors. Project-mode packaging
+used `winapp package src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true --output <local-msix-path>`.
+Inspection of the actual MSIX byte-matched 680 source legal/notice files and
+confirmed the bundled .NET runtime `10.0.16`, CLR assembly and absent package
+signature. OPC archive part names were percent-decoded before path comparison;
+for example, `%2B` represents a literal `+`, not a missing file.
+The MSIX is 123,223,768 bytes,
+SHA-256 `7E3190C391B83D886D50F2F53DBC28A5057A1A64F1F6880C9FE34D7DF28AD441`.
+
+These are local evaluation artifacts, not tagged/public releases. The exact
+MSIX was not installed or signed; previous desktop interaction evidence remains
+separate. Matching included notice bytes does not resolve the native provenance
+gap above or certify that the available inventory is complete.
