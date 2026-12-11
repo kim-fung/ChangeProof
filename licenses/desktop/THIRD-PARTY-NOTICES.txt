@@ -27,6 +27,15 @@ Microsoft.WindowsAppSDK.Widgets               2.7.0
 Microsoft.WindowsAppSDK.WinUI                 2.7.0
 System.Numerics.Tensors                       9.0.0
 
+Experimental local-model host, when included:
+Microsoft.AspNetCore.App.Runtime.win-x64       10.0.16
+
+The ASP.NET Core runtime pack is needed only by a self-contained desktop
+that includes the optional HTTP model-host component. Its original license,
+complete third-party notices and package metadata are retained in
+Microsoft.AspNetCore.App.Runtime.win-x64\10.0.16\. This is not a claim that
+the ordinary CLI or the validated pre-bridge desktop artifact bundles it.
+
 The shared root THIRD-PARTY-NOTICES.txt and other licenses directories
 cover ChangeProof's shared execution/storage dependencies and the
 self-contained .NET runtimes. This inventory does not replace those texts
