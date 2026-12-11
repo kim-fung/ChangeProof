@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using ChangeProof.Core;
 
 namespace ChangeProof.Execution.Windows;
@@ -68,13 +69,13 @@ internal static class ExecutionSupport
                         "A standard-stream line exceeded 64 KiB and was omitted rather than partially redacted.", pid));
                 }
                 if (character != '\n') continue;
-                if (!discarded) await onEvent(Event(kind, source, Redactor.Redact(line.ToString()), pid));
+                if (!discarded) await onEvent(Event(kind, source, RedactOutput(line.ToString()), pid));
                 line.Clear();
                 discarded = false;
             }
         }
         if (line.Length > 0)
-            await onEvent(Event(kind, source, Redactor.Redact(line.ToString()), pid));
+            await onEvent(Event(kind, source, RedactOutput(line.ToString()), pid));
     }
 
     internal static async Task PumpInputAsync(TextReader input, Stream stream,
@@ -99,6 +100,50 @@ internal static class ExecutionSupport
             await completed;
             if (completed == exit) return;
             pending.Remove(completed);
+        }
+    }
+
+    private static string RedactOutput(string text)
+    {
+        JsonDocument document;
+        try { document = JsonDocument.Parse(text); }
+        catch (JsonException) { return Redactor.Redact(text); }
+        using (document)
+        {
+            using var output = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(output))
+                WriteRedacted(document.RootElement, writer);
+            return Encoding.UTF8.GetString(output.ToArray()) + (text.EndsWith('\n') ? "\n" : "");
+        }
+    }
+
+    private static void WriteRedacted(JsonElement value, Utf8JsonWriter writer)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var property in value.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    var probe = property.Name + "=CHANGEPROOF_REDACTION_PROBE";
+                    if (property.Value.ValueKind == JsonValueKind.String && Redactor.Redact(probe) != probe)
+                        writer.WriteStringValue("[REDACTED]");
+                    else WriteRedacted(property.Value, writer);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in value.EnumerateArray()) WriteRedacted(item, writer);
+                writer.WriteEndArray();
+                break;
+            case JsonValueKind.String:
+                writer.WriteStringValue(Redactor.Redact(value.GetString()!));
+                break;
+            default:
+                value.WriteTo(writer);
+                break;
         }
     }
 }

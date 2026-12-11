@@ -6,7 +6,8 @@ using ChangeProof.Execution.Windows;
 internal static class CopilotProbe
 {
     public static async Task<int> RunAsync(string workspace, string reports, string? selectedExecutable = null,
-        bool isolatedGui = false, Uri? localEndpoint = null, string? localModel = null)
+        bool isolatedGui = false, Uri? localEndpoint = null, string? localModel = null, bool enforceLocal = false,
+        bool useAdapter = false)
     {
         var executable = ExecutableDiscovery.Resolve(selectedExecutable ?? "copilot");
         if (executable is null)
@@ -47,6 +48,17 @@ internal static class CopilotProbe
             }
             if (evidence.Kind is "stderr" or "collector.failure")
                 Console.WriteLine(evidence.Kind + ": " + evidence.Message.Trim()[..Math.Min(evidence.Message.Trim().Length, 600)]);
+            if (useAdapter)
+            {
+                if (evidence.Kind == "stdout") responseText.Append(evidence.Message);
+                if (evidence.Kind is "agent.status" or "agent.error")
+                {
+                    Console.WriteLine(evidence.Kind + ": " + evidence.Message);
+                    if (evidence.Message.StartsWith("Copilot ACP session ready")) initialized = session = true;
+                    if (evidence.Message.StartsWith("ACP turn ended")) turn = true;
+                }
+                return;
+            }
             if (evidence.Kind != "stdout") return;
             using var document = JsonDocument.Parse(evidence.Message);
             var message = document.RootElement;
@@ -121,21 +133,27 @@ internal static class CopilotProbe
             Environment = environment,
             Policy = new ExecutionPolicy
             {
-                Mode = localEndpoint is null ? ExecutionMode.Enforced : ExecutionMode.ObservationOnly,
-                RequireDenialCapture = localEndpoint is null, AllowIsolatedGui = isolatedGui,
+                Mode = localEndpoint is null || enforceLocal ? ExecutionMode.Enforced : ExecutionMode.ObservationOnly,
+                RequireDenialCapture = localEndpoint is null || enforceLocal, AllowIsolatedGui = isolatedGui,
                 ReadOnlyPaths = [Path.GetDirectoryName(executable)!]
             }
         };
-        Console.WriteLine(localEndpoint is null
+        Console.WriteLine(localEndpoint is null || enforceLocal
             ? "Attempting real Copilot ACP in MXC, network denied, disposable empty workspace/profile, no credentials inherited."
             : "EXPLICIT OBSERVATION-ONLY local-model smoke: no containment or network enforcement. Disposable synthetic workspace/profile; no inherited credentials; all tools denied; offline Copilot uses the selected loopback provider.");
         Console.WriteLine("Explicit isolated-GUI compatibility: " + isolatedGui);
-        IExecutionBackend backend = localEndpoint is null ? new MxcExecutionBackend(reports) : new ObservationOnlyBackend();
+        IExecutionBackend backend = localEndpoint is null || enforceLocal ? new MxcExecutionBackend(reports) : new ObservationOnlyBackend();
+        if (useAdapter)
+        {
+            backend = new CopilotAcpBackend(backend);
+            request = request with { Task = "Reply only CHANGEPROOF_PROBE. Do not read files, call tools, or access network." };
+        }
         var execution = await backend.ExecuteAsync(request, OnEvent,
-            new ChannelReader(messages.Reader), stop.Token);
-        Console.WriteLine($"Contained={execution.Contained}; exit={execution.ExitCode}; cancelled={execution.Cancelled}; initialize={initialized}; session={session}; substantiveTurn={turn}; nativeDenials={denialCount}");
+            useAdapter ? null : new ChannelReader(messages.Reader), stop.Token);
+        var modelReplyVerified = turn && responseText.ToString().Contains("CHANGEPROOF_PROBE", StringComparison.Ordinal);
+        Console.WriteLine($"Contained={execution.Contained}; exit={execution.ExitCode}; cancelled={execution.Cancelled}; initialize={initialized}; session={session}; turnResponseReceived={turn}; modelReplyVerified={modelReplyVerified}; nativeDenials={denialCount}");
         if (responseText.Length > 0) Console.WriteLine("Actual local model response: " + responseText);
-        Console.WriteLine(turn
+        Console.WriteLine(modelReplyVerified
             ? "Inspect the real response before claiming model correctness."
             : "NOT VALIDATED: a substantive coding-agent turn did not complete; no authentication or terminal compatibility claim.");
         return 0;
