@@ -22,6 +22,8 @@ internal static class AcpFixtures
         check(events.Count(e => e.Kind == "agent.protocol") > 0 &&
             string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)) == "replyreply",
             "synthetic ACP exposes readable output and separate untrusted protocol evidence");
+        check(events.Any(e => e.Kind == "agent.version" && e.Message == "Protocol-reported Copilot version: synthetic-1"),
+            "synthetic ACP version explicitly labels protocol provenance");
         events.Clear();
         await new CopilotAcpBackend(new SyntheticAcpProcess { RejectSession = true }).ExecuteAsync(new LaunchRequest
         {
@@ -50,7 +52,7 @@ internal static class AcpFixtures
             });
             using (var initialize = await ReadAsync(input!))
                 if (initialize.RootElement.GetProperty("method").GetString() != "initialize") throw new Exception("Missing initialize.");
-            await EmitAsync(new { id = 1, result = new { protocolVersion = 1 } });
+            await EmitAsync(new { id = 1, result = new { protocolVersion = 1, agentInfo = new { version = "synthetic-1" } } });
             using (var session = await ReadAsync(input!))
                 if (session.RootElement.GetProperty("method").GetString() != "session/new") throw new Exception("Missing session/new.");
             if (RejectSession)
