@@ -78,8 +78,12 @@ public sealed partial class MainPage : Page
         if (NewPanel is not null) UpdateBoundary();
     }
 
-    private IExecutionBackend CreateBackend() => ViewModel.ObservationOnly
-        ? new ObservationOnlyBackend() : new MxcExecutionBackend();
+    private IExecutionBackend CreateBackend()
+    {
+        IExecutionBackend backend = ViewModel.ObservationOnly
+            ? new ObservationOnlyBackend() : new MxcExecutionBackend();
+        return ViewModel.UseCopilotAcp ? new CopilotAcpBackend(backend) : backend;
+    }
 
     private void UpdateBoundary()
     {
@@ -88,9 +92,14 @@ public sealed partial class MainPage : Page
             ? "OBSERVATION ONLY: no containment. The workload has your user account's filesystem, registry and network access. Snapshots monitor the chosen workspace only."
             : $"Enforced containment: {(capability.Available && capability.SupportsContainment ? "backend available; configuration still validated at launch" : "unavailable; launch will be refused")}. " +
               $"Network requested: {(ViewModel.AllowNetwork ? "allow" : "deny")}. Workspace write access only; receipt storage excluded.";
-        ViewModel.Boundary += $"\nIsolated GUI compatibility: {(ViewModel.AllowIsolatedGui && !ViewModel.ObservationOnly ? "explicitly requested; host protection capabilities must pass" : "not requested")}. No access to host clipboard, input injection or desktop controls.";
+        ViewModel.Boundary += ViewModel.ObservationOnly
+            ? "\nGUI restrictions are NOT enforced in observation-only mode."
+            : $"\nIsolated GUI compatibility: {(ViewModel.AllowIsolatedGui ? "explicitly requested; host protection capabilities must pass" : "not requested")}. Host clipboard, input injection and desktop controls remain denied.";
         if (!ViewModel.ObservationOnly)
             ViewModel.Boundary += "\nThe MXC runtime may send its own diagnostic telemetry; expand backend coverage for details.";
+        ViewModel.Boundary += ViewModel.UseCopilotAcp
+            ? "\nCopilot ACP selected: the task is sent as the initial prompt; later input is sent as plain-language prompts. Tool permissions are denied."
+            : "\nRaw redirected process streams selected; the task description is receipt metadata, not automatic process input.";
         ViewModel.CapabilityDetails = string.Join("\n\n", capability.Limitations);
     }
 
@@ -113,6 +122,7 @@ public sealed partial class MainPage : Page
         sessionInput = new();
         ViewModel.IsRunning = true;
         ViewModel.Output = "";
+        ViewModel.AgentStatus = "";
         ViewModel.Timeline.Clear();
         ViewModel.Status = "Capturing baseline and starting execution...";
         GoTo(1);
@@ -225,6 +235,7 @@ public sealed partial class MainPage : Page
             Height = 300, MaxHeight = 350, MinWidth = 350, Header = "Review the complete export before saving (untrusted evidence)"
         };
         ScrollViewer.SetVerticalScrollBarVisibility(preview, ScrollBarVisibility.Auto);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(preview, "ExportPreview");
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot, Title = "Privacy review before export",

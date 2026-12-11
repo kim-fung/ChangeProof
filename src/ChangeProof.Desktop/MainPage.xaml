@@ -46,8 +46,13 @@
                                  AutomationProperties.AutomationId="Executable"/>
                         <TextBox Header="Arguments as a JSON string array (no shell expansion)" Text="{x:Bind ViewModel.Arguments, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  FontFamily="Cascadia Mono" AutomationProperties.AutomationId="Arguments"/>
-                        <TextBox Header="Intended task (optional)" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76"
+                        <TextBox Header="Intended task (optional)" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76" AutomationProperties.AutomationId="TaskDescription"
                                  Text="{x:Bind ViewModel.TaskDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <ToggleSwitch Header="Copilot protocol integration (explicit opt-in)" OffContent="Raw redirected process input/output"
+                                      OnContent="Copilot ACP - plain-language conversation"
+                                      IsOn="{x:Bind ViewModel.UseCopilotAcp, Mode=TwoWay}" Toggled="PolicyChanged"
+                                      AutomationProperties.AutomationId="UseCopilotAcp"/>
+                        <TextBlock Text="ACP requires a compatible Copilot CLI. The task above becomes the initial prompt; Send line sends later prompts. Close input finishes after the current turn. Tool permission requests are denied, not automatically approved. This does not change containment or grant authentication." TextWrapping="Wrap"/>
                         <ToggleSwitch Header="Execution policy" OffContent="Enforced containment (fails closed if unavailable)"
                                       OnContent="Observation only - unrestricted host execution"
                                       IsOn="{x:Bind ViewModel.ObservationOnly, Mode=TwoWay}" Toggled="PolicyChanged"
@@ -59,11 +64,11 @@
                                       IsOn="{x:Bind ViewModel.AllowIsolatedGui, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="AllowIsolatedGui"/>
                         <TextBlock Text="Isolated GUI compatibility permits the workload's own GUI subsystem, not access to your desktop. Host-window handles and atoms remain isolated; clipboard, input injection and system controls remain denied. Host support is checked by the backend. No automatic retry or terminal emulation." TextWrapping="Wrap"/>
-                        <Expander Header="Advanced permissions and environment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <Expander Header="Advanced permissions and environment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="AdvancedPermissions">
                             <StackPanel Spacing="12">
-                                <TextBox Header="Additional read-only absolute paths (JSON string array)" Text="{x:Bind ViewModel.ReadOnlyPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBox Header="Denied absolute paths (JSON string array)" Text="{x:Bind ViewModel.DeniedPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                <TextBox Header="Explicit environment variables (JSON string-to-string object; avoid secrets)" Text="{x:Bind ViewModel.EnvironmentVariables, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Header="Additional read-only absolute paths (JSON string array)" Text="{x:Bind ViewModel.ReadOnlyPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="ReadOnlyPaths"/>
+                                <TextBox Header="Denied absolute paths (JSON string array)" Text="{x:Bind ViewModel.DeniedPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="DeniedPaths"/>
+                                <TextBox Header="Explicit environment variables (JSON string-to-string object; avoid secrets)" Text="{x:Bind ViewModel.EnvironmentVariables, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="EnvironmentVariables"/>
                                 <TextBlock Text="The workspace is the only requested writable root. Enforced runs require denial capture. Unsupported permission combinations fail closed; these controls cannot constrain observation-only runs." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
@@ -82,10 +87,13 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Text="Live activity" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                    <ProgressRing Width="24" Height="24" IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}"/>
-                    <Button Content="Stop session" Click="StopSession" IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay}" AutomationProperties.AutomationId="StopSession"/>
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="Live activity" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                        <ProgressRing Width="24" Height="24" IsActive="{x:Bind ViewModel.IsRunning, Mode=OneWay}"/>
+                        <Button Content="Stop session" Click="StopSession" IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay}" AutomationProperties.AutomationId="StopSession"/>
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.AgentStatus, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="AgentStatus"/>
                 </StackPanel>
                 <TextBox Grid.Row="1" Header="Captured output (untrusted text)" Text="{x:Bind ViewModel.Output, Mode=OneWay}"
                          IsReadOnly="True" AcceptsReturn="True" FontFamily="Cascadia Mono" TextWrapping="Wrap"
@@ -133,7 +141,7 @@
                 <TextBlock Text="{x:Bind ViewModel.ReceiptHeading, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.AutomationId="ReceiptHeading"/>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                     <Button Content="Export Markdown..." Tag="markdown" Click="ExportReceipt" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}" AutomationProperties.AutomationId="ExportMarkdown"/>
-                    <Button Content="Export JSON..." Tag="json" Click="ExportReceipt" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}"/>
+                    <Button Content="Export JSON..." Tag="json" Click="ExportReceipt" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}" AutomationProperties.AutomationId="ExportJson"/>
                     <Button Content="Delete session..." Click="DeleteSession" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}"/>
                 </StackPanel>
                 <TabView Grid.Row="2" IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False" TabWidthMode="SizeToContent" VerticalAlignment="Stretch">
@@ -174,13 +182,13 @@
                     <TextBlock Text="Local analysis is optional. Deterministic receipts work without a model. To use an already-running Foundry Local service, enter its loopback endpoint and loaded model name. ChangeProof does not download models or fall back to a cloud endpoint." TextWrapping="Wrap"/>
                     <ToggleSwitch x:Name="ModelEnabled" Header="Optional local AI review" OffContent="No model - deterministic review only"
                                   OnContent="Send structured evidence to the configured local service"
-                                  IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"/>
+                                  IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="ModelEnabled"/>
                     <TextBox x:Name="ModelEndpoint" Header="Local service endpoint (HTTP/S loopback only; use the port reported by Foundry)"
-                             IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"/>
-                    <TextBox x:Name="ModelName" Header="Loaded local model name" IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"/>
-                    <TextBox x:Name="StoragePath" Header="Local receipt storage" IsReadOnly="True"/>
+                             IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="ModelEndpoint"/>
+                    <TextBox x:Name="ModelName" Header="Loaded local model name" IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}" AutomationProperties.AutomationId="ModelName"/>
+                    <TextBox x:Name="StoragePath" Header="Receipt storage (logical path; Windows packaging may redirect it)" IsReadOnly="True"/>
                     <NumberBox x:Name="RetentionDays" Header="Retention days (0 = keep indefinitely)" Value="0" Minimum="0" Maximum="3650" SpinButtonPlacementMode="Inline"/>
-                    <Button Content="Save settings" Click="SaveSettings"/>
+                    <Button Content="Save settings" Click="SaveSettings" AutomationProperties.AutomationId="SaveSettings"/>
                     <Button Content="Apply retention now..." Click="ApplyRetention"/>
                     <TextBlock Text="Retention only removes saved receipts after confirmation; it never reverts workspace changes. Observation-only workloads run as your user and can access your local files, including receipt storage." TextWrapping="Wrap"/>
                 </StackPanel>
