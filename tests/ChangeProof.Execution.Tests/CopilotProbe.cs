@@ -5,7 +5,8 @@ using ChangeProof.Execution.Windows;
 
 internal static class CopilotProbe
 {
-    public static async Task<int> RunAsync(string workspace, string reports, string? selectedExecutable = null)
+    public static async Task<int> RunAsync(string workspace, string reports, string? selectedExecutable = null,
+        bool isolatedGui = false, Uri? localEndpoint = null, string? localModel = null)
     {
         var executable = ExecutableDiscovery.Resolve(selectedExecutable ?? "copilot");
         if (executable is null)
@@ -14,13 +15,27 @@ internal static class CopilotProbe
             return 0;
         }
         var home = Directory.CreateDirectory(Path.Combine(workspace, "fresh-profile")).FullName;
+        if (localEndpoint is not null &&
+            (localEndpoint.Scheme != "http" || localEndpoint.Host != "127.0.0.1" || string.IsNullOrWhiteSpace(localModel)))
+            throw new ArgumentException("Local model probe requires an explicit HTTP 127.0.0.1 endpoint and model identifier.");
+        string? providers = null;
+        if (localEndpoint is not null)
+        {
+            providers = Path.Combine(home, "providers.json");
+            await File.WriteAllTextAsync(providers, JsonSerializer.Serialize(new
+            {
+                providers = new[] { new { name = "changeproof-local", type = "openai", baseUrl = localEndpoint.AbsoluteUri.TrimEnd('/') } },
+                models = new[] { new { id = "probe", provider = "changeproof-local", wireModel = localModel, maxPromptTokens = 32768, maxOutputTokens = 128 } }
+            }));
+        }
         var messages = Channel.CreateUnbounded<string>();
         await SendAsync(1, "initialize", new { protocolVersion = 1, clientCapabilities = new { }, clientInfo = new { name = "changeproof-probe", version = "0.1" } });
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(localEndpoint is null ? 30 : 120));
         var initialized = false;
         var session = false;
         var turn = false;
         var denialCount = 0;
+        var responseText = new System.Text.StringBuilder();
         async Task SendAsync(int id, string method, object parameters) =>
             await messages.Writer.WriteAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, method, @params = parameters }) + "\n");
         async Task OnEvent(EvidenceEvent evidence)
@@ -35,6 +50,25 @@ internal static class CopilotProbe
             if (evidence.Kind != "stdout") return;
             using var document = JsonDocument.Parse(evidence.Message);
             var message = document.RootElement;
+            if (message.TryGetProperty("method", out var method))
+            {
+                if (method.GetString() == "session/request_permission")
+                {
+                    await messages.Writer.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        jsonrpc = "2.0", id = message.GetProperty("id").Clone(),
+                        result = new { outcome = new { outcome = "cancelled" } }
+                    }) + "\n");
+                    return;
+                }
+                if (method.GetString() == "session/update")
+                {
+                    var update = message.GetProperty("params").GetProperty("update");
+                    if (update.GetProperty("sessionUpdate").GetString() == "agent_message_chunk" &&
+                        update.TryGetProperty("content", out var content) && content.GetProperty("type").GetString() == "text")
+                        responseText.Append(content.GetProperty("text").GetString());
+                }
+            }
             if (!message.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.Number) return;
             if (message.TryGetProperty("error", out var error))
             {
@@ -66,29 +100,41 @@ internal static class CopilotProbe
             }
         }
 
+        var arguments = new List<string> { "--acp", "--stdio", "--disable-builtin-mcps", "--disable-client-telemetry", "--no-auto-update", "--no-custom-instructions", "--no-eager-powershell-resolution", "--available-tools", "view", "--deny-tool", "view", "--deny-tool", "read" };
+        if (localEndpoint is not null) arguments.AddRange(["--model", "changeproof-local/probe"]);
+        var environment = new Dictionary<string, string>
+        {
+            ["COPILOT_HOME"] = Path.Combine(home, ".copilot"),
+            ["USERPROFILE"] = home, ["HOME"] = home,
+            ["LOCALAPPDATA"] = Path.Combine(home, "Local"),
+            ["APPDATA"] = Path.Combine(home, "Roaming"),
+            ["TEMP"] = home, ["TMP"] = home,
+            ["SYSTEMROOT"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            ["COPILOT_OFFLINE"] = "true"
+        };
+        if (providers is not null) environment["COPILOT_PROVIDERS_CONFIG"] = providers;
         var request = new LaunchRequest
         {
             Executable = executable,
-            Arguments = ["--acp", "--stdio", "--disable-builtin-mcps", "--disable-client-telemetry", "--no-auto-update", "--no-custom-instructions", "--no-eager-powershell-resolution"],
+            Arguments = arguments,
             WorkingDirectory = workspace,
-            Environment = new Dictionary<string, string>
-            {
-                ["COPILOT_HOME"] = Path.Combine(home, ".copilot"),
-                ["USERPROFILE"] = home, ["HOME"] = home,
-                ["LOCALAPPDATA"] = Path.Combine(home, "Local"),
-                ["APPDATA"] = Path.Combine(home, "Roaming"),
-                ["TEMP"] = home, ["TMP"] = home
-            },
+            Environment = environment,
             Policy = new ExecutionPolicy
             {
-                Mode = ExecutionMode.Enforced, RequireDenialCapture = true,
+                Mode = localEndpoint is null ? ExecutionMode.Enforced : ExecutionMode.ObservationOnly,
+                RequireDenialCapture = localEndpoint is null, AllowIsolatedGui = isolatedGui,
                 ReadOnlyPaths = [Path.GetDirectoryName(executable)!]
             }
         };
-        Console.WriteLine("Attempting real Copilot ACP in MXC, network denied, disposable empty workspace/profile, no credentials inherited.");
-        var execution = await new MxcExecutionBackend(reports).ExecuteAsync(request, OnEvent,
+        Console.WriteLine(localEndpoint is null
+            ? "Attempting real Copilot ACP in MXC, network denied, disposable empty workspace/profile, no credentials inherited."
+            : "EXPLICIT OBSERVATION-ONLY local-model smoke: no containment or network enforcement. Disposable synthetic workspace/profile; no inherited credentials; all tools denied; offline Copilot uses the selected loopback provider.");
+        Console.WriteLine("Explicit isolated-GUI compatibility: " + isolatedGui);
+        IExecutionBackend backend = localEndpoint is null ? new MxcExecutionBackend(reports) : new ObservationOnlyBackend();
+        var execution = await backend.ExecuteAsync(request, OnEvent,
             new ChannelReader(messages.Reader), stop.Token);
         Console.WriteLine($"Contained={execution.Contained}; exit={execution.ExitCode}; cancelled={execution.Cancelled}; initialize={initialized}; session={session}; substantiveTurn={turn}; nativeDenials={denialCount}");
+        if (responseText.Length > 0) Console.WriteLine("Actual local model response: " + responseText);
         Console.WriteLine(turn
             ? "Inspect the real response before claiming model correctness."
             : "NOT VALIDATED: a substantive coding-agent turn did not complete; no authentication or terminal compatibility claim.");

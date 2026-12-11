@@ -42,9 +42,14 @@ void Check(bool condition, string name)
 try
 {
     if (args.FirstOrDefault() == "--agent-probe")
-        return await CopilotProbe.RunAsync(workspace, reports, args.ElementAtOrDefault(1));
+        return await CopilotProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
     if (args.FirstOrDefault() == "--codex-probe")
-        return await CodexProbe.RunAsync(workspace, reports, args.ElementAtOrDefault(1));
+        return await CodexProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
+    if (args.FirstOrDefault() == "--local-model-probe")
+    {
+        if (args.Length != 4) throw new ArgumentException("Specify --local-model-probe <copilot.exe> <http://127.0.0.1:port/v1> <model>.");
+        return await CopilotProbe.RunAsync(workspace, reports, args[1], localEndpoint: new Uri(args[2]), localModel: args[3]);
+    }
     var observation = new ObservationOnlyBackend();
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
@@ -170,6 +175,21 @@ try
             new ChannelReader(Channel.CreateUnbounded<string>().Reader), nativeCancellation.Token);
         Check(terminated is { Contained: true, Cancelled: true }, "native workload awaiting stdin is terminated by cancellation");
         Check(events.Any(e => e.Kind == "process.exited"), "native cancellation retains process exit evidence");
+        if (capability.Limitations.Contains("Explicit isolated-GUI compatibility is available; disabled by default."))
+        {
+            events.Clear();
+            await native.ExecuteAsync(enforced with { Policy = enforced.Policy with { AllowIsolatedGui = true } },
+                e => { events.Enqueue(e); return Task.CompletedTask; });
+            output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
+            Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "isolated-GUI opt-in preserves original blocked-read boundary");
+            try
+            {
+                await native.ExecuteAsync(enforced with { Policy = enforced.Policy with { AllowIsolatedGui = true, AllowNetwork = true } },
+                    _ => throw new Exception("Incompatible GUI/network policy reached execution."));
+                throw new Exception("Incompatible GUI/network policy was accepted.");
+            }
+            catch (InvalidOperationException) { Check(true, "isolated-GUI compatibility refuses network-allow policy"); }
+        }
         Check(!Directory.EnumerateFileSystemEntries(reports).Any(p => Directory.Exists(p)),
             "per-run raw native reports removed after normalization");
     }
