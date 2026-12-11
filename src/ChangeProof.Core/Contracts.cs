@@ -45,6 +45,11 @@ public interface IExecutionBackend
 }
 public sealed record ExecutionResult(int? ExitCode, bool Contained, bool Cancelled,
     IReadOnlyList<string> Limitations);
+// Backends may throw this only before admitting any workload, never for a child-process failure.
+public sealed class ExecutionRefusedException(string message, Exception? innerException = null)
+    : InvalidOperationException(message, innerException)
+{
+}
 public sealed record FileState(string Path, string Hash, long Length, string? Text);
 public sealed record GitPathState(string Path, string IndexStatus, string WorktreeStatus);
 public sealed record GitWorkspaceState(bool Available, IReadOnlyList<GitPathState> Paths,

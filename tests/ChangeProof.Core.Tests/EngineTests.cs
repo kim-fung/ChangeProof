@@ -44,6 +44,22 @@ public sealed class EngineTests : IDisposable
         Assert.Equal(result.Status, (await Store.GetAsync(result.Id))!.Status);
     }
 
+    [Theory]
+    [InlineData(false, SessionStatus.Refused)]
+    [InlineData(true, SessionStatus.Failed)]
+    public async Task ExplicitRefusalIsDistinctFromPostLaunchFailure(bool started, SessionStatus expected)
+    {
+        var result = await new SessionService(Store, new RefusingBackend(started)).RunAsync(new()
+            { Executable = "fixture", WorkingDirectory = Workspace });
+        Assert.Equal(expected, result.Status);
+        Assert.Null(result.ExitCode);
+        Assert.False(result.Contained);
+        Assert.Contains(result.Events, e => e.Kind == (started ? "collectorError" : "executionRefused")
+            && e.Message.Contains("unsupported fixture policy"));
+        Assert.Equal(started, result.Events.Any(e => e.Kind == "process.started"));
+        Assert.Equal(expected, (await Store.GetAsync(result.Id))!.Status);
+    }
+
     [Fact]
     public async Task PersistsEvidenceAndFinalStateWithoutModel()
     {
@@ -259,6 +275,18 @@ public sealed class EngineTests : IDisposable
             await onEvent(new() { Kind = kind, Source = "fixture", Message = "Synthetic protocol/capture failure" });
             return new(0, true, false, []);
         }
+
+    }
+
+    private sealed class RefusingBackend(bool started) : IExecutionBackend
+    {
+        public BackendCapability GetCapability() => new("fixture", true, true, false, []);
+        public async Task<ExecutionResult> ExecuteAsync(LaunchRequest request, Func<EvidenceEvent, Task> onEvent,
+            TextReader? input = null, CancellationToken cancellationToken = default)
+        {
+            if (started) await onEvent(new() { Kind = "process.started", Source = "fixture" });
+            throw new ExecutionRefusedException("unsupported fixture policy");
+        }
     }
 
     private sealed class VerboseBackend : IExecutionBackend
@@ -283,7 +311,7 @@ public sealed class EngineTests : IDisposable
             TextReader? input = null, CancellationToken cancellationToken = default)
         {
             Started = true;
-            await onEvent(new() { Kind = "processStarted", Source = "fixture", Message = "Started fixture." });
+            await onEvent(new() { Kind = "process.started", Source = "fixture", Message = "Started fixture." });
             if (action is not null) await action();
             return new(0, containment, false, []);
         }
