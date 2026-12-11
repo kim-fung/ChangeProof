@@ -14,6 +14,23 @@ host-DACL augmentation. No AppContainer DACL mutation, permissive learning
 mode, audit mode, alternate backend, or unrestricted fallback is enabled.
 Unsupported requests fail before launching the workload.
 
+The default strict policy disables GUI initialization. The separate,
+default-false `AllowIsolatedGui` compatibility option permits the workload's
+own GUI subsystem only when the request probe advertises **all ten** required
+UI restriction capabilities. It explicitly retains container-scoped UI
+handles and atoms, denies both clipboard directions and input injection,
+denies desktop switching/shutdown and system-settings changes, and disables
+IME changes. This option is refused if network access is enabled. It does
+not grant the host profile, registry access or terminal emulation, and never
+changes system DLL ACLs. There is no automatic retry with this option.
+
+Suggested policy-editor wording:
+
+> **Allow isolated GUI initialization (compatibility)** — permits the
+> workload's own GUI subsystem; host-window handles/atoms remain isolated,
+> clipboard/input injection/system controls remain denied. Network remains
+> denied. Not a terminal emulator.
+
 The selected workspace is writable. Additional read-only, writable and
 explicitly denied paths come from `ExecutionPolicy`. Paths must be absolute.
 Network egress defaults to deny; ingress and host-loopback access are denied.
@@ -126,6 +143,49 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
+The expanded suite passes **27 checks** on this host, including real MXC
+cancellation while awaiting stdin, explicit denied subtrees inside the
+writable workspace, stdin EOF disposal, split-read secret redaction, capture
+cleanup, and the original blocked-read boundary with isolated-GUI enabled.
+
+### Named agent feasibility
+
+These are separate results, not a blanket "agent supported" claim:
+
+| Candidate and mode | Actual result |
+|---|---|
+| Copilot CLI 1.0.121-2, strict enforced | Native startup failed with `0xC0000142`; captured `ConvertToGui` and other denials. No protocol initialization. |
+| Copilot CLI 1.0.121-2, explicit isolated-GUI enforced | Real ACP `initialize` response succeeded. `session/new` returned `Authentication required`; no credentials were supplied. Root remained contained and native denials were retained. No model-backed contained task was validated. |
+| Codex 0.176.0-alpha.4-win32-x64, strict enforced | Same GUI-init startup failure before app-server initialization. |
+| Codex, explicit isolated-GUI enforced | Runtime advanced, then its SQLite state migration 23 failed with "unable to open database file"; no successful app-server workspace operation is claimed. |
+| Copilot CLI 1.0.121-2, separately selected observation-only + local Foundry | Real ACP initialize, session creation, prompt and `end_turn` completed against `qwen2.5-0.5b-instruct-generic-cpu:4`. The actual response included `CHANGEPROOF_PROBE` (2,401 input / 7 output model tokens). **Not contained**, no coding-tool action validated. |
+
+Both named binaries were acquired using the configured npm feed into session
+artifacts, never vendored into the repository or globally installed. Profiles
+and workspaces were disposable; no host credential files or credential-bearing
+environment variables were copied. The observation-only smoke explicitly
+selected a loopback-only local provider, set `COPILOT_OFFLINE=true`, exposed
+only `view` while denying both `view` and `read` permission rules, and answered
+any ACP permission request with cancellation. It was not a fallback from a
+failed enforced run.
+
+Optional reproducible probes (supply directly executable installed binaries):
+
+```powershell
+dotnet run --project tests\ChangeProof.Execution.Tests -- --agent-probe C:\tools\copilot.exe --isolated-gui
+dotnet run --project tests\ChangeProof.Execution.Tests -- --codex-probe C:\tools\codex.exe --isolated-gui
+# Explicitly uncontained; use only a separately selected local model endpoint.
+dotnet run --project tests\ChangeProof.Execution.Tests -- --local-model-probe C:\tools\copilot.exe http://127.0.0.1:PORT/v1 MODEL_ID
+```
+
+The pinned MXC networking documentation describes an identity-bound,
+caller-created HTTP/S **proxy** as a possible narrow network peer, not arbitrary
+access to a model REST service. A Foundry package registration does not prove
+the identity of its listener or make that server a supported model-only proxy.
+No compatible identified proxy was established or tested, so this adapter
+does not expose that grant, open general loopback, or claim a contained
+Foundry-backed agent turn.
+
 ## Official references
 
 - [MXC public SDK overview](https://github.com/microsoft/mxc)
@@ -134,3 +194,7 @@ every OS operation or complete monitoring.
 - [ProcessContainer OS support](https://github.com/microsoft/mxc/blob/main/docs/backends/process-container/os-version-support.md)
 - [Learning mode and denial report format](https://github.com/microsoft/mxc/blob/main/docs/learning-mode.md)
 - [MXC telemetry](https://github.com/microsoft/mxc/blob/main/docs/telemetry.md)
+- [Pinned SDK 1.2.0 proxy semantics](https://github.com/microsoft/mxc/blob/v1.2.0/docs/backends/process-container/networking.md)
+- [Copilot ACP](https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server)
+- [Copilot local provider configuration](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models)
+- [Codex app-server protocol](https://developers.openai.com/codex/app-server/)

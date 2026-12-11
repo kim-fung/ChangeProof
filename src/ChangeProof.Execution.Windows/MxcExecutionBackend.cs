@@ -40,6 +40,9 @@ public sealed class MxcExecutionBackend : IExecutionBackend
             details.Add(backend?.Capabilities.Contains(NativeCapability.CaptureDenials) == true
                 ? "Host advertises native deny-and-record capture."
                 : "Native denial capture is unavailable on this host.");
+            details.Add(HasIsolatedGuiSupport(probe)
+                ? "Explicit isolated-GUI compatibility is available; disabled by default."
+                : "Isolated-GUI compatibility is unavailable: required UI restriction capabilities were not all advertised.");
             return new("MXC ProcessContainer", available, available, false, details);
         }
         catch (Exception error) when (IsRuntimeUnavailable(error))
@@ -56,6 +59,8 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         ArgumentNullException.ThrowIfNull(onEvent);
         if (request.Policy.Mode != ExecutionMode.Enforced)
             throw new InvalidOperationException("Use ObservationOnlyBackend for explicitly uncontained execution.");
+        if (request.Policy.AllowIsolatedGui && request.Policy.AllowNetwork)
+            throw new InvalidOperationException("Isolated-GUI compatibility requires network-deny policy; no workload was launched.");
         var workspace = Validate(request);
         cancellationToken.ThrowIfCancellationRequested();
         if (!GetCapability().Available)
@@ -77,7 +82,22 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         var nativeRequest = new ContainerRequest(string.Join(" ",
             new[] { Quote(executable) }.Concat(request.Arguments.Select(Quote))))
         {
-            Containment = new Containment.ProcessContainer(),
+            Containment = new Containment.ProcessContainer
+            {
+                Ui = new ProcessContainerUiPolicy
+                {
+                    Isolation = ProcessContainerUiIsolation.Container,
+                    DesktopSystemControl = false,
+                    SystemSettings = ProcessContainerSystemSettings.None,
+                    Ime = false
+                }
+            },
+            Ui = new UiPolicy
+            {
+                Disable = !request.Policy.AllowIsolatedGui,
+                Clipboard = ClipboardPolicy.None,
+                AllowInputInjection = false
+            },
             WorkingDirectory = workspace,
             InheritDefaultEnvironment = false,
             Environment = environment,
@@ -106,7 +126,13 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         var probe = MxcContainer.Probe(nativeRequest);
         if (probe.Error is not null || probe.Tier != IsolationTier.BaseContainer || probe.NeedsDaclAugmentation == true)
             throw new InvalidOperationException("MXC could not enforce the exact request without host DACL changes; no workload was launched.");
-        var limitations = capture ? Limitations : [.. Limitations, "Denial collector unavailable: blocked actions cannot be enumerated on this host."];
+        if (request.Policy.AllowIsolatedGui && !HasIsolatedGuiSupport(probe))
+            throw new InvalidOperationException("Required clipboard, input, host-window/atom and system-control restrictions are unavailable; isolated-GUI compatibility refused.");
+        var limitations = new List<string>(Limitations);
+        if (!capture) limitations.Add("Denial collector unavailable: blocked actions cannot be enumerated on this host.");
+        limitations.Add(request.Policy.AllowIsolatedGui
+            ? "Explicit isolated-GUI compatibility: own GUI initialization permitted; host-window handles/atoms, clipboard, input injection, desktop control, system settings and IME changes remain restricted. Network remains denied."
+            : "Strict policy: GUI subsystem initialization is disabled.");
         await onEvent(Event("coverage", Source, string.Join(" ", limitations)));
         foreach (var _ in probe.Warnings)
             await onEvent(Event("backend.warning", Source, "MXC reported a request validation warning; capability coverage may be limited."));
@@ -170,6 +196,16 @@ public sealed class MxcExecutionBackend : IExecutionBackend
 
     private static AvailableBackend? GetNativeBackend() =>
         MxcPlatform.GetAvailableBackends().FirstOrDefault(b => b.Backend == ContainmentBackend.ProcessContainer);
+
+    private static bool HasIsolatedGuiSupport(ProbeOutput probe)
+    {
+        var ui = probe.Probes?.UiCapabilities;
+        return ui is not null && ui.CanBlockClipboardRead && ui.CanBlockClipboardWrite &&
+            ui.CanBlockInputInjection && ui.CanBlockInputMethodChanges &&
+            ui.CanBlockExternalUiObjects && ui.CanBlockGlobalUiNamespace &&
+            ui.CanBlockDesktopSwitching && ui.CanBlockLogoffOrShutdown &&
+            ui.CanBlockSystemParameterChanges && ui.CanBlockDisplaySettingsChanges;
+    }
 
     private static bool IsRuntimeUnavailable(Exception error) => error is
         MxcException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or PlatformNotSupportedException;

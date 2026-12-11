@@ -5,7 +5,7 @@ using ChangeProof.Execution.Windows;
 
 internal static class CodexProbe
 {
-    public static async Task<int> RunAsync(string workspace, string reports, string? selectedExecutable)
+    public static async Task<int> RunAsync(string workspace, string reports, string? selectedExecutable, bool isolatedGui = false)
     {
         var executable = ExecutableDiscovery.Resolve(selectedExecutable ?? "codex");
         if (executable is null)
@@ -86,11 +86,12 @@ internal static class CodexProbe
             },
             Policy = new ExecutionPolicy
             {
-                Mode = ExecutionMode.Enforced, RequireDenialCapture = true,
+                Mode = ExecutionMode.Enforced, RequireDenialCapture = true, AllowIsolatedGui = isolatedGui,
                 ReadOnlyPaths = [Path.GetDirectoryName(executable)!]
             }
         };
         Console.WriteLine("Attempting real Codex app-server in MXC; network denied, disposable empty workspace/profile, no credentials inherited.");
+        Console.WriteLine("Explicit isolated-GUI compatibility: " + isolatedGui);
         var execution = await new MxcExecutionBackend(reports).ExecuteAsync(request, OnEvent,
             new ChannelReader(messages.Reader), stop.Token);
         Console.WriteLine($"Contained={execution.Contained}; exit={execution.ExitCode}; cancelled={execution.Cancelled}; initialize={initialized}; thread={thread}; substantiveTurn={substantiveTurn}; nativeDenials={denialCount}");
