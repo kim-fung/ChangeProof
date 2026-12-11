@@ -28,6 +28,10 @@ internal static class TrustedExecutionHost
     {
         cancellationToken.ThrowIfCancellationRequested();
         peer.Validate();
+        var parentIdentity = CliCompanion.ReadIdentity();
+        if (parentIdentity.IsUnpackaged || parentIdentity.IsElevated ||
+            parentIdentity.PackageFamilyName != peer.PackageFamilyName)
+            throw new ExecutionRefusedException("Model companion execution requires its own non-elevated packaged parent and listener identity.");
         using var companion = CliCompanion.Acquire(request);
         var hostRoot = companion.InstallationDirectory;
         var executable = companion.ExecutablePath;

@@ -41,15 +41,17 @@ public static class CliCompanion
     /// Called only by the explicit CLI install command, with its own distribution directory.
     /// Never called during session execution; existing, differing installs are never overwritten.
     /// </summary>
-    public static string InstallFromDistribution(string sourceDirectory)
+    public static string InstallMachineFromDistribution(string sourceDirectory)
     {
         var identity = ReadIdentity();
-        if (!identity.IsUnpackaged || identity.IsElevated)
-            throw Refused("Companion installation requires an unpackaged, non-elevated CLI process.");
+        if (!identity.IsUnpackaged || !identity.IsElevated)
+            throw Refused("Machine companion installation requires an explicitly elevated, unpackaged CLI. " +
+                "ChangeProof never requests elevation; provision only in an approved test environment.");
         using var source = new Pins();
         var sourceRoot = source.PinDirectoryTree(sourceDirectory);
         var manifestBytes = ReadManifest(source.PinFile(Path.Combine(sourceRoot, ManifestName)));
         var manifest = ParseManifest(manifestBytes);
+        ValidateSelfContainedPayload(manifest);
         source.ValidatePayload(sourceRoot, manifest, manifestBytes);
 
         using var destination = new Pins();
@@ -57,17 +59,17 @@ public static class CliCompanion
         destination.PinExistingAncestors(destinationRoot);
         if (Directory.Exists(destinationRoot) || File.Exists(destinationRoot))
         {
-            destination.ValidatePayload(destinationRoot, manifest, manifestBytes);
+            destination.ValidatePayload(destinationRoot, manifest, manifestBytes, requireProtection: true);
             return Path.Combine(destinationRoot, ExecutableName);
         }
 
-        // This is a one-time Programs installation, not runtime extraction. An incomplete
+        // This is a one-time machine installation, not runtime extraction. An incomplete
         // installation is deliberately left in place on failure and will not be overwritten.
-        destination.CreateDirectories(destinationRoot);
+        destination.CreateDirectories(destinationRoot, requireProtection: true);
         foreach (var entry in manifest.Files)
         {
             var target = PayloadPath(destinationRoot, entry.Path);
-            destination.CreateDirectories(Path.GetDirectoryName(target)!);
+            destination.CreateDirectories(Path.GetDirectoryName(target)!, requireProtection: true);
             var input = source.PinFile(PayloadPath(sourceRoot, entry.Path));
             input.Position = 0;
             using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -76,6 +78,7 @@ public static class CliCompanion
                 output.Flush(flushToDisk: true);
             }
             destination.PinFile(target);
+            ProtectedInstallation.VerifyFile(target);
         }
         using (var output = new FileStream(Path.Combine(destinationRoot, ManifestName),
                    FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -83,7 +86,7 @@ public static class CliCompanion
             output.Write(manifestBytes);
             output.Flush(flushToDisk: true);
         }
-        destination.ValidatePayload(destinationRoot, manifest, manifestBytes);
+        destination.ValidatePayload(destinationRoot, manifest, manifestBytes, requireProtection: true);
         return Path.Combine(destinationRoot, ExecutableName);
     }
 
@@ -96,18 +99,17 @@ public static class CliCompanion
             // This trust anchor is fixed application content, never the companion's claim
             // about itself, an environment variable, a command-line option, or a request field.
             var desktopRoot = pins.PinDirectoryTree(AppContext.BaseDirectory);
-            var bytes = ReadManifest(pins.PinFile(Path.Combine(desktopRoot, ManifestName)));
+            pins.ValidateProtectedAncestors(desktopRoot);
+            ProtectedInstallation.Verify(desktopRoot);
+            var manifestPath = Path.Combine(desktopRoot, ManifestName);
+            var bytes = ReadManifest(pins.PinFile(manifestPath));
+            ProtectedInstallation.VerifyFile(manifestPath);
             var manifest = ParseManifest(bytes);
+            ValidateSelfContainedPayload(manifest);
             var root = GetInstallationRoot(manifest.BuildId);
             pins.ValidateGrantOverlap(request, desktopRoot, root);
-            pins.ValidatePayload(root, manifest, bytes);
-            // File pins prevent replacing expected assets, not adding loader-probed
-            // children. Directory-content RH oplock breaks are advisory; native
-            // controls confirmed creation before ACK/release. See the release gate.
-            throw Refused("Companion acquisition refused: expected files and ancestor paths were pinned, " +
-                "but Windows directory sharing handles and directory RH oplocks do not synchronously prevent " +
-                "new loadable assets from being added (directory-content oplock breaks are advisory). " +
-                "Complete installation membership could not be pinned; no companion or workload was launched.");
+            pins.ValidatePayload(root, manifest, bytes, requireProtection: true);
+            return new PinnedCompanion(pins, root);
         }
         catch
         {
@@ -125,16 +127,16 @@ public static class CliCompanion
 
     private static string GetInstallationRoot(string buildId)
     {
-        // KF_FLAG_NO_PACKAGE_REDIRECTION: packaged and unpackaged callers must resolve
-        // the same real per-user location, not the desktop's private LocalCache.
-        var id = new Guid("F1B32785-6FBA-4FCF-9D55-7B8E7F157091"); // FOLDERID_LocalAppData
-        var result = SHGetKnownFolderPath(ref id, 0x00010000, IntPtr.Zero, out var value);
+        if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
+            throw Refused("The machine companion candidate requires a Windows x64 process.");
+        var id = new Guid("6D809377-6AF0-444B-8957-A3773F02200E"); // FOLDERID_ProgramFilesX64
+        var result = SHGetKnownFolderPath(ref id, 0, IntPtr.Zero, out var value);
         try
         {
             Marshal.ThrowExceptionForHR(result);
-            var local = Marshal.PtrToStringUni(value)
-                ?? throw Refused("The native LocalAppData known-folder path was empty.");
-            return NormalizePath(Path.Combine(local, "Programs", "ChangeProof", "Companion", buildId));
+            var programFiles = Marshal.PtrToStringUni(value)
+                ?? throw Refused("The native ProgramFilesX64 known-folder path was empty.");
+            return NormalizePath(Path.Combine(programFiles, "ChangeProof", "Companion", buildId));
         }
         finally { Marshal.FreeCoTaskMem(value); }
     }
@@ -151,6 +153,14 @@ public static class CliCompanion
 
     internal sealed record Entry(string Path, long Length, string Sha256);
     internal sealed record Manifest(string BuildId, List<Entry> Files);
+
+    private static void ValidateSelfContainedPayload(Manifest manifest)
+    {
+        foreach (var required in new[]
+                 { "changeproof.runtimeconfig.json", "coreclr.dll", "hostfxr.dll", "hostpolicy.dll", "System.Private.CoreLib.dll" })
+            if (!manifest.Files.Any(entry => entry.Path == required))
+                throw Refused("A machine companion must be a complete self-contained Windows x64 CLI publish: missing " + required);
+    }
 
     private static Manifest ParseManifest(byte[] bytes)
     {
@@ -310,14 +320,22 @@ public static class CliCompanion
             }
         }
 
-        internal void CreateDirectories(string path)
+        internal void CreateDirectories(string path, bool requireProtection = false)
         {
             path = NormalizePath(path);
-            if (directories.ContainsKey(path)) return;
+            if (directories.ContainsKey(path))
+            {
+                if (requireProtection) ProtectedInstallation.Verify(path);
+                return;
+            }
             var parent = Path.GetDirectoryName(path);
-            if (parent is not null) CreateDirectories(parent);
+            // Existing ancestors are pinned against replacement; only the selected
+            // Program Files subtree is created and required to reject non-admin writers.
+            if (parent is not null && !Directory.Exists(parent))
+                CreateDirectories(parent, requireProtection);
             Directory.CreateDirectory(path);
             PinDirectoryTree(path);
+            if (requireProtection) ProtectedInstallation.Verify(path);
         }
 
         internal FileStream PinFile(string path)
@@ -336,11 +354,18 @@ public static class CliCompanion
             catch { handle.Dispose(); throw; }
         }
 
-        internal void ValidatePayload(string root, Manifest manifest, byte[] trustedManifest)
+        internal void ValidatePayload(string root, Manifest manifest, byte[] trustedManifest, bool requireProtection = false)
         {
             root = PinDirectoryTree(root);
-            if (!ReadManifest(PinFile(Path.Combine(root, ManifestName))).AsSpan().SequenceEqual(trustedManifest))
+            if (requireProtection)
+            {
+                ValidateProtectedAncestors(root);
+                ProtectedInstallation.Verify(root);
+            }
+            var manifestPath = Path.Combine(root, ManifestName);
+            if (!ReadManifest(PinFile(manifestPath)).AsSpan().SequenceEqual(trustedManifest))
                 throw Refused("The installed companion manifest differs from the trusted build manifest.");
+            if (requireProtection) ProtectedInstallation.VerifyFile(manifestPath);
             var expectedFiles = new HashSet<string>(StringComparer.Ordinal) { ManifestName };
             var expectedDirectories = new HashSet<string>(StringComparer.Ordinal) { "" };
             foreach (var entry in manifest.Files)
@@ -352,10 +377,14 @@ public static class CliCompanion
                     relative = relative[..slash];
                     expectedDirectories.Add(relative);
                 }
-                var stream = PinFile(PayloadPath(root, entry.Path));
+                var path = PayloadPath(root, entry.Path);
+                var stream = PinFile(path);
+                if (requireProtection) ProtectedInstallation.VerifyFile(path);
                 stream.Position = 0;
                 if (stream.Length != entry.Length || Convert.ToHexString(SHA256.HashData(stream)) != entry.Sha256)
                     throw Refused("Companion payload length or SHA256 mismatch: " + entry.Path);
+                if (entry.Path == "changeproof.runtimeconfig.json")
+                    CliCompanion.ValidateRuntimeConfiguration(stream);
             }
             var pending = new Stack<string>();
             pending.Push(root);
@@ -363,6 +392,7 @@ public static class CliCompanion
             while (pending.TryPop(out var directory))
             {
                 PinDirectoryTree(directory);
+                if (requireProtection) ProtectedInstallation.Verify(directory);
                 foreach (var item in Directory.EnumerateFileSystemEntries(directory))
                 {
                     if (++count > MaximumFiles * 1025)
@@ -381,6 +411,17 @@ public static class CliCompanion
                     else if (!expectedFiles.Contains(relative))
                         throw Refused("Unexpected companion payload file: " + relative);
                 }
+            }
+        }
+
+        internal void ValidateProtectedAncestors(string path)
+        {
+            var ancestor = Path.GetDirectoryName(NormalizePath(path));
+            while (ancestor is not null)
+            {
+                PinDirectoryTree(ancestor);
+                ProtectedInstallation.VerifyAncestor(ancestor);
+                ancestor = Path.GetDirectoryName(ancestor);
             }
         }
 
@@ -430,6 +471,32 @@ public static class CliCompanion
         {
             for (var index = retained.Count - 1; index >= 0; index--) retained[index].Dispose();
             retained.Clear();
+        }
+    }
+
+    internal static void ValidateRuntimeConfiguration(Stream stream)
+    {
+        if (stream.Length > MaximumManifestBytes)
+            throw Refused("The companion runtime configuration exceeds its bound.");
+        stream.Position = 0;
+        try
+        {
+            using var document = JsonDocument.Parse(stream);
+            RequireFields(document.RootElement, "runtimeOptions");
+            var options = document.RootElement.GetProperty("runtimeOptions");
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in options.EnumerateObject())
+                if (!seen.Add(property.Name) ||
+                    property.Name is not ("tfm" or "includedFrameworks" or "configProperties"))
+                    throw Refused("Unexpected or duplicate companion runtime option: " + property.Name);
+            if (!options.TryGetProperty("includedFrameworks", out var included) ||
+                included.ValueKind != JsonValueKind.Array ||
+                !included.EnumerateArray().Any(item => item.GetProperty("name").GetString() == "Microsoft.NETCore.App"))
+                throw Refused("The companion must use its pinned self-contained runtime without external probing paths.");
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            throw new ExecutionRefusedException("Invalid companion runtime configuration.", error);
         }
     }
 

@@ -111,8 +111,8 @@ inside native containment. This is not a packaged deployment success claim:
 the installed companion and the real desktop-parent path require independent
 verification before enabling the model option.
 
-The only execution location is the per-user
-`LocalApplicationData\Programs\ChangeProof\Companion\<buildId>\changeproof.exe`.
+The new qualification candidate's only execution location is the native
+`ProgramFilesX64\ChangeProof\Companion\<buildId>\changeproof.exe` known folder.
 There is no caller-supplied executable path or PATH search. The desktop must
 ship the exact trusted `ChangeProof.Companion.json` as package content, containing
 the expected executable, complete file lengths/hashes and build identity.
@@ -121,7 +121,7 @@ hashes, not a self-reported version. Candidate validation rejects missing,
 changed, unexpected or unsafe contents and retains expected file handles
 without write/delete sharing.
 
-**The candidate remains refused before launch.** Retaining existing-file and
+**The previous per-user candidate remains rejected.** Retaining existing-file and
 ancestor handles does not prevent adding a new loader-probed file or directory.
 The [documented directory-content oplock semantics](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_request_oplock)
 are advisory, not a synchronous membership barrier. Bounded local fixed-NTFS
@@ -130,14 +130,71 @@ controls granted an RH oplock, then observed separate-process
 held and before acknowledgement. A later change notification or cancellation
 cannot establish that the new entry was never visible.
 
-The staging CLI's manifest builder, explicit installation command and native
-identity diagnostic are engineering artifacts, not a supported deployment or
-an enabled model mode. No companion was provisioned for desktop execution.
-A conventional prerequisite is an independently trusted, write-protected
-unpackaged installation with verified loadable assets, followed by the real
-packaged HTTP and named-interaction controls. No ACL/policy changes, automatic
-installation, per-run extraction, identity removal/spoofing, undocumented
+The replacement machine candidate requires an independently approved administrator
+to provision the self-contained Windows x64 CLI once with `companion install-machine`.
+The CLI does not request elevation, change ACLs, overwrite a differing installation,
+or install during an execution session. Newly created objects must inherit adequate
+protection; unsafe ownership or permissions cause refusal, not repair. Interrupted
+installs remain incomplete and must be inspected by the administrator rather than
+silently replaced. The source distribution must first be verified through an
+independently trusted channel; a manifest shipped beside an arbitrary executable
+is not, by itself, publisher authentication.
+
+Acquisition checks the package-content manifest against every installed asset,
+retains no-write/no-delete handles and verifies ownership/DACLs for the installation
+and descendants. Only SYSTEM, built-in Administrators and TrustedInstaller may
+hold mutation permissions. Null DACLs, unsupported ACE types, untrusted owners,
+additional/mismatched assets, reparse points, writable workload overlaps and
+untrusted security-control rights on ancestors refuse before helper launch.
+The bundled runtime must be self-contained, not resolved through an unpinned
+framework or additional probing path. The parent must have its actual matching
+package identity and must not be elevated; the independent creator must have
+neither package identity nor elevation. Administrators and the operating system
+remain in the trusted computing base; retained handles do not protect against a
+trusted administrator intentionally changing ACLs.
+
+Build a candidate without installing it:
+
+```powershell
+.\eng\publish-companion.ps1 -OutputDirectory C:\artifacts\new-companion-candidate
+```
+
+The desktop candidate must include the resulting exact `ChangeProof.Companion.json`
+as immutable package content, not the companion executable or a caller-selected
+manifest. After independently verifying that distribution in an approved disposable
+Windows target, an explicitly authorized guest administrator can run its
+`changeproof.exe companion install-machine`. Subsequent desktop and agent execution
+must use a normal non-elevated token. The installation command is not permission
+to elevate on the developer's shared host.
+
+This is unqualified staging code, not an enabled model mode or a completed coding
+task. No protected companion has been provisioned and no packaged-parent model
+request is claimed. The available local Sandbox reports a pending restart;
+no reboot, feature/trust/ACL change or host elevation was performed. An approved
+disposable Windows target with MXC support and scoped guest-admin provisioning is
+still required. The existing Copilot preset remains text-only with tools denied;
+a contained text reply cannot satisfy the named coding-agent file-edit gate.
+The combined workflow must demonstrate the actual agent edit in an initially
+dirty workspace, preserved earlier user edit, native restricted-access denial,
+receipt exports/reopening and unavailable-companion refusal. No ACL/policy changes,
+automatic installation, per-run extraction, identity removal/spoofing, undocumented
 breakaway or weaker containment fallback was used.
+
+The [public ACP tool-call contract](https://agentclientprotocol.com/protocol/v1/tool-calls)
+does not make the reported tool name, `locations` or arbitrary `rawInput` an
+enforced file capability; these are agent-authored metadata. The server's
+`allow_once` option selects an agent-owned operation, not a standardized native
+single-path scope. GitHub documents
+[`--allow-tool='write(relative-file)'`](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools)
+as a specific-file native permission. This is **session-scoped**, not a one-call
+approval; a future opt-in profile must explicitly disclose and obtain consent
+for that scope, validate parser-safe literal path syntax and verify the pinned
+Copilot binary/ACP honors it. No such profile is enabled here, and the text-only
+model bridge does not yet support the agent's tool-call data format. No approval
+has been inferred from a title or a plausible `rawInput.path`. The client continues
+to deny tool permissions and now explicitly rejects unsupported client RPCs
+with JSON-RPC `-32601`, including `fs/write_text_file`. It never performs a file
+edit or launches a shell on the agent's behalf.
 
 The transport component pins its working directory to the installation,
 clears inherited environment, and supplies workload environment only through
@@ -297,10 +354,25 @@ allowed file, printed `BLOCKED` for the ungranted read, and generated 11 native
 denial records. These results validate that fixture, not every coding agent,
 every OS operation or complete monitoring.
 
-The expanded suite passes **45 checks** on this host, including real MXC
+The current staging suite passes **168 checks** on this host, including real MXC
 cancellation while awaiting stdin, explicit denied subtrees inside the
 writable workspace, stdin EOF disposal, split-read secret redaction, capture
 cleanup, and the original blocked-read boundary with isolated-GUI enabled.
+This includes 108 conservative descriptor controls, read-only native Program
+Files/ancestor validation under retained pins, rejection of a real user-writable
+directory, unelevated machine-install refusal and self-contained-runtime checks.
+These controls do not establish that the companion was installed or that the
+packaged positive workflow completed.
+Three native component controls also establish the effective existing-file
+scope: an explicit writable file below the denied workspace remains writable,
+while an earlier dirty sibling is unchanged and creating an ungranted sibling
+fails with native denial evidence. The policy is explicitly
+`DeniedPaths = [workspace]`, `WritablePaths = [selected-existing-file]`; the
+specific child grant overrides the denied/readwrite workspace parent under
+[SDK 1.2.0 overlap semantics](https://github.com/microsoft/mxc/blob/v1.2.0/docs/schema.md#overlapping-paths-for-windows-basecontainer).
+The command is a synthetic native policy control, not a coding-agent workflow
+or evidence that Copilot's own file-edit implementation can operate with that
+grant (for example, atomic replacement may require a broader directory grant).
 Synthetic ACP tests separately cover initial/follow-up prompt translation,
 permission rejection, protocol evidence, authentication failure and JSON-safe
 redaction. They are labeled synthetic and do not stand in for a real agent.

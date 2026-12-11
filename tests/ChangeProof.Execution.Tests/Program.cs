@@ -69,6 +69,61 @@ try
     var observation = new ObservationOnlyBackend();
     await AcpFixtures.RunAsync(Check);
     await LocalModelBridgeFixtures.RunAsync(Check);
+    checks += ProtectedInstallationTests.Run();
+    using (var pins = new CliCompanion.Pins())
+    {
+        var programFiles = pins.PinDirectoryTree(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+        pins.ValidateProtectedAncestors(programFiles);
+        ProtectedInstallation.Verify(programFiles);
+        Check(true, "native Program Files descriptor and ancestors verify under retained read-only pins");
+        pins.PinDirectoryTree(workspace);
+        try
+        {
+            ProtectedInstallation.Verify(workspace);
+            throw new Exception("Same-user-writable workspace accepted as protected installation.");
+        }
+        catch (ExecutionRefusedException)
+        {
+            Check(true, "native same-user-writable directory refused as protected installation without changing ACLs");
+        }
+    }
+    if (!CliCompanion.ReadIdentity().IsElevated)
+    {
+        try
+        {
+            CliCompanion.InstallMachineFromDistribution(Path.Combine(workspace, "not-a-distribution"));
+            throw new Exception("Machine provisioning accepted an unelevated caller.");
+        }
+        catch (ExecutionRefusedException error)
+        {
+            Check(error.Message.Contains("explicitly elevated", StringComparison.Ordinal),
+                "machine companion provisioning refuses unelevated caller before reading or writing payload");
+        }
+    }
+    foreach (var configuration in new[]
+             {
+                 """{"runtimeOptions":{"framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App"}],"additionalProbingPaths":["C:\\untrusted"]}}""",
+                 """{"runtimeOptions":{}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{}]}}""",
+                 """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App"}],"includedFrameworks":[]}}"""
+             })
+    {
+        try
+        {
+            using var config = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(configuration));
+            CliCompanion.ValidateRuntimeConfiguration(config);
+            throw new Exception("Unsafe or incomplete runtime configuration accepted.");
+        }
+        catch (ExecutionRefusedException)
+        {
+            Check(true, "machine companion rejects external or malformed runtime configuration");
+        }
+    }
+    using (var config = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+               """{"runtimeOptions":{"includedFrameworks":[{"name":"Microsoft.NETCore.App","version":"10.0.16"}]}}""")))
+        CliCompanion.ValidateRuntimeConfiguration(config);
+    Check(true, "machine companion accepts pinned self-contained runtime configuration");
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
     var capability = native.GetCapability();
@@ -263,6 +318,29 @@ try
         output = string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message));
         Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "explicit denied subtree overrides writable workspace");
         Check(events.Any(e => e.Kind == "policy.denied"), "explicit denied subtree produces native denial evidence");
+        var selectedFile = Path.Combine(workspace, "selected-edit.txt");
+        var preservedFile = Path.Combine(workspace, "earlier-user-edit.txt");
+        await File.WriteAllTextAsync(selectedFile, "before selected edit");
+        await File.WriteAllTextAsync(preservedFile, "earlier user edit must survive");
+        events.Clear();
+        await native.ExecuteAsync(enforced with
+        {
+            Arguments = ["/q", "/d", "/c",
+                "echo selected native edit>selected-edit.txt & echo forbidden>earlier-user-edit.txt & echo forbidden>ungranted-new.txt"],
+            Policy = enforced.Policy with
+            {
+                DeniedPaths = [workspace], WritablePaths = [selectedFile], RequireDenialCapture = true
+            }
+        }, e => { events.Enqueue(e); return Task.CompletedTask; });
+        foreach (var evidence in events.Where(e => e.Kind is "stderr" or "collector.failure"))
+            Console.WriteLine("single-file control " + evidence.Kind + ": " + evidence.Message);
+        Check((await File.ReadAllTextAsync(selectedFile)).Trim() == "selected native edit",
+            "real MXC permits an explicit existing-file write grant below denied workspace");
+        Check(await File.ReadAllTextAsync(preservedFile) == "earlier user edit must survive" &&
+            !File.Exists(Path.Combine(workspace, "ungranted-new.txt")),
+            "real MXC single-file policy preserves dirty sibling and refuses ungranted file creation");
+        Check(events.Any(e => e.Kind == "policy.denied"),
+            "real MXC single-file policy retains native denial evidence");
         using var nativeCancellation = new CancellationTokenSource();
         events.Clear();
         var terminated = await native.ExecuteAsync(enforced with { Arguments = ["/d", "/c", "set /p answer=Enter:"] },

@@ -32,7 +32,7 @@ internal static class Cli
                     workspace preview ID --isolated-root PATH --target-root PATH --path RELATIVE_PATH
                     workspace apply ID --isolated-root PATH --target-root PATH --path RELATIVE_PATH --confirm-workspace-write
                     doctor
-                    companion install
+                    companion install-machine
                     companion identity
 
                     Global: --storage PATH (before --). Default: local application data\ChangeProof.
@@ -48,10 +48,10 @@ internal static class Cli
                     Observation-only runs are NOT sandboxed. Agent network behavior is independent.
                     Exports may contain sensitive evidence despite best-effort redaction; explicit confirmation is required.
                     Agent names: claude, codex, copilot, opencode; custom mappings: agents.json in storage root.
-                    Companion install is an explicit, one-time per-user installation from a
-                    manifest-bearing CLI distribution, outside any execution session.
-                    These companion commands are staging-only: immutable installation
-                    membership is not established, so model execution remains unavailable.
+                    Companion install-machine requires explicit administrator provisioning from
+                    a verified, manifest-bearing self-contained CLI distribution into Program Files.
+                    It never requests elevation or changes ACLs. Not a per-session operation.
+                    This staging candidate is not yet qualified for packaged model execution.
                     """);
                 return 0;
             }
@@ -80,8 +80,8 @@ internal static class Cli
                 case "companion" when args.Length == 2:
                     switch (args[1])
                     {
-                        case "install":
-                            Console.WriteLine(CliCompanion.InstallFromDistribution(AppContext.BaseDirectory));
+                        case "install-machine":
+                            Console.WriteLine(CliCompanion.InstallMachineFromDistribution(AppContext.BaseDirectory));
                             return 0;
                         case "identity":
                             Console.WriteLine(JsonSerializer.Serialize(CliCompanion.ReadIdentity(), ReceiptJson.Options));
@@ -89,7 +89,7 @@ internal static class Cli
                         case "serve":
                             return await TrustedExecutionHost.RunServerAsync();
                         default:
-                            throw new ArgumentException("Use companion install or companion identity.");
+                            throw new ArgumentException("Use companion install-machine or companion identity.");
                     }
                 case "doctor":
                     Console.WriteLine(JsonSerializer.Serialize(new
