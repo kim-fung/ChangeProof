@@ -9,6 +9,12 @@ void Require(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
     count++;
 }
+void Refuses(Action action, string message)
+{
+    try { action(); }
+    catch (InvalidOperationException) { count++; return; }
+    throw new InvalidOperationException(message);
+}
 try
 {
     var vm = new MainPageViewModel { Workspace = workspace, Executable = "example", Arguments = "[\"space in one arg\",\";not shell\"]" };
@@ -32,6 +38,46 @@ try
     vm.Arguments = "{}";
     try { vm.CreateRequest(); throw new Exception("Non-array accepted."); }
     catch (System.Text.Json.JsonException) { count++; }
+
+    var selectedPath = Path.Combine(workspace, "selected.txt");
+    File.WriteAllText(selectedPath, "synthetic");
+    var edit = new MainPageViewModel
+    {
+        Workspace = workspace, Executable = Path.Combine(Path.GetTempPath(), "unverified-copilot.exe"),
+        TaskDescription = "Edit the selected synthetic file.", UseCopilotAcp = true, AllowIsolatedGui = true
+    };
+    Require(!edit.SelectedEditAvailable && !edit.UseSelectedCopilotEdit, "Unqualified selected-file mode must remain unavailable and off.");
+    edit.SelectEditFile(selectedPath);
+    Require(edit.SelectedEditFile == "selected.txt" && edit.SelectedEditPolicy.Contains("ENTIRE SESSION") &&
+        edit.SelectedEditPolicy.Contains(workspace) && edit.SelectedEditPolicy.Contains("INACTIVE"),
+        "Selection must expose relative scope, repeated-session permission and inactive OS-policy preview.");
+    Refuses(() => edit.CreateSelectedEditDraft(), "Selection was treated as write consent.");
+    var draft = edit.CreateSelectedEditDraft(confirmSessionScopedWrite: true);
+    Require(draft.Arguments.Count == 0 && draft.Environment.Count == 0 &&
+        draft.Policy.WritablePaths.Count == 0 && draft.Policy.ReadOnlyPaths.Count == 0 && draft.Policy.DeniedPaths.Count == 0 &&
+        draft.Policy.AllowLocalModel && draft.Policy.AllowIsolatedGui && draft.Policy.RequireDenialCapture && !draft.Policy.AllowNetwork,
+        "The draft must match the dedicated native edit API, without an implicit whole-workspace write grant.");
+    edit.UseSelectedCopilotEdit = true;
+    Refuses(() => edit.CreateRequest(), "A forced selected-file toggle fell back to the ordinary workspace-write launch.");
+    Refuses(edit.RequireSelectedEditAvailable, "A draft bypassed the protected companion/model compatibility gate.");
+    edit.Arguments = "[\"--allow-all-tools\"]";
+    Refuses(() => edit.CreateSelectedEditDraft(true), "A custom agent permission flag was accepted.");
+    edit.Arguments = "[]";
+    edit.ObservationOnly = true;
+    Refuses(() => edit.CreateSelectedEditDraft(true), "Selected-file policy was silently changed to observation-only.");
+    edit.ObservationOnly = false;
+    edit.ClearSelectedEditFile();
+    Require(edit.SelectedEditFile == "" && !edit.UseSelectedCopilotEdit, "Clear retained a selected-file permission request.");
+    edit.SelectEditFile(selectedPath);
+    edit.Workspace = workspace + Path.DirectorySeparatorChar;
+    Require(edit.SelectedEditFile == "", "Workspace changes retained stale selected-file scope.");
+    var patternPath = Path.Combine(workspace, "bad(name).txt");
+    File.WriteAllText(patternPath, "synthetic");
+    Refuses(() => edit.SelectEditFile(patternPath), "A permission-grammar filename was accepted.");
+    Require(edit.SelectedEditFile == "", "Rejected selection retained a previous scope.");
+    edit.SelectEditFile(selectedPath);
+    File.Delete(selectedPath);
+    Refuses(() => edit.CreateSelectedEditDraft(true), "A deleted selection produced a prepared draft.");
 
     vm.SelectReceipt(new SessionReceipt
     {
@@ -91,5 +137,7 @@ try
 }
 finally
 {
+    File.Delete(Path.Combine(workspace, "selected.txt"));
+    File.Delete(Path.Combine(workspace, "bad(name).txt"));
     Directory.Delete(workspace);
 }

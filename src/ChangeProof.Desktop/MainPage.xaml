@@ -56,6 +56,36 @@
                                       IsOn="{x:Bind ViewModel.UseCopilotAcp, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="UseCopilotAcp"/>
                         <TextBlock Text="ACP requires a compatible Copilot CLI. The task above becomes the initial prompt; Send line sends later prompts. Close input finishes after the current turn. Tool permission requests are denied, not automatically approved. This does not change containment or grant authentication." TextWrapping="Wrap"/>
+                        <Expander x:Name="SelectedEditPanel" Header="Selected-file Copilot edit (unavailable, staging only)"
+                                  Visibility="Collapsed" IsEnabled="False" HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="SelectedEditPanel">
+                            <StackPanel Spacing="12">
+                                <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
+                                         Message="{x:Bind ViewModel.SelectedEditUnavailableReason, Mode=OneTime}"
+                                         AutomationProperties.Name="{x:Bind ViewModel.SelectedEditUnavailableReason, Mode=OneTime}"
+                                         AutomationProperties.AutomationId="SelectedEditUnavailable"/>
+                                <TextBox Header="Selected existing workspace-relative file (not a grant)"
+                                         Text="{x:Bind ViewModel.SelectedEditFile, Mode=OneWay}" IsReadOnly="True"
+                                         AutomationProperties.AutomationId="SelectedEditFile"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Choose existing file..." Click="ChooseSelectedEditFile"
+                                            AutomationProperties.AutomationId="ChooseSelectedEditFile"/>
+                                    <Button Content="Clear selection" Click="ClearSelectedEditFile"
+                                            AutomationProperties.AutomationId="ClearSelectedEditFile"/>
+                                </StackPanel>
+                                <TextBlock Text="{x:Bind ViewModel.SelectedEditPolicy, Mode=OneWay}" TextWrapping="Wrap"
+                                           IsTextSelectionEnabled="True" AutomationProperties.AutomationId="SelectedEditPolicy"/>
+                                <ToggleSwitch Header="Session-long native write permission"
+                                              OffContent="Not granted" OnContent="Requested for the entire session, not one call"
+                                              IsOn="{x:Bind ViewModel.UseSelectedCopilotEdit, Mode=TwoWay}"
+                                              IsEnabled="{x:Bind ViewModel.SelectedEditAvailable, Mode=OneTime}"
+                                              Toggled="PolicyChanged"
+                                              AutomationProperties.AutomationId="UseSelectedCopilotEdit"/>
+                                <Button Content="Review session-long permission..." Click="ReviewSelectedEdit"
+                                        IsEnabled="{x:Bind ViewModel.SelectedEditAvailable, Mode=OneTime}"
+                                        AutomationProperties.AutomationId="ReviewSelectedEdit"/>
+                            </StackPanel>
+                        </Expander>
                         <ToggleSwitch Header="Execution policy" OffContent="Enforced containment (fails closed if unavailable)"
                                       OnContent="Observation only - unrestricted host execution"
                                       IsOn="{x:Bind ViewModel.ObservationOnly, Mode=TwoWay}" Toggled="PolicyChanged"

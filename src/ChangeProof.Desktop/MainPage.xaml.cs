@@ -73,6 +73,31 @@ public sealed partial class MainPage : Page
         ViewModel.Executable = new[] { "copilot", "claude", "codex", "opencode", "" }[combo.SelectedIndex];
     }
 
+    private async void ChooseSelectedEditFile(object sender, RoutedEventArgs e) => await GuardAsync(async () =>
+    {
+        ViewModel.ClearSelectedEditFile();
+        ViewModel.RequireSelectedEditAvailable();
+        var picker = new FileOpenPicker();
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+        picker.FileTypeFilter.Add("*");
+        var file = await picker.PickSingleFileAsync();
+        if (file is not null) ViewModel.SelectEditFile(file.Path);
+    });
+
+    private void ClearSelectedEditFile(object sender, RoutedEventArgs e) => ViewModel.ClearSelectedEditFile();
+
+    private async void ReviewSelectedEdit(object sender, RoutedEventArgs e) => await GuardAsync(async () =>
+    {
+        ViewModel.RequireSelectedEditAvailable();
+        await new ContentDialog
+        {
+            XamlRoot = XamlRoot, Title = "Inactive session-long native write scope",
+            Content = new TextBlock { Text = ViewModel.SelectedEditPolicy, TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
+        }.ShowAsync();
+        ViewModel.ClearSelectedEditFile();
+    });
+
     private void PolicyChanged(object sender, RoutedEventArgs e)
     {
         if (NewPanel is not null) UpdateBoundary();
@@ -100,6 +125,8 @@ public sealed partial class MainPage : Page
         ViewModel.Boundary += ViewModel.UseCopilotAcp
             ? "\nCopilot ACP selected: the task is sent as the initial prompt; later input is sent as plain-language prompts. Tool permissions are denied."
             : "\nRaw redirected process streams selected; the task description is receipt metadata, not automatic process input.";
+        if (ViewModel.UseSelectedCopilotEdit)
+            ViewModel.Boundary = ViewModel.SelectedEditUnavailableReason + "\n" + ViewModel.SelectedEditPolicy;
         ViewModel.CapabilityDetails = string.Join("\n\n", capability.Limitations);
     }
 

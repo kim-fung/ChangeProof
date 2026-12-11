@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text;
 using System.Threading.Channels;
 using ChangeProof.Core;
+using ChangeProof.Execution.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ChangeProof_Desktop.ViewModels;
@@ -27,6 +28,9 @@ public partial class MainPageViewModel : ObservableObject
     private bool allowNetwork;
     private bool allowIsolatedGui;
     private bool useCopilotAcp;
+    private bool useSelectedCopilotEdit;
+    private string selectedEditFile = "";
+    private string selectedEditWorkspace = "";
     private string search = "";
     private string summary = "Select a session from history or complete a new session.";
     private string receiptHeading = "No session selected";
@@ -37,7 +41,11 @@ public partial class MainPageViewModel : ObservableObject
     private string policyEvidence = "";
     private string dependencyEvidence = "";
     private string diff = "Select a changed file.";
-    public string Workspace { get => workspace; set => SetProperty(ref workspace, value); }
+    public string Workspace
+    {
+        get => workspace;
+        set { if (SetProperty(ref workspace, value)) ClearSelectedEditFile(); }
+    }
     public string Executable { get => executable; set => SetProperty(ref executable, value); }
     public string Arguments { get => arguments; set => SetProperty(ref arguments, value); }
     public string TaskDescription { get => taskDescription; set => SetProperty(ref taskDescription, value); }
@@ -54,6 +62,19 @@ public partial class MainPageViewModel : ObservableObject
     public bool AllowNetwork { get => allowNetwork; set => SetProperty(ref allowNetwork, value); }
     public bool AllowIsolatedGui { get => allowIsolatedGui; set => SetProperty(ref allowIsolatedGui, value); }
     public bool UseCopilotAcp { get => useCopilotAcp; set => SetProperty(ref useCopilotAcp, value); }
+    public bool UseSelectedCopilotEdit { get => useSelectedCopilotEdit; set => SetProperty(ref useSelectedCopilotEdit, value); }
+    public bool SelectedEditAvailable => false;
+    public string SelectedEditFile => selectedEditFile;
+    public string SelectedEditUnavailableReason =>
+        "UNAVAILABLE: protected companion installation and actual packaged Copilot/model compatibility are not qualified. No selected-file access is active.";
+    public string SelectedEditPolicy =>
+        $"INACTIVE policy preview. Existing relative file: {(selectedEditFile.Length == 0 ? "(none selected)" : selectedEditFile)}\n" +
+        $"Denied workspace root: {(selectedEditWorkspace.Length == 0 ? "(none selected)" : selectedEditWorkspace)}\n" +
+        "The native builder requests write access only to that existing file and a fresh disposable agent profile; the pinned Copilot executable is read-only. " +
+        "General network access and host loopback remain denied; only the capability-authenticated selected local-model peer is requested. " +
+        "Native denial capture and isolated-GUI compatibility are required; host desktop/clipboard/input remain restricted.\n" +
+        "Consent would authorize native write(file) for the ENTIRE SESSION, including repeated edits, not one call. " +
+        "ACP permissions and host filesystem/terminal callbacks stay denied. A preview or selection is not evidence that these protections were applied.";
     public string Search { get => search; set => SetProperty(ref search, value); }
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
     public string ReceiptHeading { get => receiptHeading; set => SetProperty(ref receiptHeading, value); }
@@ -79,8 +100,77 @@ public partial class MainPageViewModel : ObservableObject
     public bool CanConfigure => !IsRunning;
     public bool HasReceipt => SelectedReceipt is not null;
 
+    public void SelectEditFile(string absoluteFile)
+    {
+        ClearSelectedEditFile();
+        if (!Directory.Exists(Workspace) || !Path.IsPathFullyQualified(absoluteFile) || !File.Exists(absoluteFile))
+            throw new InvalidOperationException("Choose an existing ordinary file inside the selected workspace.");
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Workspace));
+        var relative = Path.GetRelativePath(root, Path.GetFullPath(absoluteFile));
+        CopilotEditScope.ValidateRelativeFile(relative);
+        var current = Path.GetFullPath(absoluteFile);
+        while (true)
+        {
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidOperationException("Selected edit files and their workspace ancestors cannot be reparse points.");
+            var parent = Path.GetDirectoryName(current);
+            if (parent is null) break;
+            current = parent;
+        }
+        selectedEditFile = relative;
+        selectedEditWorkspace = root;
+        OnPropertyChanged(nameof(SelectedEditFile));
+        OnPropertyChanged(nameof(SelectedEditPolicy));
+    }
+
+    public void ClearSelectedEditFile()
+    {
+        selectedEditFile = "";
+        selectedEditWorkspace = "";
+        UseSelectedCopilotEdit = false;
+        OnPropertyChanged(nameof(SelectedEditFile));
+        OnPropertyChanged(nameof(SelectedEditPolicy));
+    }
+
+    public LaunchRequest CreateSelectedEditDraft(bool confirmSessionScopedWrite = false)
+    {
+        if (!confirmSessionScopedWrite)
+            throw new ExecutionRefusedException("Session-scoped write consent is required; selecting a file does not grant permission.");
+        if (selectedEditFile.Length == 0 ||
+            !string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Workspace)), selectedEditWorkspace, StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(Path.Combine(selectedEditWorkspace, selectedEditFile)))
+            throw new ExecutionRefusedException("Select the existing file again; the workspace or file changed.");
+        if (ObservationOnly || AllowNetwork || !AllowIsolatedGui || !UseCopilotAcp || !Path.IsPathFullyQualified(Executable) ||
+            string.IsNullOrWhiteSpace(TaskDescription) || TaskDescription.Length > 8192)
+            throw new ExecutionRefusedException("The selected-file draft requires an absolute pinned Copilot path, a bounded task and explicitly enforced ACP/local-model/isolated-GUI policy without broad networking.");
+        var args = JsonSerializer.Deserialize<string[]>(Arguments);
+        var environment = JsonSerializer.Deserialize<Dictionary<string, string>>(EnvironmentVariables);
+        if (args is null || args.Length != 0 || environment is null || environment.Count != 0 ||
+            ParsePaths(ReadOnlyPaths).Length != 0 || ParsePaths(DeniedPaths).Length != 0)
+            throw new ExecutionRefusedException("Selected-file drafts cannot contain custom arguments, environment or extra path grants.");
+        return new LaunchRequest
+        {
+            Executable = Path.GetFullPath(Executable), WorkingDirectory = selectedEditWorkspace, Task = TaskDescription,
+            Policy = new ExecutionPolicy
+            {
+                Mode = ExecutionMode.Enforced, AllowLocalModel = true,
+                AllowIsolatedGui = true, RequireDenialCapture = true
+            }
+        };
+    }
+
+    public void RequireSelectedEditAvailable()
+    {
+        if (!SelectedEditAvailable) throw new ExecutionRefusedException(SelectedEditUnavailableReason);
+    }
+
     public LaunchRequest CreateRequest()
     {
+        if (UseSelectedCopilotEdit)
+        {
+            RequireSelectedEditAvailable();
+            throw new ExecutionRefusedException("Selected-file sessions must use the dedicated native edit builder, never the ordinary workspace-write launch.");
+        }
         if (!Directory.Exists(Workspace))
             throw new InvalidOperationException("Choose an existing workspace folder.");
         if (string.IsNullOrWhiteSpace(Executable))

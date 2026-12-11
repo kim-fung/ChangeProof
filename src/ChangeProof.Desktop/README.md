@@ -34,6 +34,45 @@ Do not share a registered layout between configurations or architectures.
 
 ## Current boundaries
 
+The separate selected-file staging revision contains a **collapsed, disabled**
+configuration panel, not a usable contained editor. Its native existing-file
+picker/clear/Cancel handlers and view-model draft expose the selected literal
+relative file and the proposed OS policy: deny the workspace root, allow only
+the selected existing file plus the disposable profile to be written, and grant
+the pinned executable read-only access. Session consent means repeated native
+`write(file)` permission for the entire session, **not one tool call**. ACP
+permissions and client filesystem/terminal callbacks remain denied. Selection,
+draft creation and policy text do not grant access or prove enforcement.
+
+The view model uses the runtime's public pure path validator and builds the
+empty-argument/environment/grant request required by
+`bridge.PrepareCopilotEditRequest(request, selectedRelativeFile,
+confirmSessionScopedWrite: true)`. The real builder must still validate/pin the
+exact executable and files; the draft is not a prepared execution request.
+The desktop neither starts a model listener nor calls the live builder for
+this unavailable feature. A forced selected-edit toggle is explicitly refused
+instead of falling through to ordinary whole-workspace write execution. Workspace
+changes, clear, picker cancel and scope-review cancel discard the selection.
+No consent is saved. The panel and launch remain unavailable pending actual
+protected installation, packaged transport and tool-capable-model qualification.
+
+Only the exact trusted **text manifest**, not the creator payload, is included
+in this separate stage: runtime `f771917d42d7c8322b7f7687b2e4ccc327e1bc0e`,
+build ID `75efd29168cbf5caac04308bbcc0d4f127ba8ec5679c167f254a6c33a778d17e`,
+manifest SHA-256
+`EE725E6364333A2DF9A95E652EB413A441659D7BDA6FF69E2F202DD3B49AE5BC`.
+The 860-file payload inventory was independently reconstructed and produced
+the identical 178348-byte manifest. This is not an installed companion or an
+approved signed release. The separate installer qualification branch and its
+test-signed artifacts do not contain this experiment.
+
+The staging view-model/transport harness passes 38 assertions, including scope
+selection/clear, workspace changes, invalid filename grammar, vanished files,
+explicit consent, extra-flag rejection and refusal before ordinary launch.
+The WinUI build has zero warnings/errors. The panel was not activated or tested
+with a live picker, keyboard, screen reader or guest; hidden/disabled source and
+build-output checks are not an interactive UI pass.
+
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.
 Fullscreen agents and interactive authentication may not work. The separate,

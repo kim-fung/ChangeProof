@@ -1,0 +1,4307 @@
+{
+  "schemaVersion": 1,
+  "buildId": "75efd29168cbf5caac04308bbcc0d4f127ba8ec5679c167f254a6c33a778d17e",
+  "executable": "changeproof.exe",
+  "files": [
+    {
+      "path": "ChangeProof.Core.dll",
+      "length": 159232,
+      "sha256": "8FD5885652FCF73E042C6381BFB25D2ABE2D9EDF29FE5B7F0665E5CEE01CB2EB"
+    },
+    {
+      "path": "ChangeProof.Execution.Windows.dll",
+      "length": 149504,
+      "sha256": "CB8B409798E6822D20361570D8A745B3FACA39AA416A8E77C3D13589FE63147E"
+    },
+    {
+      "path": "ChangeProof.Review.dll",
+      "length": 98816,
+      "sha256": "FCD7F7B2979621A74A730478771CDFF5B4E67BA1BFFE612B5E311AD0BDDD6AF7"
+    },
+    {
+      "path": "LICENSE",
+      "length": 1086,
+      "sha256": "FC2A592C89E8C230E1259C8A9D611DD6CF8AD97D403E56B129A90910CE25E473"
+    },
+    {
+      "path": "Microsoft.CSharp.dll",
+      "length": 980816,
+      "sha256": "E209BAEB95A055D6CB63348E1B27C86B7A7DD8FB064BC81CEC25AFF477B1D5C6"
+    },
+    {
+      "path": "Microsoft.Data.Sqlite.dll",
+      "length": 177504,
+      "sha256": "C15FA4FED97D04389BC05B113666F3750034E5C56A2E7CF2BAAC6A89D0B9FC24"
+    },
+    {
+      "path": "Microsoft.DiaSymReader.Native.amd64.dll",
+      "length": 2387256,
+      "sha256": "AD3E85687B8D2D2EB09D1F097FDF7095372DBB044DB5B64179F2D4B8024FED2B"
+    },
+    {
+      "path": "Microsoft.Mxc.Sdk.dll",
+      "length": 560448,
+      "sha256": "0000FB38F02D7CCB150447135B6E60C9D4EC694AA4F3B8DD8B53790435C7EC03"
+    },
+    {
+      "path": "Microsoft.VisualBasic.Core.dll",
+      "length": 1193808,
+      "sha256": "F7421442E4F1A8278D85840A8DD52BFE4E731496AB08CFF6122A784CDBDB4430"
+    },
+    {
+      "path": "Microsoft.VisualBasic.dll",
+      "length": 17192,
+      "sha256": "5C30E371C2EC2713280F3219E4E2E2BC1ECC5CFE3FD2BB18228DEA651D18B0A2"
+    },
+    {
+      "path": "Microsoft.Win32.Primitives.dll",
+      "length": 15696,
+      "sha256": "83CC64C6DFCC07BF7E4CE36B7DA361CCD8DFE9829F7A880A63681DCFADD3BA19"
+    },
+    {
+      "path": "Microsoft.Win32.Registry.dll",
+      "length": 116520,
+      "sha256": "8CE4AC292DD21402D7C1E577DBB74CCECF8F3354A72D14DF20BE57F80CEE37CF"
+    },
+    {
+      "path": "SQLitePCLRaw.batteries_v2.dll",
+      "length": 5120,
+      "sha256": "29C9CF3060789066682BA5FBF81DEA584563E6AB60B5D9861C73BA8B29ED1142"
+    },
+    {
+      "path": "SQLitePCLRaw.core.dll",
+      "length": 51200,
+      "sha256": "E60E22452BA79C306A59ECC01A97C29BAFE69D9FA612F40253852ED450AD27E8"
+    },
+    {
+      "path": "SQLitePCLRaw.provider.e_sqlite3.dll",
+      "length": 36864,
+      "sha256": "82238D46BCA0CA8B2D57C3EC6FD6F0BCBD7A2DC2F7343A5377E0469112DBA474"
+    },
+    {
+      "path": "System.AppContext.dll",
+      "length": 15184,
+      "sha256": "FA23D5BF0D32953E2A2E9A55198B3868FBFA3AA30B459E56705D6E99E511ABED"
+    },
+    {
+      "path": "System.Buffers.dll",
+      "length": 15144,
+      "sha256": "1E81A9AE5EBB45FB4E3DF6CD6F519A82340585D5A124B30DF5AEDBC6F4837856"
+    },
+    {
+      "path": "System.Collections.Concurrent.dll",
+      "length": 231208,
+      "sha256": "5528882DC3090618D071156BEF03439FC44A9C48C2843466295BE5B392D5C6E0"
+    },
+    {
+      "path": "System.Collections.Immutable.dll",
+      "length": 976720,
+      "sha256": "B31DCBA78BA0237365A41E8177EAA5C8C87F5B6CFE1FA7AFFAFE0FDC64203794"
+    },
+    {
+      "path": "System.Collections.NonGeneric.dll",
+      "length": 104232,
+      "sha256": "2CB7F80108E8BBBE44E3C7FD319F6C63735B662D4F2DBE078D115988BF3AB122"
+    },
+    {
+      "path": "System.Collections.Specialized.dll",
+      "length": 104232,
+      "sha256": "F96241CF3A366A04ABF89C841770FDC138C19040D6EBAA1365E1D56819A097BF"
+    },
+    {
+      "path": "System.Collections.dll",
+      "length": 296744,
+      "sha256": "03CA65ABEA677DD8140433D2A442975EA211718CEC4BB55AAF11259866A31F4B"
+    },
+    {
+      "path": "System.ComponentModel.Annotations.dll",
+      "length": 198480,
+      "sha256": "497E259A2CA694F2F53699DABC7239BA4FFB1EAB0F45B8813E398D91BBF321E7"
+    },
+    {
+      "path": "System.ComponentModel.DataAnnotations.dll",
+      "length": 16680,
+      "sha256": "DD51606572ED81F73FCFFC7534E31C72410E8E4447B10F66151CE456134F4425"
+    },
+    {
+      "path": "System.ComponentModel.EventBasedAsync.dll",
+      "length": 46888,
+      "sha256": "130DBC5FEB16B2A0C538CC9EAFEAD9C393E08B7DC708B9D8ECD103944FB9B58B"
+    },
+    {
+      "path": "System.ComponentModel.Primitives.dll",
+      "length": 79656,
+      "sha256": "EF7025629E6ED49B6C2938F87E518E3088DE6FD9EADB9F3516CE0892A098AD5F"
+    },
+    {
+      "path": "System.ComponentModel.TypeConverter.dll",
+      "length": 767784,
+      "sha256": "25D9CC8CBFA61AB89AD3422CD074539CEF2277EE7EF11A69BF2D279436B7AFCA"
+    },
+    {
+      "path": "System.ComponentModel.dll",
+      "length": 30504,
+      "sha256": "F8FF570FCCCC9265E29EDD8037F6D13C3F9C249A3E96E8229FF36AFA8DB83079"
+    },
+    {
+      "path": "System.Configuration.dll",
+      "length": 19280,
+      "sha256": "44A087E04382959D23D5C899F33B060ABD172EB98AA70821168666AA4E95BA4E"
+    },
+    {
+      "path": "System.Console.dll",
+      "length": 169768,
+      "sha256": "46531DCEF43C38A8366337624C76850521F24A57284BD55BEA928C92B2F1D172"
+    },
+    {
+      "path": "System.Core.dll",
+      "length": 23376,
+      "sha256": "AEEEC25B38CB0197D81008B9B1C4FE7738E364743694AB5D3450F47BE8FBFBC6"
+    },
+    {
+      "path": "System.Data.Common.dll",
+      "length": 2770768,
+      "sha256": "D430C1594902C278A1583666B57DA768913CCCBEB3F2F2DB5499AEFB2DF39848"
+    },
+    {
+      "path": "System.Data.DataSetExtensions.dll",
+      "length": 15656,
+      "sha256": "2956A83BE929B5FCFE10CF0CDE2F79D09F83A988994D3E1CBBD6EF7BD759F7EA"
+    },
+    {
+      "path": "System.Data.dll",
+      "length": 25384,
+      "sha256": "2745D5413BB07A16FC51D2A4442E1D48798592F5373D390D0D2167248767F884"
+    },
+    {
+      "path": "System.Diagnostics.Contracts.dll",
+      "length": 16208,
+      "sha256": "B0048F39834CA39A1BF75D8A368B97D52A0F0AF51F92EA5077F8BF40A14E39BB"
+    },
+    {
+      "path": "System.Diagnostics.Debug.dll",
+      "length": 15656,
+      "sha256": "F265F0031CEB65FF9E536676FEC7FDAB4EF25CCE74AC96736A291E45490186AD"
+    },
+    {
+      "path": "System.Diagnostics.DiagnosticSource.dll",
+      "length": 501584,
+      "sha256": "F850AF792EB64E6CA88ECA83D0CABAFBE50D22469E00CF1613A42C5F474E793D"
+    },
+    {
+      "path": "System.Diagnostics.FileVersionInfo.dll",
+      "length": 46888,
+      "sha256": "83ECC1FCBD27A97E1CA00368114B3D0704A98DDD3E326390DC36023321D57BAC"
+    },
+    {
+      "path": "System.Diagnostics.Process.dll",
+      "length": 329512,
+      "sha256": "E808948FABBB164EE7F0640A42C3C758A4CA9995F4527C68FE6D4BECB34F1D75"
+    },
+    {
+      "path": "System.Diagnostics.StackTrace.dll",
+      "length": 46888,
+      "sha256": "4749B8B59FF8A684E2A1844B0489FFC11FCCE8C730F8CA994D0A136AD6A0B138"
+    },
+    {
+      "path": "System.Diagnostics.TextWriterTraceListener.dll",
+      "length": 67368,
+      "sha256": "A2DBDB3D7B07EFA08FD2C5BAD0D52C6D60764F996B1609FC89092C92796CEE57"
+    },
+    {
+      "path": "System.Diagnostics.Tools.dll",
+      "length": 15184,
+      "sha256": "07447D74E9BB6C659FA8F7C1CB20F2DFFBA518EDFB4317F50CB2AE12A5AB75E9"
+    },
+    {
+      "path": "System.Diagnostics.TraceSource.dll",
+      "length": 141096,
+      "sha256": "F58440007686DFDFB7BA0088A827A08D300B90EBB7668DD25522D61729E9880C"
+    },
+    {
+      "path": "System.Diagnostics.Tracing.dll",
+      "length": 16208,
+      "sha256": "26DD758071C50639DE2872E1EC76ABB09F8DEBA0F5E58A463656E131DBE27FA7"
+    },
+    {
+      "path": "System.Drawing.Primitives.dll",
+      "length": 132904,
+      "sha256": "2A16E96A70C91D82CB83A0C626EB9ADCEF776C3D2F32FDDD0751E4F5AFAAB0B7"
+    },
+    {
+      "path": "System.Drawing.dll",
+      "length": 20304,
+      "sha256": "4A1C2D08AF3ADE04A2F5003621EAD05D223FCB0608E699E8764C2DFD8597B527"
+    },
+    {
+      "path": "System.Dynamic.Runtime.dll",
+      "length": 16168,
+      "sha256": "D59142EB7874FF61EDBD925CF0B3CB232DB66B9E2EEB440375FE0477219CD3CB"
+    },
+    {
+      "path": "System.Formats.Asn1.dll",
+      "length": 239400,
+      "sha256": "75AFB94D53D64ED078AE37ED3DD5EBDBC5AFE8B3A1C9DF42237DBBA7CA8D3A8E"
+    },
+    {
+      "path": "System.Formats.Tar.dll",
+      "length": 288592,
+      "sha256": "5D26E8A4E5E3A2845D89E387ED20A0589EFE8DAA9E3485727339522DA2C8442E"
+    },
+    {
+      "path": "System.Globalization.Calendars.dll",
+      "length": 15696,
+      "sha256": "2EC13077B0D8F12BA62928008F766EE9C6EBA8FD079803A0EC82DF3ADB7715D7"
+    },
+    {
+      "path": "System.Globalization.Extensions.dll",
+      "length": 15144,
+      "sha256": "FE0D21644443EB4CA3AFA2CD63BFEC2FF52C1C9F7CC320C9D11A54E06FD68FE9"
+    },
+    {
+      "path": "System.Globalization.dll",
+      "length": 15696,
+      "sha256": "C932079634FA0B639F68A175867340D5E4BFACB4EBC1120D45FE975692A95DDB"
+    },
+    {
+      "path": "System.IO.Compression.Brotli.dll",
+      "length": 83752,
+      "sha256": "1FBC4EC143927A1C1BA6BF3239B6E5BB020A58D5E7F680B2A2EC56FD40E174C5"
+    },
+    {
+      "path": "System.IO.Compression.FileSystem.dll",
+      "length": 15144,
+      "sha256": "EA5F4BD2C8F8D36205FF3F6FDC306D663FF615E9B0C2F5FD522AD444B46BB6ED"
+    },
+    {
+      "path": "System.IO.Compression.Native.dll",
+      "length": 937256,
+      "sha256": "3C17F42613BD621EA4B32987154296D86924C275EE2BC2A762C4D465F34AAFA9"
+    },
+    {
+      "path": "System.IO.Compression.ZipFile.dll",
+      "length": 100136,
+      "sha256": "7B8AB722F2F680492BEC59A1FBE0F111EB2BF79C0A61B8196714E71F09682F12"
+    },
+    {
+      "path": "System.IO.Compression.dll",
+      "length": 419624,
+      "sha256": "E13B6BE96376A948A3FD05318353C242169B51763C8CC5069361097A9614C721"
+    },
+    {
+      "path": "System.IO.FileSystem.AccessControl.dll",
+      "length": 104232,
+      "sha256": "1A31770C73108746E92D1C65E714DB52B669C7B3ADDEB1632DF0DEEFA302D7E7"
+    },
+    {
+      "path": "System.IO.FileSystem.DriveInfo.dll",
+      "length": 55080,
+      "sha256": "DA1A22122A69B46B3CC403934825F438FF2BD2961436E02B16B4F15BE9FD97B3"
+    },
+    {
+      "path": "System.IO.FileSystem.Primitives.dll",
+      "length": 15144,
+      "sha256": "5EBD12617531ACEC382D9380E62CAB5CD2044FEA13BEC0642EF2B87113BAF60E"
+    },
+    {
+      "path": "System.IO.FileSystem.Watcher.dll",
+      "length": 87848,
+      "sha256": "0EF594489E78FB209D8369C28D3CE809128B69FCF856EE60F7C465169CB45D9F"
+    },
+    {
+      "path": "System.IO.FileSystem.dll",
+      "length": 15656,
+      "sha256": "D084EAE5B64FF348338380F8FFA5D65A896CC403AD66F77119B6F85C68DB5CD7"
+    },
+    {
+      "path": "System.IO.IsolatedStorage.dll",
+      "length": 87848,
+      "sha256": "D432160E04222E4EEFF15A1C5203FF90C5664F33D3AE9D1D72417AA227829C2A"
+    },
+    {
+      "path": "System.IO.MemoryMappedFiles.dll",
+      "length": 83752,
+      "sha256": "F54442B701582413449AE71EF54352242DF12090260C971B34E847020C0DE493"
+    },
+    {
+      "path": "System.IO.Pipelines.dll",
+      "length": 190248,
+      "sha256": "A8B24149B2471F235CDBFA6625A5F2DE06A2ABC514201576A72C720A2E93DB70"
+    },
+    {
+      "path": "System.IO.Pipes.AccessControl.dll",
+      "length": 15656,
+      "sha256": "A5682151C3A757572FA76D844B8692F88EDE5C41F96342EF845536527C66F40D"
+    },
+    {
+      "path": "System.IO.Pipes.dll",
+      "length": 165672,
+      "sha256": "E111E64F951FF9BA2145F881CF8894C9FF818D32E0C7676EED4DE4DC48EF7D3A"
+    },
+    {
+      "path": "System.IO.UnmanagedMemoryStream.dll",
+      "length": 15656,
+      "sha256": "06690654C707A72D49FEC11020F68584DAFE775091880256B52F479D627F275B"
+    },
+    {
+      "path": "System.IO.dll",
+      "length": 15656,
+      "sha256": "13C850A16961CEB9441C44B7737AACC5913C7C3C2B36E634DBAD701455D12E21"
+    },
+    {
+      "path": "System.Linq.AsyncEnumerable.dll",
+      "length": 1292072,
+      "sha256": "FE30F7B284E4134485345056B49E01844221FDF41B106082BB2F478077EC7058"
+    },
+    {
+      "path": "System.Linq.Expressions.dll",
+      "length": 3639080,
+      "sha256": "890DEBE4C48FEDD0BED2D0AAA5B49ABD306A2E66FBABADD0337A0775BB18134E"
+    },
+    {
+      "path": "System.Linq.Parallel.dll",
+      "length": 776016,
+      "sha256": "B7E370C551E535272C010674AA5778E72C8243F24612407B4C42EC2709A500B1"
+    },
+    {
+      "path": "System.Linq.Queryable.dll",
+      "length": 182056,
+      "sha256": "1E860D06CB56F21520E6485443807D89CA13726CE092FECBDE9AC08E5026CCDF"
+    },
+    {
+      "path": "System.Linq.dll",
+      "length": 698152,
+      "sha256": "CA7FB3DBCDE733396AE6883B07BBD832710945E27E04E3F4245152686E5C3266"
+    },
+    {
+      "path": "System.Memory.dll",
+      "length": 161576,
+      "sha256": "A1B4D2D9F208C01D99C725F6F4B0CE6B81E60824D45915290E80E69BBD57E0C8"
+    },
+    {
+      "path": "System.Net.Http.Json.dll",
+      "length": 128808,
+      "sha256": "94D44207D00EA6E867C5AEDCDB599530145A01F09A4A191E2DD5B6698F83CB70"
+    },
+    {
+      "path": "System.Net.Http.dll",
+      "length": 1746728,
+      "sha256": "4F69C7ADE1F2CB25F4058D303F45113FD43A5C3CCECAE272AC82B7C05B390F6A"
+    },
+    {
+      "path": "System.Net.HttpListener.dll",
+      "length": 534312,
+      "sha256": "400C2E9E9DE8515BB1AE59E082A24B3DC7B827FAF55D5753D2142C01F857A25C"
+    },
+    {
+      "path": "System.Net.Mail.dll",
+      "length": 481104,
+      "sha256": "69180F8C7975C12694C87C05E5A568D1F06B14EBE0C4DC0A3A03E6CCFC2C416C"
+    },
+    {
+      "path": "System.Net.NameResolution.dll",
+      "length": 124712,
+      "sha256": "D7491F025B30DCDA83B9CA55D0AD602AAD7D9DAF3EB82FEA96373A16A3A10F32"
+    },
+    {
+      "path": "System.Net.NetworkInformation.dll",
+      "length": 157480,
+      "sha256": "5A60E9B537BD80E6B49F236AF30414F39CE4E7D46338EDD7D21CF9BAE9ACF4FC"
+    },
+    {
+      "path": "System.Net.Ping.dll",
+      "length": 91984,
+      "sha256": "6787E2BE51DB840A02DEFA646A89AAE45EAFF4C03DAC1EB0909823516016C133"
+    },
+    {
+      "path": "System.Net.Primitives.dll",
+      "length": 210728,
+      "sha256": "D3A75FFAD3BB8289710E4C5701430D59FC13C05C98792B8F267FE0A23FEB07A0"
+    },
+    {
+      "path": "System.Net.Quic.dll",
+      "length": 358184,
+      "sha256": "AF1318D32B4A3445EAF973F0D02B9B9BFB6BDABDEF57C40A06772B3C8C2166A2"
+    },
+    {
+      "path": "System.Net.Requests.dll",
+      "length": 374568,
+      "sha256": "4CA9B2CD6F913AAA8ECDAE51108B33953A66900C4685E067ABB3908826C26302"
+    },
+    {
+      "path": "System.Net.Security.dll",
+      "length": 665384,
+      "sha256": "FBB33C7C20432B4403D5A39E47D9D9DC37A6B126F1E4BAAB9D2B4964DF1E91B9"
+    },
+    {
+      "path": "System.Net.ServerSentEvents.dll",
+      "length": 83752,
+      "sha256": "B969A28AD77B0569E2C9C3284A87C598D200564F003CA4C5664DD3D47B10D012"
+    },
+    {
+      "path": "System.Net.ServicePoint.dll",
+      "length": 15144,
+      "sha256": "84776FBD0AB6C7C1C03268CF70DD64698F2B9B8C296A07B5DFB6F166B6303E9E"
+    },
+    {
+      "path": "System.Net.Sockets.dll",
+      "length": 530216,
+      "sha256": "CE59743DE55623982980E724937A26A63056ECDE915339C2D0F664CD03F0726F"
+    },
+    {
+      "path": "System.Net.WebClient.dll",
+      "length": 165672,
+      "sha256": "48EB56700D180DCE37E845AB3203194FC85BB7C168166AAF90BC6B790336065B"
+    },
+    {
+      "path": "System.Net.WebHeaderCollection.dll",
+      "length": 63272,
+      "sha256": "444D4F3C425CFE25A6BE30DC76A0908547C948036BADD30662B5406916B4A626"
+    },
+    {
+      "path": "System.Net.WebProxy.dll",
+      "length": 42792,
+      "sha256": "0CCF497A165EA1383DF6A9F2694CA89CC93794CD0B58F90A654B4B81758C5568"
+    },
+    {
+      "path": "System.Net.WebSockets.Client.dll",
+      "length": 104272,
+      "sha256": "A80A058A8CEB036AC0E9CA648F111BEAABE0EB486E8ED3FC74FBC2A112884026"
+    },
+    {
+      "path": "System.Net.WebSockets.dll",
+      "length": 243496,
+      "sha256": "7ADBC630BCBD6D3407A746FADB6F10C2A785E900CD8D2B00A929ECF94A6A8E2A"
+    },
+    {
+      "path": "System.Net.dll",
+      "length": 17192,
+      "sha256": "B537561599489BC5616DEA5AD35E2F54BE1219A1804BE8893D411C80DC689B2F"
+    },
+    {
+      "path": "System.Numerics.Vectors.dll",
+      "length": 15656,
+      "sha256": "0FC235B05F37954DDE9BC9E9E402C75E315C53F884E65DFB68DA1F29C51BE255"
+    },
+    {
+      "path": "System.Numerics.dll",
+      "length": 15144,
+      "sha256": "737E6D0A72684CD584547BAA20720C65144754897036DCACCA42218E96CE2259"
+    },
+    {
+      "path": "System.ObjectModel.dll",
+      "length": 79656,
+      "sha256": "227E7D57538BDBED8CA4E2371BB3CF784FA46CDD4CC66EEFD567C53E1E42AF51"
+    },
+    {
+      "path": "System.Private.CoreLib.dll",
+      "length": 16033616,
+      "sha256": "D13612758547CC809930ABB1C3ED60E147576B9D6805D4484C9778952B778A23"
+    },
+    {
+      "path": "System.Private.DataContractSerialization.dll",
+      "length": 2062120,
+      "sha256": "8995B42560D31BFD47EAAEC8339C17A48350333A0CA7D4AB31687725F32D452B"
+    },
+    {
+      "path": "System.Private.Uri.dll",
+      "length": 255784,
+      "sha256": "B6056936BD866AD12F654052BFBCE23CDEBA365981DFC3521CD2792EE1A04F07"
+    },
+    {
+      "path": "System.Private.Xml.Linq.dll",
+      "length": 390992,
+      "sha256": "B130B4A477B018A465E0384D3C2C75BC3B6D17A8B0FD364AABD7719B6A9BC38D"
+    },
+    {
+      "path": "System.Private.Xml.dll",
+      "length": 7788328,
+      "sha256": "45AEA19A4123FAE54BE714592ABE98BF3189B7C0697AE37908CD7AE44E6C3E62"
+    },
+    {
+      "path": "System.Reflection.DispatchProxy.dll",
+      "length": 75560,
+      "sha256": "892BCCA05A870406E3A4F42A979DFFB0A72A53E36DCDB8717266D687DD1A292F"
+    },
+    {
+      "path": "System.Reflection.Emit.ILGeneration.dll",
+      "length": 15696,
+      "sha256": "641FA6C825A620B8C661E95AAB3F75F4BAAAF3D58D1456F5F1579E19DA4E49CB"
+    },
+    {
+      "path": "System.Reflection.Emit.Lightweight.dll",
+      "length": 15656,
+      "sha256": "C730D78F21F2D2EA97DCC910BF3C4D7AFA6CA1DB99DE90D764CD8B99A5240B3E"
+    },
+    {
+      "path": "System.Reflection.Emit.dll",
+      "length": 309072,
+      "sha256": "3BF8BD522EA50B91E299D606917D26B351FB293C417FE8A5328E7449539E3227"
+    },
+    {
+      "path": "System.Reflection.Extensions.dll",
+      "length": 15144,
+      "sha256": "E3F6515EFA85293687F29E6EACF903D777FDA2FA1528E13C8753603A164155D7"
+    },
+    {
+      "path": "System.Reflection.Metadata.dll",
+      "length": 1156904,
+      "sha256": "2400C28CF077BFCC028922CAF26D2B4C2ECF72BBA5A153F39C1CC3FE406C63D2"
+    },
+    {
+      "path": "System.Reflection.Primitives.dll",
+      "length": 15656,
+      "sha256": "4D5110183F9B41B8C888F12A79176AF444502A93A0C26BA286A9380D7A2A487E"
+    },
+    {
+      "path": "System.Reflection.TypeExtensions.dll",
+      "length": 42792,
+      "sha256": "87C87A9E9F992CAEF39B6F4D54EF1515191048C8E085D90B5E824EE6146969E2"
+    },
+    {
+      "path": "System.Reflection.dll",
+      "length": 16168,
+      "sha256": "6FD3EC40A7B895F358B188BED4988F54471006BBD7A99BC2B51CA1D1687E27DD"
+    },
+    {
+      "path": "System.Resources.Reader.dll",
+      "length": 15144,
+      "sha256": "61A1299A0AE9C12488B9744A86EBF80B61BEBF132DC5C9693653444203BE60CD"
+    },
+    {
+      "path": "System.Resources.ResourceManager.dll",
+      "length": 15656,
+      "sha256": "DEBA2F51A1B457B337456C096D227B2E8C4AB3B212F4D0B7A90750841B6A1E81"
+    },
+    {
+      "path": "System.Resources.Writer.dll",
+      "length": 50984,
+      "sha256": "F5ECC3F737F0406D6965D476DE93D1525CAA563B36398B25F0D8DADFC8A3A84E"
+    },
+    {
+      "path": "System.Runtime.CompilerServices.Unsafe.dll",
+      "length": 15184,
+      "sha256": "6DAF01AA1B6F12D382575830E70C87FC8AE6FAEB6953AA9B74AC1ACC2EB9CDE3"
+    },
+    {
+      "path": "System.Runtime.CompilerServices.VisualC.dll",
+      "length": 30544,
+      "sha256": "BA00704170003AE7525E6F08AEAC2D1E8BA0735E5DC6A82FC537C1F5990821F7"
+    },
+    {
+      "path": "System.Runtime.Extensions.dll",
+      "length": 17704,
+      "sha256": "65C09F5FDE0C7BD89C4A9FCBB3AD779700739F48F904A291FE1F451DF6980DDC"
+    },
+    {
+      "path": "System.Runtime.Handles.dll",
+      "length": 15696,
+      "sha256": "E8C3B94D55D91F1D8B89EEE46331075649FEFB3AE2A549982808FFB3B914C9B0"
+    },
+    {
+      "path": "System.Runtime.InteropServices.JavaScript.dll",
+      "length": 51024,
+      "sha256": "BE45D4D7DFAEE1CEF31069D7A5873B6F669AD35915C896F5CF0452BB71721BCE"
+    },
+    {
+      "path": "System.Runtime.InteropServices.RuntimeInformation.dll",
+      "length": 15656,
+      "sha256": "70EEEB3DAA02752D515037540E2C9F88DFDAFCBFF340A97282CC56F77A98E92E"
+    },
+    {
+      "path": "System.Runtime.InteropServices.dll",
+      "length": 112424,
+      "sha256": "11A685279B8F4874D48EC19D343122D68E125A6EEFEC02F15677D3A9D63EA9E6"
+    },
+    {
+      "path": "System.Runtime.Intrinsics.dll",
+      "length": 17192,
+      "sha256": "3F5567D0CE8FBD0751796C22EE448E6027D2A6BB42E93ACFD17BAB9C5F9EA4ED"
+    },
+    {
+      "path": "System.Runtime.Loader.dll",
+      "length": 15656,
+      "sha256": "12184DE17740FF18087B29610FB85225ED31CAB189E6B7D6222CBC54DC4B9935"
+    },
+    {
+      "path": "System.Runtime.Numerics.dll",
+      "length": 354088,
+      "sha256": "7AAB128409370A428A809695DD52E69B9F4268D1D5F97C489970B9BDAB6DFF10"
+    },
+    {
+      "path": "System.Runtime.Serialization.Formatters.dll",
+      "length": 124712,
+      "sha256": "5077CD73216FF66A4D2E075B181F1E70F7522DCDEFE3F52CD563591D7361F1F2"
+    },
+    {
+      "path": "System.Runtime.Serialization.Json.dll",
+      "length": 15656,
+      "sha256": "2905C4012CD95350E29E483E17DDFF908E76C240830E2536AC43F6DF860FA954"
+    },
+    {
+      "path": "System.Runtime.Serialization.Primitives.dll",
+      "length": 38696,
+      "sha256": "472132B8080CCF8B1A7F64F53013848798A47C9BFA0F484DB94B57A2D884F4F5"
+    },
+    {
+      "path": "System.Runtime.Serialization.Xml.dll",
+      "length": 16680,
+      "sha256": "5C74B859EEF71850F12450FCBE88A987BF35EFD14B879CDBE25AD0E5FBEA7F7D"
+    },
+    {
+      "path": "System.Runtime.Serialization.dll",
+      "length": 17192,
+      "sha256": "2D0A67738D526A979A7343044D93FA3E1AB89261D318E2D9482ACC1E0653F4C6"
+    },
+    {
+      "path": "System.Runtime.dll",
+      "length": 44840,
+      "sha256": "6A8EA7E045B0483FA390B62142151B6C7801071DD9C4DFE245C52D648DE48DAE"
+    },
+    {
+      "path": "System.Security.AccessControl.dll",
+      "length": 227112,
+      "sha256": "DA78692B41395F866319FDACA103CD3420BBA7749DBEB90BA1CA6C32FAEFE296"
+    },
+    {
+      "path": "System.Security.Claims.dll",
+      "length": 100136,
+      "sha256": "011C82473141147A3807B17A4CF815A473C3B7E6541E6B7BB226EA280F862DA7"
+    },
+    {
+      "path": "System.Security.Cryptography.Algorithms.dll",
+      "length": 17192,
+      "sha256": "07278A68B8ECD55E19DBF8CEB3A78BC1EA09256EF5D4135C227429634D92C727"
+    },
+    {
+      "path": "System.Security.Cryptography.Cng.dll",
+      "length": 16168,
+      "sha256": "C5BA0E82FD11C8BCC96257890629F9E2DEEFEFEBE69E4A14DC75B31AF6B84A25"
+    },
+    {
+      "path": "System.Security.Cryptography.Csp.dll",
+      "length": 16168,
+      "sha256": "8B66AE9F78ADDF1DEE4FD520B113E2ED510E923D9F4128D4F4DD6B24B0A05F79"
+    },
+    {
+      "path": "System.Security.Cryptography.Encoding.dll",
+      "length": 15656,
+      "sha256": "5788C2D633A07379BCF6E48CCA41AF2B027A98B644CE5FA2587D1F81E4155654"
+    },
+    {
+      "path": "System.Security.Cryptography.OpenSsl.dll",
+      "length": 15656,
+      "sha256": "7E973CFE1B976FECE324D6C6742A1C632444CFEB5D51986A46574CC6C7B4683D"
+    },
+    {
+      "path": "System.Security.Cryptography.Primitives.dll",
+      "length": 15656,
+      "sha256": "32204A28E63B22EA5D914DFB5738E6D06EF223B5AD9B6AEC16D2F15D800B731C"
+    },
+    {
+      "path": "System.Security.Cryptography.X509Certificates.dll",
+      "length": 16680,
+      "sha256": "B5F2227F81681BB106E60E49561A3D0B3E670987264789F82CCBF49B2C9B7725"
+    },
+    {
+      "path": "System.Security.Cryptography.dll",
+      "length": 2549544,
+      "sha256": "BCDE2EEDDFFB4B7FCCC219C0291BF1D1C24BDE9825BEC2C30D46A2D03A46F6DF"
+    },
+    {
+      "path": "System.Security.Principal.Windows.dll",
+      "length": 178000,
+      "sha256": "2302A4A409591CE59A57E33EEABD9F82A0CA7B3887EC11F579C93B6BF5D75224"
+    },
+    {
+      "path": "System.Security.Principal.dll",
+      "length": 15144,
+      "sha256": "29F971EAF1E220782C26D9462BA04A03610AF162CBBCA909652DD6DF61AAF6EB"
+    },
+    {
+      "path": "System.Security.SecureString.dll",
+      "length": 15696,
+      "sha256": "DC767626A3AB7387FEB8C9B35CF5C52D45E598AC5ABE446E258F7430CF6F9093"
+    },
+    {
+      "path": "System.Security.dll",
+      "length": 18216,
+      "sha256": "1B7D57ACE9B2B1BAE68AF0C2FE48A754FBD5884E4F2D69181BC8D1B6C8ABA569"
+    },
+    {
+      "path": "System.ServiceModel.Web.dll",
+      "length": 16680,
+      "sha256": "EB9ACAA46F870A7C7583A6DB4AFD7E866FDBC7E996A048198F47923B4B5C8733"
+    },
+    {
+      "path": "System.ServiceProcess.dll",
+      "length": 15656,
+      "sha256": "99002C37EDE03FE628A665C5F14E2216FAA98D6639A28BF4390F959D5E341E97"
+    },
+    {
+      "path": "System.Text.Encoding.CodePages.dll",
+      "length": 861992,
+      "sha256": "CA2787F6A96FFFF9D343D4414C65884B3DE777C3B0BE8AAAEDE9B7F3906E8EA2"
+    },
+    {
+      "path": "System.Text.Encoding.Extensions.dll",
+      "length": 15656,
+      "sha256": "D6C96A1205FF82729D99F0239714F5569950BB8E674B8DE447977664F544A483"
+    },
+    {
+      "path": "System.Text.Encoding.dll",
+      "length": 15656,
+      "sha256": "6E2E78AB945480208AC75EAE3119E39CC287B4E073CE43C95FBDAB02A7E3E13F"
+    },
+    {
+      "path": "System.Text.Encodings.Web.dll",
+      "length": 124712,
+      "sha256": "8A945CB3779DDAABB06C7DA26C01CA438D6D66D1AC33DC27B73E35B04501CE55"
+    },
+    {
+      "path": "System.Text.Json.dll",
+      "length": 1890088,
+      "sha256": "E80AFB8C02BE74BED4BF51616FD1E796E516823D77CC58261F8727C06624D675"
+    },
+    {
+      "path": "System.Text.RegularExpressions.dll",
+      "length": 1034024,
+      "sha256": "0F8447948F54DC4CAAC361B0936779B01A73BBE74E91E70F84F416F3954B14C6"
+    },
+    {
+      "path": "System.Threading.AccessControl.dll",
+      "length": 75560,
+      "sha256": "4FF7AC4A24CDC27C33D663CA998069F498B4BF36C6753A3D367A3714C503B039"
+    },
+    {
+      "path": "System.Threading.Channels.dll",
+      "length": 157480,
+      "sha256": "E1C1BC4F6E47CCA2809F9B61F0E7DDCB236F6EDAA139F22ED6651E5CE2A661DF"
+    },
+    {
+      "path": "System.Threading.Overlapped.dll",
+      "length": 15656,
+      "sha256": "3454482822EF85809B6AC82D893F91C59D00C5F9BAC80B974D48C9557BC710AE"
+    },
+    {
+      "path": "System.Threading.Tasks.Dataflow.dll",
+      "length": 472912,
+      "sha256": "ED85291E1D9462B92AC78E3BAD7E3862029C5DDF30BAEB2856632171ED93FE10"
+    },
+    {
+      "path": "System.Threading.Tasks.Extensions.dll",
+      "length": 15656,
+      "sha256": "32AA45817DCBDB225877CAA70D8B6DF59C1D5F27E19B789AC70EC18956AF6252"
+    },
+    {
+      "path": "System.Threading.Tasks.Parallel.dll",
+      "length": 132904,
+      "sha256": "B2D1B8C21D61327BF66C55E8E599EDD94077C5BA555A3AB770CE5B61DFE84C4C"
+    },
+    {
+      "path": "System.Threading.Tasks.dll",
+      "length": 16680,
+      "sha256": "2CC8DA80B1317CC395117E757ED96D1EBBE0C1E1A01B983720D857B1BE8C4005"
+    },
+    {
+      "path": "System.Threading.Thread.dll",
+      "length": 15656,
+      "sha256": "2763336D50081C7A93F6C49F32B14EB9E839B7C966FB67988FF0A3D80C60A8F9"
+    },
+    {
+      "path": "System.Threading.ThreadPool.dll",
+      "length": 15656,
+      "sha256": "465FACAC74D098C60B4078112F92C2F62248651369DCEB8F779DED2B900CE518"
+    },
+    {
+      "path": "System.Threading.Timer.dll",
+      "length": 15184,
+      "sha256": "CA708761D1BE2DCA704B93FE12E8770E3ACC0CA7E12D89D50E2B81D8372F1333"
+    },
+    {
+      "path": "System.Threading.dll",
+      "length": 83752,
+      "sha256": "34E3B89181FCE042B7378381CCFE18F1856033C510E31F919420D5B043F49E65"
+    },
+    {
+      "path": "System.Transactions.Local.dll",
+      "length": 640808,
+      "sha256": "ADFF949F6AB278C77BE95D5964FE7C7ED121A0E01346E4066774BD8FB60CFA09"
+    },
+    {
+      "path": "System.Transactions.dll",
+      "length": 16680,
+      "sha256": "952FC7710C3B4A372116D847541A4A336090906687589C8B7E26CBDE77F461B9"
+    },
+    {
+      "path": "System.ValueTuple.dll",
+      "length": 15656,
+      "sha256": "465B003561E5F59269BDEF84F4B6E928044C3023CA63AEB6107C33F0C4865E44"
+    },
+    {
+      "path": "System.Web.HttpUtility.dll",
+      "length": 63312,
+      "sha256": "D9CF20DF717D21B0442F4CAA49FF313E1CCB7B28E89754B5F109DAA7C155E470"
+    },
+    {
+      "path": "System.Web.dll",
+      "length": 15144,
+      "sha256": "31A309E4CA13D66B78B852FB00787476DE8124957D0A88F2017C84914CBAF460"
+    },
+    {
+      "path": "System.Windows.dll",
+      "length": 15696,
+      "sha256": "F3C95CFDDDEED35FD01DA9978048F2ACF0329BC20CE680A8108196C77D24A6DC"
+    },
+    {
+      "path": "System.Xml.Linq.dll",
+      "length": 15656,
+      "sha256": "48CEBA6C761AB5A4684E220FDE6DAD494DD33659B926AE7170175116C6F3819B"
+    },
+    {
+      "path": "System.Xml.ReaderWriter.dll",
+      "length": 21800,
+      "sha256": "90DECFA7F4DDE3DD0E2DF3A5392C6AEA2AE2A9D166588191B58864D919513C37"
+    },
+    {
+      "path": "System.Xml.Serialization.dll",
+      "length": 16168,
+      "sha256": "0CCD0F424152E315AB80A0D048B5A7191A8193DE82E53EFB30BC493AFC64787E"
+    },
+    {
+      "path": "System.Xml.XDocument.dll",
+      "length": 15696,
+      "sha256": "B021EB4B1085C41D144D1B55EB759CDC22E7100E8AAE3E86DBB5726B4757DFB4"
+    },
+    {
+      "path": "System.Xml.XPath.XDocument.dll",
+      "length": 30544,
+      "sha256": "FAB3EB434DB75D166C60E73453D826B8A801D928B2354D212254ADCAD6A90F67"
+    },
+    {
+      "path": "System.Xml.XPath.dll",
+      "length": 15696,
+      "sha256": "C6476845E3BB404C65FC8CD5CEE76F93C9813B7909EC88D19E2740ED70869D5C"
+    },
+    {
+      "path": "System.Xml.XmlDocument.dll",
+      "length": 15696,
+      "sha256": "D5B910CDBA6069EDB10F764456840A4BEB4F1440D185675AB684293DA857DF98"
+    },
+    {
+      "path": "System.Xml.XmlSerializer.dll",
+      "length": 17744,
+      "sha256": "407BC365CE3C741FD363B8A3B7F4F06FFF8B56D93F92EA4EC0B5310747EA6C07"
+    },
+    {
+      "path": "System.Xml.dll",
+      "length": 23336,
+      "sha256": "DED6DAB801B162B06AF433DC41761DEBEB26946D748440D8A90B1B22E64A5A37"
+    },
+    {
+      "path": "System.dll",
+      "length": 50472,
+      "sha256": "AFB880BB17CFA3D6BBDF0221F1F5DFAFD829F20074BB1D2381297A5DFC688AAA"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "length": 7836,
+      "sha256": "6BB95E10F51917906DBA7FBED369C8392E775D76F728C54BF3A035E491F2A2F8"
+    },
+    {
+      "path": "Tomlyn.dll",
+      "length": 138752,
+      "sha256": "7CB44FC1961EBD1687CA85588C9EBA559DB71ED86AC3B637A95C225BB523703C"
+    },
+    {
+      "path": "WindowsBase.dll",
+      "length": 16168,
+      "sha256": "F6E4F721D7A5A59BE06FB7365585404686DA8CFB875A40B3960874E14932CF3B"
+    },
+    {
+      "path": "changeproof.deps.json",
+      "length": 35381,
+      "sha256": "B99A061168EC1D80896FC5107DF34D491932D03D94BE11DC8876D924EA335B69"
+    },
+    {
+      "path": "changeproof.dll",
+      "length": 33280,
+      "sha256": "73FEDBF4A750C08BC8315AA33AC7C6B1C1CB369A3E06571FA5458A6727FDDD06"
+    },
+    {
+      "path": "changeproof.exe",
+      "length": 162304,
+      "sha256": "83DD729EC5E30C80517A556227FC8150D4F83222D06CBD89495CCECAAE12BF08"
+    },
+    {
+      "path": "changeproof.runtimeconfig.json",
+      "length": 374,
+      "sha256": "1ADBBCE8B2F45C24366BBAF3BD1C72F692BE75DF7532F9680FECF2B4C4ED1037"
+    },
+    {
+      "path": "clretwrc.dll",
+      "length": 317736,
+      "sha256": "D55E23D2FB938A6884BB35FDAB1BAC08D1022C152B8FD6CC6B3221F746188386"
+    },
+    {
+      "path": "clrgc.dll",
+      "length": 674600,
+      "sha256": "0BCFA6346379D470738BD8BBE84BE02C65D39B2513238BF26CBF16B3F0FE6174"
+    },
+    {
+      "path": "clrgcexp.dll",
+      "length": 712488,
+      "sha256": "48486F2D657DADCE32D85B7C00646848B9A0E4F492F44F3AF752F9FD0F7FFC53"
+    },
+    {
+      "path": "clrjit.dll",
+      "length": 2096424,
+      "sha256": "6CF6BAA059419173A82F5B22B683251779E4547EC27BC22F145373F3346255A4"
+    },
+    {
+      "path": "coreclr.dll",
+      "length": 4614440,
+      "sha256": "14E0754BF3A6AC6643D16B1813AC716EB20193EC741E2614C73F1B6E3B4495B2"
+    },
+    {
+      "path": "createdump.exe",
+      "length": 71552,
+      "sha256": "0E953B660D7785B61BB344F45FF9A43A52D795C90295CB04A4FAE6F7C13FF2AA"
+    },
+    {
+      "path": "e_sqlite3.dll",
+      "length": 2008576,
+      "sha256": "B082E8A72AD4CE908234EAC970B09B7D328D16157CEC34A3EBCCFD9DFE2221C6"
+    },
+    {
+      "path": "hostfxr.dll",
+      "length": 379688,
+      "sha256": "A9079F418D751CEB5242DA26C18EEBC902CF7D6A5F736CCCAAD0DA050FD9AB12"
+    },
+    {
+      "path": "hostpolicy.dll",
+      "length": 378704,
+      "sha256": "B73A6A481080D43C40AA2DCB23FA77AF724C1061C8174FED8AB84F87519DA703"
+    },
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/LICENSE.txt",
+      "length": 1115,
+      "sha256": "AE48DF11A335DC1A615F4F938B69CBA73BCF4485C4F97AF49B38EFB0F216353B"
+    },
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/microsoft.data.sqlite.core.nuspec",
+      "length": 1734,
+      "sha256": "C68DFE66C132478A4267DFF6584AC51BDBBDC21DC58BCB6DBBA3F494919E02DD"
+    },
+    {
+      "path": "licenses/Microsoft.Data.Sqlite-10.0.16/microsoft.data.sqlite.nuspec",
+      "length": 1718,
+      "sha256": "B466491AD9EEDC309265E499A00A8CB6417277F368F3096B19DCCF8F703C32FE"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/LICENSE.md",
+      "length": 1140,
+      "sha256": "D9A1B1E30D633D5732EA18E3CBA9538D293EBC53E1A9E4E96AB739E0C5C4F1CB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/REDISTRIBUTION-STATUS.txt",
+      "length": 4020,
+      "sha256": "1F2B07D97923173EE9ED8AF27CAEBFDB57DAC78FEA931EFD4C90D9CBF3B7F647"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/COPYRIGHT",
+      "length": 1571,
+      "sha256": "172020DBFD5B53A226DFDE77616190A48DCFF519B0BC0E6DEB91A8450782C4AF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/COPYRIGHT-library.html",
+      "length": 425661,
+      "sha256": "D93D65853736BDE4E8649691233A98848BA709673873AEB39487BC1CA6EE292A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/LICENSE-MIT",
+      "length": 1068,
+      "sha256": "B71BD43A069CA0641A9ECFE585CA7B3C53B5CC1608F8B68321168698E28B5EA1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/Rust-1.93.1/PROVENANCE.json",
+      "length": 1291,
+      "sha256": "307868C9C7077833643C87F35F78A5FEBC5D3BB9DC5D96106CE4CFE08D881879"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/microsoft.mxc.sdk.nuspec",
+      "length": 1019,
+      "sha256": "448DBEEA6E2E11F9792D5A27F1CCD47FE51DFBA0FF6553D0F9591C972F0E079A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/musl-1.2.5/COPYRIGHT",
+      "length": 6204,
+      "sha256": "F9BC4423732350EB0B3F7ED7E91D530298476F8FEC0C6C427A1C04ADE22655AF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/musl-1.2.5/PROVENANCE.json",
+      "length": 551,
+      "sha256": "D1458BE7F29D0D12F3536C7BD204E23BF95B886FA9F01D2706F091A6D1231D49"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/PROVENANCE.json",
+      "length": 372278,
+      "sha256": "A05D65AD792D8B8381C8E9EFB14B56D520D6802130002612EFABF78613714309"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/aci_edge_sandboxes-0.1.2/LICENSE",
+      "length": 1095,
+      "sha256": "02F1FA1F007ABDE79C6CA74520D3605929C19C35F25338310487E5E4C1DE3BB6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/aci_edge_sandboxes_model-0.1.2/LICENSE",
+      "length": 1095,
+      "sha256": "02F1FA1F007ABDE79C6CA74520D3605929C19C35F25338310487E5E4C1DE3BB6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/adler2-2.0.1/LICENSE-0BSD",
+      "length": 665,
+      "sha256": "861399F8C21C042B110517E76DC6B63A2B334276C8CF17412FC3C8908CA8DC17"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/adler2-2.0.1/LICENSE-APACHE",
+      "length": 10860,
+      "sha256": "8ADA45CD9F843ACF64E4722AE262C622A2B3B3007C7310EF36AC1061A30F6ADB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/adler2-2.0.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/aho-corasick-1.1.4/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/aho-corasick-1.1.4/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "0F96A83840E146E43C0EC96A22EC1F392E0680E6C1226E6F3BA87E0740AF850F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ambient-authority-0.0.2/COPYRIGHT",
+      "length": 897,
+      "sha256": "D00D6D48DF2DB6F91E4CA9C656E5E30782D5BECF52BB3E5BFD0AFF467BD37781"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ambient-authority-0.0.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ambient-authority-0.0.2/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ambient-authority-0.0.2/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/android_system_properties-0.1.5/LICENSE-APACHE",
+      "length": 554,
+      "sha256": "216486F29671A4262EFE32AF6D84A75BEF398127F8C5F369B5C8305983887A06"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/android_system_properties-0.1.5/LICENSE-MIT",
+      "length": 1080,
+      "sha256": "80F275E90D799911ED3830A7F242A2EF5A4ADE2092FE0AA07BFB2D2CF2F2B95E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/anyhow-1.0.103/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/anyhow-1.0.103/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/arrayref-0.3.9/LICENSE",
+      "length": 1336,
+      "sha256": "1BC7E6F475B3EC99B7E2643411950AE2368C250DD4C5C325F80F9811362A94A1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/arrayvec-0.7.6/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/arrayvec-0.7.6/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "4DA95EC4ECB65B738D470B7D762894AD9C97DA93E6CBFB18B570FC2C96F4B871"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/autocfg-1.5.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/autocfg-1.5.1/LICENSE-MIT",
+      "length": 1054,
+      "sha256": "27995D58AD5C1145C1A8CD86244CE844886958A35EB2B78C6B772748669999AC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64-0.22.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64-0.22.1/LICENSE-MIT",
+      "length": 1076,
+      "sha256": "0DD882E53DE11566D50F8E8E2D5A651BCF3FABEE4987D70F306233CF39094BA7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64-0.23.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64-0.23.1/LICENSE-MIT",
+      "length": 1093,
+      "sha256": "AB499C75A0F0DA8E0FE83BF9BA3A27E5C39705310F07107C6C66B69958D2401C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64ct-1.8.3/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/base64ct-1.8.3/LICENSE-MIT",
+      "length": 1148,
+      "sha256": "2D1C57BFF28344B9E698F51063BC8509799CC4C99A4E0CF2AA3F7E7C3E1F9A9D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bindgen-0.73.2/LICENSE",
+      "length": 1512,
+      "sha256": "C23953D9DEB0A3312DBEAF6C128A657F3591ACEE45067612FA68405EAA4525DB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bitflags-1.3.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bitflags-1.3.2/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bitflags-2.13.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bitflags-2.13.0/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/blake3-1.8.5/LICENSE_A2",
+      "length": 11361,
+      "sha256": "00FCC7A934DDBC9ECE2A7CC063AC788E284B703B1D705CCBBA72D462AA97921E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/blake3-1.8.5/LICENSE_A2LLVM",
+      "length": 12267,
+      "sha256": "A5695F57EA0C221E0E8B7D784FF774C35E88C3D3270353646A925880BB3492CC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/blake3-1.8.5/LICENSE_CC0",
+      "length": 7048,
+      "sha256": "A2010F343487D3F7618AFFE54F789F5487602331C0A8D03F49E9A7C547CF0499"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/block-buffer-0.10.4/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/block-buffer-0.10.4/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "D5C22AA3118D240E877AD41C5D9FA232F9C77D757D4AAC0C2F943AFC0A95E0EF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/block-buffer-0.12.1/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/block-buffer-0.12.1/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "98181E7249D0C01737645EC982499CE99A0F07EB8F7D625B8840D799D10DBC01"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bstr-1.12.1/COPYING",
+      "length": 262,
+      "sha256": "68653AAA727A2BFA31B7A751E31701CE33C49D695C12DD291A07D1C54DA4C14B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bstr-1.12.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bstr-1.12.1/LICENSE-MIT",
+      "length": 1086,
+      "sha256": "6B7374C39A57E57FC2C38EB529C4C88340152B10F51DD5AE2D819DFA67F61715"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/built-0.8.1/LICENSE",
+      "length": 1072,
+      "sha256": "09AE9A35173439C76FDBC953B5988D815715DC9BDC6191B88E9A393190BB62C4"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bumpalo-3.20.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bumpalo-3.20.3/LICENSE-MIT",
+      "length": 1059,
+      "sha256": "65F94E99DDAF4F5D1782A6DAE23F35D4293A9A01444A13135A6887017D353CEE"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck-1.25.0/LICENSE-APACHE",
+      "length": 10398,
+      "sha256": "E3BA223BB1423F0AAD8C3DFCE0FE3148DB48926D41E6FBC3AFBBF5FF9E1C89CB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck-1.25.0/LICENSE-MIT",
+      "length": 1110,
+      "sha256": "9DF9BA60A11AF705F2E451B53762686E615D86F76B169CF075C3237730DBD7E2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck-1.25.0/LICENSE-ZLIB",
+      "length": 851,
+      "sha256": "84B34DD7608F7FB9B17BD588A6BF392BF7DE504E2716F024A77D89F1B145A151"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck_derive-1.10.2/LICENSE-APACHE",
+      "length": 10398,
+      "sha256": "E3BA223BB1423F0AAD8C3DFCE0FE3148DB48926D41E6FBC3AFBBF5FF9E1C89CB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck_derive-1.10.2/LICENSE-MIT",
+      "length": 1110,
+      "sha256": "9DF9BA60A11AF705F2E451B53762686E615D86F76B169CF075C3237730DBD7E2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytemuck_derive-1.10.2/LICENSE-ZLIB",
+      "length": 851,
+      "sha256": "84B34DD7608F7FB9B17BD588A6BF392BF7DE504E2716F024A77D89F1B145A151"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/bytes-1.11.1/LICENSE",
+      "length": 1055,
+      "sha256": "45F522CACECB1023856E46DF79CA625DFC550C94910078BD8AEC6E02880B3D42"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-fs-ext-4.0.3/COPYRIGHT",
+      "length": 869,
+      "sha256": "5B3D8A674979E158328C57F5C4CC12150DF79D0BDF12C86EAFC2E9C6006A2D4E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-fs-ext-4.0.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-fs-ext-4.0.3/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-fs-ext-4.0.3/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-primitives-4.0.3/COPYRIGHT",
+      "length": 885,
+      "sha256": "A8799C2A07DABCB8D52481F885C5AB7000ACB8A4D3CD9503FBCB97C84D350E65"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-primitives-4.0.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-primitives-4.0.3/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-primitives-4.0.3/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-std-4.0.3/COPYRIGHT",
+      "length": 857,
+      "sha256": "6B1691FDEE3B03C3946696A7BE125FCF50EFF310B9486FAC850C1B8AEA91478B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-std-4.0.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-std-4.0.3/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cap-std-4.0.3/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cc-1.2.64/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cc-1.2.64/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cexpr-0.6.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cexpr-0.6.0/LICENSE-MIT",
+      "length": 1061,
+      "sha256": "D9771B8C6CF4426D3846DE54C1FEBE20907F1EEADF7ADFB5ADE89A83BD9EA77F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cfg-if-1.0.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cfg-if-1.0.4/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cfg_aliases-0.2.1/LICENSE",
+      "length": 1076,
+      "sha256": "31B94860253D8EC7B4529F51901044D3B459D6292D996504A36B1BAE3A36A812"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/chacha20-0.10.2/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/chacha20-0.10.2/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "B8C6939380A400F53E11923D50FCC4DD2FA1BA8339FD9D04CDA38A0251B6C9B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/chrono-0.4.45/LICENSE.txt",
+      "length": 12307,
+      "sha256": "946C9835D8034D24404F8CFEC5F4654CEE5DAD17E944AFC3D06D742CF2882831"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cidr-0.3.2/LICENSE",
+      "length": 1075,
+      "sha256": "C1F40C17F2F407656C9934898E3C40573581346251DBA68158742AF4275EB66D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/clang-sys-1.9.1/LICENSE.txt",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/const-oid-0.10.2/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/const-oid-0.10.2/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "73B9DC2E79C7308998DD30296E073AEFAEFB944A68FB89AA412C23C0EDCABCAA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/const_format-0.2.36/LICENSE-ZLIB.md",
+      "length": 855,
+      "sha256": "C1E018D60DD011B335B5280B919BD3A75DBBA81C6FBE24E2FC90CB235BDB6883"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/const_format_proc_macros-0.2.34/LICENSE-ZLIB.md",
+      "length": 855,
+      "sha256": "C1E018D60DD011B335B5280B919BD3A75DBBA81C6FBE24E2FC90CB235BDB6883"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/constant_time_eq-0.4.2/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/constant_time_eq-0.4.2/LICENSE-CC0",
+      "length": 7048,
+      "sha256": "A2010F343487D3F7618AFFE54F789F5487602331C0A8D03F49E9A7C547CF0499"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/constant_time_eq-0.4.2/LICENSE-MIT0",
+      "length": 858,
+      "sha256": "9A3AEB3F63659C4C6302D315E1D98784D1E8559858A47FF9562E091BB922D28D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/core-foundation-0.10.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/core-foundation-0.10.1/LICENSE-MIT",
+      "length": 1067,
+      "sha256": "62065228E42CAEBCA7E7D7DB1204CBB867033DE5982CA4009928915E4095F3A3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/core-foundation-sys-0.8.7/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/core-foundation-sys-0.8.7/LICENSE-MIT",
+      "length": 1067,
+      "sha256": "62065228E42CAEBCA7E7D7DB1204CBB867033DE5982CA4009928915E4095F3A3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cpufeatures-0.2.17/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cpufeatures-0.2.17/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "AE9BAA7BEEA910273C2F384C2A6B721FB7BD02BDA3436074A1072E4EE689F985"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cpufeatures-0.3.0/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/cpufeatures-0.3.0/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "AE9BAA7BEEA910273C2F384C2A6B721FB7BD02BDA3436074A1072E4EE689F985"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crc32fast-1.5.0/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crc32fast-1.5.0/LICENSE-MIT",
+      "length": 1097,
+      "sha256": "61D383B05B87D78F94D2937E2580CCE47226D17823C0430FBCAD09596537EFCF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crossbeam-channel-0.5.15/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crossbeam-channel-0.5.15/LICENSE-MIT",
+      "length": 1099,
+      "sha256": "5734ED989DFCA1F625B40281EE9F4530F91B2411EC01CB748223E7EB87E201AB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crossbeam-channel-0.5.15/LICENSE-THIRD-PARTY",
+      "length": 33447,
+      "sha256": "B16DB96B93B1D7CF7BEA533F572091EC6BCA3234FBE0A83038BE772FF391A44C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crossbeam-utils-0.8.21/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crossbeam-utils-0.8.21/LICENSE-MIT",
+      "length": 1099,
+      "sha256": "5734ED989DFCA1F625B40281EE9F4530F91B2411EC01CB748223E7EB87E201AB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crypto-common-0.1.7/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crypto-common-0.1.7/LICENSE-MIT",
+      "length": 1065,
+      "sha256": "3521672491A3479422D5FE1ACA6645DD2984090F85DA6E5205ABFB18FB7A6897"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crypto-common-0.2.2/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/crypto-common-0.2.2/LICENSE-MIT",
+      "length": 1070,
+      "sha256": "D2E7EC5355C96EEADE56B09187CEB48A6A30299DA3CE7531A66D3D11405AB963"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/csbindgen-1.9.8/upstream/LICENSE",
+      "length": 1070,
+      "sha256": "691FEA33753BB047E3D6380E4EC078275D6732C13BE736FB0A248EFD464DD6B8"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/darling-0.20.11/LICENSE",
+      "length": 1067,
+      "sha256": "8EA93490D74A5A1B1AF3FF71D786271B3F1E5F0BEA79AC16E02EC533CEF040D6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/darling_core-0.20.11/LICENSE",
+      "length": 1067,
+      "sha256": "8EA93490D74A5A1B1AF3FF71D786271B3F1E5F0BEA79AC16E02EC533CEF040D6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/darling_macro-0.20.11/LICENSE",
+      "length": 1067,
+      "sha256": "8EA93490D74A5A1B1AF3FF71D786271B3F1E5F0BEA79AC16E02EC533CEF040D6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/der-0.8.2/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/der-0.8.2/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "73B9DC2E79C7308998DD30296E073AEFAEFB944A68FB89AA412C23C0EDCABCAA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder-0.20.2/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder-0.20.2/LICENSE-MIT",
+      "length": 1099,
+      "sha256": "8C9612877AACFA1B42F5E80B679E6C3C93A7BA2BB99DFAF6E87E200DCA4B4E6C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder_core-0.20.2/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder_core-0.20.2/LICENSE-MIT",
+      "length": 1099,
+      "sha256": "8C9612877AACFA1B42F5E80B679E6C3C93A7BA2BB99DFAF6E87E200DCA4B4E6C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder_macro-0.20.2/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/derive_builder_macro-0.20.2/LICENSE-MIT",
+      "length": 1099,
+      "sha256": "8C9612877AACFA1B42F5E80B679E6C3C93A7BA2BB99DFAF6E87E200DCA4B4E6C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/digest-0.10.7/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/digest-0.10.7/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "9E0DFD2DD4173A530E238CB6ADB37AA78C34C6BC7444E0E10C1AB5D8881F63BA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/digest-0.11.3/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/digest-0.11.3/LICENSE-MIT",
+      "length": 1103,
+      "sha256": "AF59CEA35D7F5E2777A713B8D155D65EFA2C339EB43F3C14E868C6AC8506EDAD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dirs-6.0.0/LICENSE-APACHE",
+      "length": 9694,
+      "sha256": "D3174AD63E721D4C9DCCB8AD4320848992D314369BC46319720B5802C9153FE9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dirs-6.0.0/LICENSE-MIT",
+      "length": 1069,
+      "sha256": "6A2E0ADE09A7D5F816F11566FEE2B151B32235A7FAD52B41D49CCE96F833C1A9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dirs-sys-0.5.0/LICENSE-APACHE",
+      "length": 9694,
+      "sha256": "D3174AD63E721D4C9DCCB8AD4320848992D314369BC46319720B5802C9153FE9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dirs-sys-0.5.0/LICENSE-MIT",
+      "length": 1069,
+      "sha256": "6A2E0ADE09A7D5F816F11566FEE2B151B32235A7FAD52B41D49CCE96F833C1A9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/displaydoc-0.2.6/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/displaydoc-0.2.6/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dyn-clone-1.0.20/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/dyn-clone-1.0.20/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/equivalent-1.0.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/equivalent-1.0.2/LICENSE-MIT",
+      "length": 1049,
+      "sha256": "7365CC8878A1D7CE155A58C4CA09C3D7A6BE413EFA5334A80EA842912B669349"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/errno-0.3.14/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/errno-0.3.14/LICENSE-MIT",
+      "length": 1054,
+      "sha256": "8764A597675778DDFD4E25F81B08A05DBCF089AC05662DF7613FE67F150E3AA2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fastrand-2.4.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fastrand-2.4.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/filetime-0.2.29/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/filetime-0.2.29/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/find-msvc-tools-0.1.9/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/find-msvc-tools-0.1.9/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fixedbitset-0.5.7/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fixedbitset-0.5.7/LICENSE-MIT",
+      "length": 1048,
+      "sha256": "CE592787FF2321FEAB698A4C612237F4378CC658EBB1D472913E5802CC47AFB4"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/flatbuffers-25.12.19/upstream/LICENSE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/flate2-1.1.9/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/flate2-1.1.9/LICENSE-MIT",
+      "length": 1062,
+      "sha256": "025436EDFF4CFCDDE17A5811FDEA78892D8482EFD1ABDEC5A17872D07A4F2112"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fnv-1.0.7/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fnv-1.0.7/LICENSE-MIT",
+      "length": 1056,
+      "sha256": "65FDB6C76CD61612070C066EEC9ECDB30EE74FB27859D0D9AF58B9F499FD0C3E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/foldhash-0.1.5/LICENSE",
+      "length": 856,
+      "sha256": "B1181A40B2A7B25CF66FD01481713BC1005DF082C53EF73E851E55071B102744"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/foreign-types-0.3.2/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/foreign-types-0.3.2/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "333EA3AAA3CADB819F4ACD9F9153F9FEEE060A995CA8710F32BC5BD9A4B91734"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/foreign-types-shared-0.1.1/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/foreign-types-shared-0.1.1/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "333EA3AAA3CADB819F4ACD9F9153F9FEEE060A995CA8710F32BC5BD9A4B91734"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/form_urlencoded-1.2.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/form_urlencoded-1.2.2/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "20C7855C364D57EA4C97889A5E8D98470A9952DADE37BD9248B9A54431670E5E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fs-set-times-0.20.3/COPYRIGHT",
+      "length": 877,
+      "sha256": "E196FFEB5AB101E9EC8BBE395C9F367C5380EE2D28C47E5C03371523798A9AF7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fs-set-times-0.20.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fs-set-times-0.20.3/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/fs-set-times-0.20.3/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-core-0.3.32/LICENSE-APACHE",
+      "length": 10874,
+      "sha256": "275C491D6D1160553C32FD6127061D7F9606C3EA25ABFAD6CA3F6ED088785427"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-core-0.3.32/LICENSE-MIT",
+      "length": 1094,
+      "sha256": "6652C868F35DFE5E8EF636810A4E576B9D663F3A17FB0F5613AD73583E1B88FD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-task-0.3.32/LICENSE-APACHE",
+      "length": 10874,
+      "sha256": "275C491D6D1160553C32FD6127061D7F9606C3EA25ABFAD6CA3F6ED088785427"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-task-0.3.32/LICENSE-MIT",
+      "length": 1094,
+      "sha256": "6652C868F35DFE5E8EF636810A4E576B9D663F3A17FB0F5613AD73583E1B88FD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-util-0.3.32/LICENSE-APACHE",
+      "length": 10874,
+      "sha256": "275C491D6D1160553C32FD6127061D7F9606C3EA25ABFAD6CA3F6ED088785427"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/futures-util-0.3.32/LICENSE-MIT",
+      "length": 1094,
+      "sha256": "6652C868F35DFE5E8EF636810A4E576B9D663F3A17FB0F5613AD73583E1B88FD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/generic-array-0.14.7/LICENSE",
+      "length": 1107,
+      "sha256": "C09AAE9D3C77B531F56351A9947BC7446511D6B025B3255312D3E3442A9A7583"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.2.17/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "AAFF376532EA30A0CD5330B9502AD4A4C8BF769C539C87FFE78819D188A18EBF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.2.17/LICENSE-MIT",
+      "length": 1130,
+      "sha256": "42FA16951CE7F24B5A467A40E5B449A1D41E662F97CA779864F053F39E097737"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.3.4/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "AAFF376532EA30A0CD5330B9502AD4A4C8BF769C539C87FFE78819D188A18EBF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.3.4/LICENSE-MIT",
+      "length": 1130,
+      "sha256": "29E9FE5074BD27E0E5D5D110394FBBCD841BAEE2651A3C4B4560A632702CEDE4"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.4.2/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "AAFF376532EA30A0CD5330B9502AD4A4C8BF769C539C87FFE78819D188A18EBF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getrandom-0.4.2/LICENSE-MIT",
+      "length": 1130,
+      "sha256": "523A42C25D245DDE9C015F882CEC7F4555AAD883382A6CF19B4B7D9B2CD5419B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/getset-0.1.7/LICENSE",
+      "length": 1069,
+      "sha256": "002C2696D92B5C8CF956C11072BAA58EAF9F6ADE995C031EA635C6A1EE342AD1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/git2-0.21.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/git2-0.21.0/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/glob-0.3.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/glob-0.3.4/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/globset-0.4.18/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/globset-0.4.18/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "0F96A83840E146E43C0EC96A22EC1F392E0680E6C1226E6F3BA87E0740AF850F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/goblin-0.10.7/LICENSE",
+      "length": 1075,
+      "sha256": "655E3EE7A4C27430774962E62A6D37D7348E5F2F292010AD674CE1BEBEFD24BC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hashbrown-0.15.5/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hashbrown-0.15.5/LICENSE-MIT",
+      "length": 1060,
+      "sha256": "FF8F68CB076CAF8CEFE7A6430D4AC086CE6AF2CA8CE2C4E5A2004D4552EF52A2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hashbrown-0.17.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hashbrown-0.17.1/LICENSE-MIT",
+      "length": 1060,
+      "sha256": "FF8F68CB076CAF8CEFE7A6430D4AC086CE6AF2CA8CE2C4E5A2004D4552EF52A2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/heck-0.5.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/heck-0.5.0/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "7B63ECD5F1902AF1B63729947373683C32745C16A10E8E6292E2E2DCD7E90AE0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hex-0.4.3/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hex-0.4.3/LICENSE-MIT",
+      "length": 1125,
+      "sha256": "F7BDB3426D045CD50EFD4953026E3EB5A83D0199F458A075602611B9344DA5B9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/http-1.4.2/LICENSE-APACHE",
+      "length": 10835,
+      "sha256": "8BB1B50B0E5C9399AE33BD35FAB2769010FA6C14E8860C729A52295D84896B7A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/http-1.4.2/LICENSE-MIT",
+      "length": 1059,
+      "sha256": "DC91F8200E4B2A1F9261035D4C18C33C246911A6C0F7B543D75347E61B249CFF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/httparse-1.10.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/httparse-1.10.1/LICENSE-MIT",
+      "length": 1063,
+      "sha256": "391A5396CEC6230BFABD4EF4EB2350EB895BC5EFCE377A2218F5702ED020D3E3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/humantime-2.4.0/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/humantime-2.4.0/LICENSE-MIT",
+      "length": 1252,
+      "sha256": "F6DECA8261A8F4A3403DC74C725C46051157FD36C27CD4B100277EB1F303AD11"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hybrid-array-0.4.12/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hybrid-array-0.4.12/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "70C9D40F1F9545C3F133B8A67206E89DA850F6468EED072281BB3701514114A9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-common-0.19.0/upstream/LICENSE.txt",
+      "length": 10719,
+      "sha256": "6946E5101CBBE38C785385E71000DF1218BAF316BC5CB4E315D0E3402010BD29"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-common-0.19.0/upstream/NOTICE.txt",
+      "length": 2556,
+      "sha256": "C85AD6E050AC18C1A001CDDC6E1AF77F5FFFCE70E8BA63AA0DBF8EEFC92367E7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-host-0.19.0/upstream/LICENSE.txt",
+      "length": 10719,
+      "sha256": "6946E5101CBBE38C785385E71000DF1218BAF316BC5CB4E315D0E3402010BD29"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-host-0.19.0/upstream/NOTICE.txt",
+      "length": 2556,
+      "sha256": "C85AD6E050AC18C1A001CDDC6E1AF77F5FFFCE70E8BA63AA0DBF8EEFC92367E7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/LICENSE",
+      "length": 10720,
+      "sha256": "6CC469E233C5CEBA2C8A3021B5F3CAFC43B2AC5143A25ADC331FA0BDD618D0B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/integrations/mcp/LICENSE",
+      "length": 10720,
+      "sha256": "6CC469E233C5CEBA2C8A3021B5F3CAFC43B2AC5143A25ADC331FA0BDD618D0B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/integrations/openai-agents/LICENSE",
+      "length": 10720,
+      "sha256": "6CC469E233C5CEBA2C8A3021B5F3CAFC43B2AC5143A25ADC331FA0BDD618D0B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/integrations/smolagents/LICENSE",
+      "length": 10720,
+      "sha256": "6CC469E233C5CEBA2C8A3021B5F3CAFC43B2AC5143A25ADC331FA0BDD618D0B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/integrations/verl/LICENSE",
+      "length": 10720,
+      "sha256": "6CC469E233C5CEBA2C8A3021B5F3CAFC43B2AC5143A25ADC331FA0BDD618D0B0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/hyperlight-unikraft-0.21.0/site/record/LICENSE.demo-magic",
+      "length": 1083,
+      "sha256": "FB5E6C0CF53F7C9452B33C6AD20DBA49CEC05AA6E4E9322A052AFEE4775BBCCC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/iana-time-zone-0.1.65/LICENSE-APACHE",
+      "length": 10832,
+      "sha256": "696759D65DFE558FF7D9F031C76DB19EC5C0767470FB67C4E8D990820D1E99C9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/iana-time-zone-0.1.65/LICENSE-MIT",
+      "length": 1059,
+      "sha256": "DA28CCC6B158FC2D8CCCC74E99794B1CFF1D29BD7BBEB019442FCF0C04C6CAD9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/iana-time-zone-haiku-0.1.2/LICENSE-APACHE",
+      "length": 10832,
+      "sha256": "696759D65DFE558FF7D9F031C76DB19EC5C0767470FB67C4E8D990820D1E99C9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/iana-time-zone-haiku-0.1.2/LICENSE-MIT",
+      "length": 1059,
+      "sha256": "DA28CCC6B158FC2D8CCCC74E99794B1CFF1D29BD7BBEB019442FCF0C04C6CAD9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_collections-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_locale_core-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_normalizer-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_normalizer_data-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_properties-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_properties_data-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/icu_provider-2.2.0/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/id-arena-2.3.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/id-arena-2.3.0/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ident_case-1.0.1/LICENSE",
+      "length": 1036,
+      "sha256": "508A77D2E7B51D98ADEED32648AD124B7B30241A8E70B2E72C99F92D8E5874D1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/idna-1.1.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/idna-1.1.0/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "B38F11F6096706E6DE553DABE2A7ED142D59B6FA8C97E290C67496154745CDD5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/idna_adapter-1.2.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/idna_adapter-1.2.2/LICENSE-MIT",
+      "length": 1062,
+      "sha256": "8B43CE8ACCD61E9D370B5CA9E9C4F953279B5C239926C62315B40E24DF51B726"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/indexmap-2.14.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/indexmap-2.14.0/LICENSE-MIT",
+      "length": 1049,
+      "sha256": "ECC269EF87FD38A1D98E30BFAC9BA964A9DBD9315C3770FED98D4D7CB5882055"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-extras-0.19.0/COPYRIGHT",
+      "length": 865,
+      "sha256": "F0C1D22DE8BD3B776A40F2691F08B84E91C7BAFC78B72A51150E231002B88DB3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-extras-0.19.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-extras-0.19.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-extras-0.19.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-2.0.4/COPYRIGHT",
+      "length": 877,
+      "sha256": "495C30B45120F8AF07CFA26EB9CB1EBFE8324560DCA2B3B1E76CAD1B9B6B489A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-2.0.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-2.0.4/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-2.0.4/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-3.0.1/COPYRIGHT",
+      "length": 877,
+      "sha256": "495C30B45120F8AF07CFA26EB9CB1EBFE8324560DCA2B3B1E76CAD1B9B6B489A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-3.0.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-3.0.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/io-lifetimes-3.0.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ipnet-2.12.2/LICENSE-APACHE",
+      "length": 11352,
+      "sha256": "87D9FEB9238C6BD8E0024FC4733B06CFF036F89F36D93B7DF1C8A0549BBB7A5B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ipnet-2.12.2/LICENSE-MIT",
+      "length": 1062,
+      "sha256": "47DC9FF29128DDFB4D6A0435383C9F89120BC374DBCC1DD00B933A0B28AA7865"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/itoa-1.0.18/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/itoa-1.0.18/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/jobserver-0.1.34/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/jobserver-0.1.34/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/js-sys-0.3.102/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/js-sys-0.3.102/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/konst-0.2.20/LICENSE-ZLIB.md",
+      "length": 855,
+      "sha256": "573E362DC50A6D9EB444CEA38EF61587E16A0645CB8098BA13A2C42FDDE72ACD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/konst_macro_rules-0.2.19/LICENSE-ZLIB.md",
+      "length": 855,
+      "sha256": "573E362DC50A6D9EB444CEA38EF61587E16A0645CB8098BA13A2C42FDDE72ACD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/kvm-bindings-0.14.1/LICENSE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/kvm-ioctls-0.25.0/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/kvm-ioctls-0.25.0/LICENSE-MIT",
+      "length": 1024,
+      "sha256": "6AE314ACF8E015716CDFBED46FDC6DED0A599411B8B98CD61C87F9940F85FFC7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/lazy_static-1.5.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/lazy_static-1.5.0/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "0621878E61F0D0FDA054BCBE02DF75192C28BDE1ECC8289CBD86AEBA2DD72720"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/leb128fmt-0.1.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/leb128fmt-0.1.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libc-0.2.186/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libc-0.2.186/LICENSE-MIT",
+      "length": 1066,
+      "sha256": "123A331B5DBF04C30097FA43B8F858BC85DF671FE776DE498D01F3D6B7C1F69E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/COPYING",
+      "length": 70580,
+      "sha256": "E3712465634E97CFD850822A4EB5AC7D2F8A10F753189366D5A2060046F28288"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/llhttp/LICENSE-MIT",
+      "length": 1105,
+      "sha256": "EBCA854E0134CD256D673627C20499F42577EB74BACF08B9F25B626A73C91277"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/pcre/COPYING",
+      "length": 95,
+      "sha256": "17ABE1DBB92B21AB173CF9757DD57B0B15CD8D863B2CCDEF635FDBEF03077FB0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/pcre/LICENCE",
+      "length": 3190,
+      "sha256": "51B3DEA44F63338B84B9C97B3D793826A8397309068CF9379A423216AB8EA5B2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/pcre/cmake/COPYING-CMAKE-SCRIPTS",
+      "length": 1327,
+      "sha256": "46CDE7DC11E64C78D650B4851B88F6704B4665FF60F22A1CAF68CEB15E217E5B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/winhttp/COPYING.GPL",
+      "length": 51023,
+      "sha256": "D9A8038088DF84FDE493FA33A0F1E537252EEB9642122AA4B862690197152813"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/winhttp/COPYING.LGPL",
+      "length": 26530,
+      "sha256": "DC626520DCD53A22F727AF3EE42C770E56C97A64FE3ADB063799D8AB032FE551"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libgit2-sys-0.18.5+1.9.4/libgit2/deps/zlib/LICENSE",
+      "length": 1002,
+      "sha256": "845EFC77857D485D91FB3E0B884AAA929368C717AE8186B66FE1ED2495753243"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libloading-0.8.9/LICENSE",
+      "length": 736,
+      "sha256": "B29F8B01452350C20DD1AF16EF83B598FEA3053578CCC1C7A0EF40E57BE2620F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libredox-0.1.17/LICENSE",
+      "length": 1062,
+      "sha256": "8D073A6A80D1EF2D2FC2BC6C809AA221161BF1906C76D4AEEF55FD2B999D9413"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/LICENSE-MIT",
+      "length": 1090,
+      "sha256": "34C467B6945A22696D060B8FDD2379D464ACB3408D4C599D3DC5FE4FA1B4C84F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/src/zlib-ng/LICENSE.md",
+      "length": 867,
+      "sha256": "6C9F0D975B41AFAA34D22F55BB8986CE69E5CB7AD327CB2B28820CD425EDF5EE"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/src/zlib/LICENSE",
+      "length": 1002,
+      "sha256": "E32FF4E00D9D94930537635291DA39E7E612703334BF6FDE8C7F1686FE8A45A2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/src/zlib/contrib/dotzlib/LICENSE_1_0.txt",
+      "length": 1359,
+      "sha256": "36266A8FD073568394CB81CDB2B124F7FDAE2C64C1A7ED09DB34B4D22EFA2951"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/libz-sys-1.1.29/src/zlib/contrib/minizip/LICENSE.Info-Zip",
+      "length": 3509,
+      "sha256": "FC686023047CE5CE3A18A9B8A777156F0E475929D3DE06BAC279F3C025D2B2CA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/linux-raw-sys-0.12.1/COPYRIGHT",
+      "length": 881,
+      "sha256": "3290AE0FBC9DDB77D2239121D710F0BB9D31B3B4744E6D97FE01E652B4C1870B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/linux-raw-sys-0.12.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/linux-raw-sys-0.12.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/linux-raw-sys-0.12.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/litemap-0.8.2/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/lock_api-0.4.14/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/lock_api-0.4.14/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "C9A75F18B9AB2927829A208FC6AA2CF4E63B8420887BA29CDB265D6619AE82D5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/log-0.4.32/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/log-0.4.32/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/maybe-owned-0.3.4/LICENSE-APACHE",
+      "length": 10834,
+      "sha256": "AECC100D0547AA3BCBE04BCF5CB87C7DB0BE11004602ADFA5056EDF8BB847B35"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/maybe-owned-0.3.4/LICENSE-MIT",
+      "length": 1058,
+      "sha256": "EF2B3BBD7B718A7881253226313F103E89B379E1279681A3C1EBCB65A27D209D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/memchr-2.8.2/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/memchr-2.8.2/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "0F96A83840E146E43C0EC96A22EC1F392E0680E6C1226E6F3BA87E0740AF850F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/memoffset-0.9.1/LICENSE",
+      "length": 1055,
+      "sha256": "3234AC55816264EE7B6C7EE27EFD61CF0A1FE775806870E3D9B4C41EA73C5CB1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/metrics-0.24.6/LICENSE",
+      "length": 1064,
+      "sha256": "EFAB6BAD93B11C2A2BBECBD303E0844DE04BBF9C7C3DB9BDF4FC7ECC980C37E4"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/minimal-lexical-0.2.1/LICENSE-APACHE",
+      "length": 10850,
+      "sha256": "8173D5C29B4F956D532781D2B86E4E30F83E6B7878DCE18C919451D6BA707C90"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/minimal-lexical-0.2.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/minimal-lexical-0.2.1/LICENSE.md",
+      "length": 2003,
+      "sha256": "DBE1FFF0FB1314B6AF94F161511406275CF01C5A32441FBF24528A57A051D599"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/miniz_oxide-0.8.9/LICENSE",
+      "length": 1213,
+      "sha256": "4108245A1F2DF9D4E94DF8ABED5B4BA0759BB2F9B40A6B939F1BE141077AE50B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/miniz_oxide-0.8.9/LICENSE-APACHE.md",
+      "length": 10174,
+      "sha256": "0D542E0C8804E39AA7F37EB00DA5A762149DC682D7829451287E11B938E94594"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/miniz_oxide-0.8.9/LICENSE-MIT.md",
+      "length": 1212,
+      "sha256": "799E9CA9D179295EF372F25D3769CDDA7D25BB2668ADD6A6A1E22D1E4C678B8D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/miniz_oxide-0.8.9/LICENSE-ZLIB.md",
+      "length": 984,
+      "sha256": "0A54E647FE54104658B5E563C04C6F9EDF251710E47BCE692E0BD990A4DDAA39"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/mio-1.2.1/LICENSE",
+      "length": 1082,
+      "sha256": "07919255C7E04793D8EA760D6C2CE32D19F9FF02BDBDDE3CE90B1E1880929A9B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/mshv-bindings-0.7.1/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/mshv-bindings-0.7.1/LICENSE-BSD-3-Clause",
+      "length": 1562,
+      "sha256": "A6D3EBD1C2F37D4FD83D0676621F695FC0CC2D8C6E646CDBB831B46E0650C208"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/mshv-ioctls-0.7.1/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/mshv-ioctls-0.7.1/LICENSE-BSD-3-Clause",
+      "length": 1562,
+      "sha256": "A6D3EBD1C2F37D4FD83D0676621F695FC0CC2D8C6E646CDBB831B46E0650C208"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/native-tls-0.2.18/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/native-tls-0.2.18/LICENSE-MIT",
+      "length": 1074,
+      "sha256": "F2AD7982DDBFA8C45EB965315718C55B70B9CC311B49AFACB50D5FE84173AE2C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/nix-0.29.0/LICENSE",
+      "length": 1097,
+      "sha256": "66E3EE1FA7F909AD3C612D556F2A0CDABCD809AD6E66F3B0605015AC64841B70"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/nix-0.31.3/LICENSE",
+      "length": 1097,
+      "sha256": "66E3EE1FA7F909AD3C612D556F2A0CDABCD809AD6E66F3B0605015AC64841B70"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/nom-7.1.3/LICENSE",
+      "length": 1065,
+      "sha256": "4DBDA04344456F09A7A588140455413A9AC59B6B26A1EF7CDF9C800C012D87F0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num-traits-0.2.19/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num-traits-0.2.19/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum-0.7.6/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum-0.7.6/LICENSE-BSD",
+      "length": 1484,
+      "sha256": "0BE96D891D00E0AE0DF75D7F3289B12871C000A1F5AC744F3B570768D4BB277C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum-0.7.6/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum_derive-0.7.6/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum_derive-0.7.6/LICENSE-BSD",
+      "length": 1484,
+      "sha256": "0BE96D891D00E0AE0DF75D7F3289B12871C000A1F5AC744F3B570768D4BB277C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/num_enum_derive-0.7.6/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/nvx-0.1.0-alpha.11/LICENSE",
+      "length": 1074,
+      "sha256": "7DF20DCDF9197E9945C14858D41C60F11B52B93E5B69E2B63416B874D598D322"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/oci-spec-0.10.0/LICENSE",
+      "length": 11344,
+      "sha256": "CF088FFD3C6A81D0EAABF393A1333EAF043C74AAEE6696C2247CD9DCE65EE851"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/once_cell-1.21.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/once_cell-1.21.4/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-0.10.81/LICENSE",
+      "length": 618,
+      "sha256": "F3D4287B4A21C5176FEA2F9BD4AE800696004E2FB8E05CBC818BE513F188A941"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-0.10.81/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-macros-0.1.1/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "C6596EB7BE8581C18BE736C846FB9173B69ECCF6EF94C5135893EC56BD92BA08"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-macros-0.1.1/LICENSE-MIT",
+      "length": 1058,
+      "sha256": "EA5AB440900AB271811D5C2DC02A9DE6E03A6956AC5727E85C11D76DF5883D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-probe-0.2.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-probe-0.2.1/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/openssl-sys-0.9.117/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/option-ext-0.2.0/LICENSE.txt",
+      "length": 16727,
+      "sha256": "66A3107D5AD6A058AAB753EAAC2047CCB2ED0E39465DD0FE5844DA3E300D5172"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/page_size-0.6.0/LICENSE-APACHE",
+      "length": 10846,
+      "sha256": "769F80B5BCB42ED0AF4E4D2FD74E1AC9BF843CB80C5A29219D1EF3544428A6BB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/page_size-0.6.0/LICENSE-MIT",
+      "length": 1070,
+      "sha256": "14435FBCD271E2783F721B57B7BF4F6502C1379249A4300E0E5BB774686C2D90"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/parking_lot-0.12.5/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/parking_lot-0.12.5/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "C9A75F18B9AB2927829A208FC6AA2CF4E63B8420887BA29CDB265D6619AE82D5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/parking_lot_core-0.9.12/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/parking_lot_core-0.9.12/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "C9A75F18B9AB2927829A208FC6AA2CF4E63B8420887BA29CDB265D6619AE82D5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pem-rfc7468-1.0.0/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pem-rfc7468-1.0.0/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "4148E7B027FBA018131F297B4FE27995386BA317018D6855E182FD0E86CD754F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/percent-encoding-2.3.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/percent-encoding-2.3.2/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "B38F11F6096706E6DE553DABE2A7ED142D59B6FA8C97E290C67496154745CDD5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pin-project-lite-0.2.17/LICENSE-APACHE",
+      "length": 10174,
+      "sha256": "0D542E0C8804E39AA7F37EB00DA5A762149DC682D7829451287E11B938E94594"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pin-project-lite-0.2.17/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pkg-config-0.3.33/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/pkg-config-0.3.33/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/plain-0.2.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/plain-0.2.3/LICENSE-MIT",
+      "length": 1062,
+      "sha256": "BC12B75FD81829814D843A03FA52AAD0E53355B1F13665E309FF7FA33C66E5B5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/portable-atomic-1.13.1/LICENSE-APACHE",
+      "length": 10174,
+      "sha256": "0D542E0C8804E39AA7F37EB00DA5A762149DC682D7829451287E11B938E94594"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/portable-atomic-1.13.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/potential_utf-0.1.5/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/prettyplease-0.2.37/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/prettyplease-0.2.37/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/proc-macro2-1.0.106/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/proc-macro2-1.0.106/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/quick-xml-0.41.0/LICENSE-MIT.md",
+      "length": 1105,
+      "sha256": "5B2C207DCF571267EBE0BBDD5BF321F561DDC22FF597E7B363E96F4539507A29"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/quote-1.0.45/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/quote-1.0.45/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/r-efi-5.3.0/upstream/AUTHORS",
+      "length": 3693,
+      "sha256": "FF92BED461F50338DD703A9BA9AEE496A425957873DF1D91192776E4BDF5DDA7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/r-efi-6.0.0/upstream/AUTHORS",
+      "length": 3733,
+      "sha256": "D027E91DBC9CDBB2F1190068E498BD6B61CFF022B6A032B191021BA658D96111"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand-0.10.1/COPYRIGHT",
+      "length": 569,
+      "sha256": "90EB64F0279B0D9432ACCFA6023FF803BC4965212383697EEE27A0F426D5F8D5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand-0.10.1/LICENSE-APACHE",
+      "length": 9724,
+      "sha256": "35242E7A83F69875E6EDEFF02291E688C97CAAFE2F8902E4E19B49D3E78B4CAB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand-0.10.1/LICENSE-MIT",
+      "length": 1117,
+      "sha256": "209FBBE0AD52D9235E37BADF9CADFE4DBDC87203179C0899E738B39ADE42177B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand_core-0.10.1/COPYRIGHT",
+      "length": 478,
+      "sha256": "92B81DB30F7AB6D693E0AF5661A40D273CA1947E891123ED823924192C10CBC7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand_core-0.10.1/LICENSE-APACHE",
+      "length": 10282,
+      "sha256": "6DF43F6F4B5D4587F3D8D71E45532C688FD168AFA5FE89D571CB32FA09C4EF51"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rand_core-0.10.1/LICENSE-MIT",
+      "length": 1076,
+      "sha256": "8B6E9FEEC03E7C9A5FACB26855CECD31662BF989B636BCFE79521BDF8AC863F0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rapidhash-4.4.1/LICENSE-APACHE",
+      "length": 10846,
+      "sha256": "D902D7D4433C080907F2A6D9DDFFDF9845C1D20E246FE007129DD6E30F5A0AED"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rapidhash-4.4.1/LICENSE-MIT",
+      "length": 1070,
+      "sha256": "D7BB236E93B1117D195ECB28FD823CF5A19D25DDC9417BF1F346AC26B7E13D79"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/redox_syscall-0.5.18/LICENSE",
+      "length": 1076,
+      "sha256": "EFCFEE7981FF72431FFFB06925CAD00A23DCE079ED4354F61030AD5ABDB78829"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/redox_users-0.5.2/LICENSE",
+      "length": 1080,
+      "sha256": "E6A8AE2D796083783EFC94B1E66271AA2929DC4DFB231D34239AA9C7DB8396DB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-1.12.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-1.12.4/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-automata-0.4.14/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-automata-0.4.14/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-syntax-0.8.11/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-syntax-0.8.11/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "6485B8ED310D3F0340BF1AD1F47645069CE4069DCC6BB46C7D5C6FAF41DE1FDB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/regex-syntax-0.8.11/src/unicode_tables/LICENSE-UNICODE",
+      "length": 2847,
+      "sha256": "74DB5BAF44A41B1000312C673544B3374E4198AF5605C7F9080A402CEC42CFA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rust-embed-8.11.0/LICENSE",
+      "length": 1077,
+      "sha256": "D517148A36DB1081EFE894D3534C5C3D2694D1FEA434F8B0C5A5871016374495"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rust-embed-impl-8.11.0/license",
+      "length": 1077,
+      "sha256": "D517148A36DB1081EFE894D3534C5C3D2694D1FEA434F8B0C5A5871016374495"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rust-embed-utils-8.12.0/LICENSE",
+      "length": 1077,
+      "sha256": "D517148A36DB1081EFE894D3534C5C3D2694D1FEA434F8B0C5A5871016374495"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustc-hash-2.1.3/LICENSE-APACHE",
+      "length": 9722,
+      "sha256": "95BD3988BEEE069FA2848F648DAB43CC6E0B2ADD2AD6BCB17360CAF749802BCC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustc-hash-2.1.3/LICENSE-MIT",
+      "length": 1022,
+      "sha256": "30FEFC3A7D6A0041541858293BCBEA2DDE4CAA4C0A5802F996A7F7E8C0085652"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustc_version-0.4.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustc_version-0.4.1/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "C9A75F18B9AB2927829A208FC6AA2CF4E63B8420887BA29CDB265D6619AE82D5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-1.1.4/COPYRIGHT",
+      "length": 853,
+      "sha256": "377C2E7C53250CC5905C0B0532D35973392AF16FFB9596A41D99D202CF3617C9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-1.1.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-1.1.4/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-1.1.4/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-linux-procfs-0.1.1/COPYRIGHT",
+      "length": 905,
+      "sha256": "D415A86CCFD794129666247CBBADEBEE7A6D0AC3FF701C76C07B0F9424F0307D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-linux-procfs-0.1.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-linux-procfs-0.1.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustix-linux-procfs-0.1.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustls-pki-types-1.15.1/LICENSE-APACHE",
+      "length": 10835,
+      "sha256": "45FD05C4865E7C350B98AD7AC50E1B15462D49AF4A91E9B0C9DD933DC9A69742"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustls-pki-types-1.15.1/LICENSE-MIT",
+      "length": 1080,
+      "sha256": "9117D922E667125508DDE62B02C1F57ED22F5AD21EB536AA2E2D99E1C796E639"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustversion-1.0.22/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/rustversion-1.0.22/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/same-file-1.0.6/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/same-file-1.0.6/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "CB3C929A05E6CBC9DE9AB06A4C57EEB60CA8C724BEF6C138C87D3A577E27AA14"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/schannel-0.1.30/LICENSE.md",
+      "length": 1053,
+      "sha256": "AA72991AC35B4DE0034DA0AFE943E62B48C4092FC2BA13AE47806D8E9A4AD551"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/schemars-0.8.22/LICENSE",
+      "length": 1068,
+      "sha256": "1954992A2B32E8A2AF24A4C11B726902E344C1934B947A77F04D404908F8DB30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/schemars_derive-0.8.22/LICENSE",
+      "length": 1068,
+      "sha256": "1954992A2B32E8A2AF24A4C11B726902E344C1934B947A77F04D404908F8DB30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/scopeguard-1.2.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/scopeguard-1.2.0/LICENSE-MIT",
+      "length": 1097,
+      "sha256": "FB77F0A9C53E473ABE5103C8632EF9F0F2874D4FB3F17CB2D8C661AAB9CEE9D7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/scroll-0.13.0/LICENSE",
+      "length": 1070,
+      "sha256": "6E24B7455F0B9AFEFDF4F3EFD59A56CE76A3020C2DC4371937E281FC5E587FD7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/scroll_derive-0.13.1/LICENSE",
+      "length": 1057,
+      "sha256": "AFB11426E09DA40A1AE4F8FA17DDCC6B6A52D14DF04C29BC5BCD06EB8730624D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/security-framework-3.7.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/security-framework-3.7.0/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "91E934255BA3B2F21103D68C5581C23EF34AA95C4628E4405B8C901935E11C69"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/security-framework-sys-2.17.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/security-framework-sys-2.17.0/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "91E934255BA3B2F21103D68C5581C23EF34AA95C4628E4405B8C901935E11C69"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/semver-1.0.28/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/semver-1.0.28/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde-1.0.228/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde-1.0.228/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_core-1.0.228/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_core-1.0.228/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_derive-1.0.228/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_derive-1.0.228/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_derive_internals-0.29.1/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_derive_internals-0.29.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_ignored-0.1.14/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_ignored-0.1.14/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_json-1.0.150/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_json-1.0.150/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_path_to_error-0.1.20/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serde_path_to_error-0.1.20/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serial_test-3.5.0/LICENSE",
+      "length": 1061,
+      "sha256": "AC7E05BD11CC1CFC3F9452C1B9986A9B1D54E180FA88E44E69CAF955F95DC8A6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/serial_test_derive-3.5.0/LICENSE",
+      "length": 1061,
+      "sha256": "AC7E05BD11CC1CFC3F9452C1B9986A9B1D54E180FA88E44E69CAF955F95DC8A6"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/sha2-0.10.9/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/sha2-0.10.9/LICENSE-MIT",
+      "length": 1138,
+      "sha256": "B4EB00DF6E2A4D22518FCAA6A2B4646F249B3A3C9814509B22BD2091F1392FF1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/sha2-0.11.0/LICENSE-APACHE",
+      "length": 10849,
+      "sha256": "A9040321C3712D8FD0B09CF52B17445DE04A23A10165049AE187CD39E5C86BE5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/sha2-0.11.0/LICENSE-MIT",
+      "length": 1196,
+      "sha256": "831E0F43AD0BF014C1C4FEC5767AAE470434C1D66D6E671BE2D823E729063E25"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/shellexpand-3.1.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/shellexpand-3.1.2/LICENSE-MIT",
+      "length": 1083,
+      "sha256": "C3FBE6B3BA4FFE05A2AFC603E971C9CE38E52481634A858110351595217CF027"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/shlex-2.0.1/LICENSE-APACHE",
+      "length": 566,
+      "sha256": "553FFFCD9B1CB158BC3E9EDC35DA85CA5C3B3D7D2E61C883EBCFA8A65814B583"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/shlex-2.0.1/LICENSE-MIT",
+      "length": 1092,
+      "sha256": "4455BF75A91154108304CB283E0FEA9948C14F13E20D60887CF2552449DEA3B1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/signal-hook-registry-1.4.8/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/signal-hook-registry-1.4.8/LICENSE-MIT",
+      "length": 1068,
+      "sha256": "503558BFEFE66CA15E4E3F7955B3CB0EC87FD52F29BF24B336AF7BD00E946D5C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/simd-adler32-0.3.9/LICENSE.md",
+      "length": 1078,
+      "sha256": "42A35170233E83E18856792E748DE4C1CE4A63B2AFCE9A370C89EF3FE23F9F2D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/slab-0.4.12/LICENSE",
+      "length": 1055,
+      "sha256": "8CE0830173FDAC609DFB4EA603FDC002C2F4AF0DC9B1A005653F5DA9CF534B18"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/smallvec-1.15.2/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/smallvec-1.15.2/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "0B28172679E0009B655DA42797C03FD163A3379D5CFA67BA1F1655E974A2A1A9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/socket2-0.6.4/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/socket2-0.6.4/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/spin-0.12.3/LICENSE",
+      "length": 1084,
+      "sha256": "6AC8711FB340C62CE0A4ECD463342D3FA0E8E70DE697C863A2E1C0C53006003C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/stable_deref_trait-1.2.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/stable_deref_trait-1.2.1/LICENSE-MIT",
+      "length": 1056,
+      "sha256": "5E05B024F653A5CE199E77CBBBD42FB5553562EC714B819421ED0C3E552A75D7"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/static_assertions-1.1.0/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/static_assertions-1.1.0/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "EA084A2373EBC1F0902C09266E7BF25A05AB3814C1805BB017FFA7308F90C061"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/strsim-0.11.1/LICENSE",
+      "length": 1166,
+      "sha256": "1E697CE8D21401FBF1BDDD9B5C3FD4C4C79AE1E3BDF51F81761C85E11D5A89CD"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/strum-0.27.2/LICENSE",
+      "length": 1072,
+      "sha256": "8BCE3B45E49ECD1461F223B46DE133D8F62CD39F745CFDAF81BEE554B908BD42"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/strum_macros-0.27.2/LICENSE",
+      "length": 1072,
+      "sha256": "8BCE3B45E49ECD1461F223B46DE133D8F62CD39F745CFDAF81BEE554B908BD42"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/syn-2.0.118/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/syn-2.0.118/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/synstructure-0.13.2/LICENSE",
+      "length": 1052,
+      "sha256": "219920E865EEE70B7DCFC948A86B099E7F4FE2DE01BCCA2CA9A20C0A033F2B59"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tar-0.4.46/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tar-0.4.46/LICENSE-MIT",
+      "length": 1070,
+      "sha256": "8CA6B96CEA9E67C6C5C63F452C31BD396DB8BD2406231FDEA5D48EF462B48077"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tempfile-3.27.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tempfile-3.27.0/LICENSE-MIT",
+      "length": 1056,
+      "sha256": "8B427F5BC501764575E52BA4F9D95673CF8F6D80A86D0D06599852E1A9A20A36"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/termcolor-1.4.1/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/termcolor-1.4.1/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "0F96A83840E146E43C0EC96A22EC1F392E0680E6C1226E6F3BA87E0740AF850F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/thiserror-2.0.18/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/thiserror-2.0.18/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/thiserror-impl-2.0.18/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/thiserror-impl-2.0.18/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tinystr-0.8.3/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tokio-1.52.3/LICENSE",
+      "length": 1070,
+      "sha256": "253CD04C6714889DF2D32F3F64D669179A1C95C76AC43C40882C52EB06BC3552"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tokio-macros-2.7.0/LICENSE",
+      "length": 1102,
+      "sha256": "0B83DC40CBA89B9922BB84B0A9C7D2768CE37C1D7E138B7424FD4549915778C9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracelogging-1.2.4/upstream/LICENSE",
+      "length": 1107,
+      "sha256": "7DC541691BF807A74BF7C1090662712AF131571F9BE8FB8A6F6C1E6DBFBE2FBB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracelogging_macros-1.2.3/upstream/LICENSE",
+      "length": 1107,
+      "sha256": "7DC541691BF807A74BF7C1090662712AF131571F9BE8FB8A6F6C1E6DBFBE2FBB"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracing-0.1.44/LICENSE",
+      "length": 1062,
+      "sha256": "898B1AE9821E98DAF8964C8D6C7F61641F5F5AA78AD500020771C0939EE0DEA1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracing-attributes-0.1.31/LICENSE",
+      "length": 1062,
+      "sha256": "898B1AE9821E98DAF8964C8D6C7F61641F5F5AA78AD500020771C0939EE0DEA1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracing-core-0.1.36/LICENSE",
+      "length": 1062,
+      "sha256": "898B1AE9821E98DAF8964C8D6C7F61641F5F5AA78AD500020771C0939EE0DEA1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/tracing-core-0.1.36/src/spin/LICENSE",
+      "length": 1085,
+      "sha256": "58545FED1565E42D687AECEC6897D35C6D37CCB71479A137C0DEB2203E125C79"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/typed-path-0.12.4/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/typed-path-0.12.4/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/typenum-1.20.1/LICENSE",
+      "length": 17,
+      "sha256": "DB11FEC9946737DF39CA3898D9CD8C10EC6F6C3A884A6802B0AD0B81B4E8F23A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/typenum-1.20.1/LICENSE-APACHE",
+      "length": 10835,
+      "sha256": "516B24E051BF5630880EBBD55C40A25CE9552EBAF8970A53E8976EB70E522406"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/typenum-1.20.1/LICENSE-MIT",
+      "length": 1083,
+      "sha256": "A825BD853AB71619A4923D7B4311221427848070FF44D990DA39B0B274C1683F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-general-category-1.1.0/LICENSE",
+      "length": 11357,
+      "sha256": "B40930BBCF80744C86C46A12BC9DA056641D722716C378F5659B9E555EF833E1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-ident-1.0.24/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-ident-1.0.24/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-ident-1.0.24/LICENSE-UNICODE",
+      "length": 1995,
+      "sha256": "F7DB81051789B729FEA528A63EC4C938FDCB93D9D61D97DC8CC2E9DF6D47F2A1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-xid-0.2.6/COPYRIGHT",
+      "length": 321,
+      "sha256": "23860C2A7B5D96B21569AFEDF033469BAB9FE14A1B24A35068B8641C578CE24D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-xid-0.2.6/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/unicode-xid-0.2.6/LICENSE-MIT",
+      "length": 1071,
+      "sha256": "7B63ECD5F1902AF1B63729947373683C32745C16A10E8E6292E2E2DCD7E90AE0"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ureq-3.4.2/LICENSE-APACHE",
+      "length": 11357,
+      "sha256": "C71D239DF91726FC519C6EB72D318EC65820627232B2F796219E87DCF35D0AB4"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ureq-3.4.2/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "7E5886959F67F8C75063A9D55CD3CB08C5A8CBEA9A944FA1DF2D4AE038F53721"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ureq-proto-0.6.4/LICENSE-APACHE.txt",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/ureq-proto-0.6.4/LICENSE-MIT.txt",
+      "length": 1055,
+      "sha256": "5B460F37BE48AC4CF2181596181CC6CAE432FC2CAAE05944873F380730829A4B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/url-2.5.8/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/url-2.5.8/LICENSE-MIT",
+      "length": 1072,
+      "sha256": "B38F11F6096706E6DE553DABE2A7ED142D59B6FA8C97E290C67496154745CDD5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/utf8-zero-0.8.1/LICENSE-APACHE",
+      "length": 9723,
+      "sha256": "62C7A1E35F56406896D7AA7CA52D0CC0D272AC022B5D2796E7D6905DB8A3636A"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/utf8-zero-0.8.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/utf8_iter-1.0.4/COPYRIGHT",
+      "length": 1742,
+      "sha256": "C30152C94A6D75E021ADBC52B3A52470366A46EDB917E17DEAE3259251AF244C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/utf8_iter-1.0.4/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/utf8_iter-1.0.4/LICENSE-MIT",
+      "length": 1053,
+      "sha256": "3FA4CA83DCC9237839B1BDEB2E6D16BDFB5EC0C5CE42B24694D8BBF0DCBEF72C"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/uuid-1.23.3/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/uuid-1.23.3/LICENSE-MIT",
+      "length": 1157,
+      "sha256": "436BC5A105D8E57DCD8778730F3754F7BF39C14D2F530E4CDE4BD2D17A83EC3D"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/valuable-0.1.1/upstream/LICENSE",
+      "length": 1065,
+      "sha256": "ED60D479B8FD1F64E9CBC3DE449A16A53AC1B3D1B6AEB9BF9D190A8E93061B44"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/vcpkg-0.2.15/LICENSE-APACHE",
+      "length": 11050,
+      "sha256": "60C93A31F490375AADF64098B75F10715010379541021E00261045D7800611D3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/vcpkg-0.2.15/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "016D20F335060A70E79D9FCF8DFAA6201114D65D592211F4BDFB8AE9CA2BC1DC"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/version_check-0.9.5/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/version_check-0.9.5/LICENSE-MIT",
+      "length": 1085,
+      "sha256": "B7E650F3FCE5C53249D1CDC608B54DF156A97EDD636CF9D23498D0CFE7AEC63E"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/vmm-sys-util-0.15.0/LICENSE-BSD-3-Clause",
+      "length": 1562,
+      "sha256": "A6D3EBD1C2F37D4FD83D0676621F695FC0CC2D8C6E646CDBB831B46E0650C208"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/walkdir-2.5.0/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/walkdir-2.5.0/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "0F96A83840E146E43C0EC96A22EC1F392E0680E6C1226E6F3BA87E0740AF850F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasi-0.11.1+wasi-snapshot-preview1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasi-0.11.1+wasi-snapshot-preview1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasi-0.11.1+wasi-snapshot-preview1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip2-1.0.4+wasi-0.2.12/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-0.2.125/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-0.2.125/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-macro-0.2.125/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-macro-0.2.125/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-macro-support-0.2.125/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-macro-support-0.2.125/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-shared-0.2.125/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-bindgen-shared-0.2.125/LICENSE-MIT",
+      "length": 1057,
+      "sha256": "378F5840B258E2779C39418F3F2D7B2BA96F1C7917DD6BE0713F88305DBDA397"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-encoder-0.244.0/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-encoder-0.244.0/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-encoder-0.244.0/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-metadata-0.244.0/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-metadata-0.244.0/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasm-metadata-0.244.0/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasmparser-0.244.0/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasmparser-0.244.0/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wasmparser-0.244.0/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/webpki-root-certs-1.0.9/LICENSE",
+      "length": 2371,
+      "sha256": "E271993808FEC50AB29350B39539CDEC611A9103F827E0AA26D61DA70E2D33F8"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/widestring-1.2.1/LICENSE-APACHE",
+      "length": 10173,
+      "sha256": "A6CBA85BC92E0CFF7A450B1D873C0EAA2E9FC96BF472DF0247A26BEC77BF3FF9"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/widestring-1.2.1/LICENSE-MIT",
+      "length": 1036,
+      "sha256": "508A77D2E7B51D98ADEED32648AD124B7B30241A8E70B2E72C99F92D8E5874D1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-0.3.9/LICENSE-APACHE",
+      "length": 11357,
+      "sha256": "B40930BBCF80744C86C46A12BC9DA056641D722716C378F5659B9E555EF833E1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-0.3.9/LICENSE-MIT",
+      "length": 1073,
+      "sha256": "CE7BC3499FEE93D5022EF430D5E4201E79A6D9154F3974E42F41349F0569E09B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-i686-pc-windows-gnu-0.4.0/upstream/LICENSE-APACHE",
+      "length": 11357,
+      "sha256": "B40930BBCF80744C86C46A12BC9DA056641D722716C378F5659B9E555EF833E1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-i686-pc-windows-gnu-0.4.0/upstream/LICENSE-MIT",
+      "length": 1073,
+      "sha256": "CE7BC3499FEE93D5022EF430D5E4201E79A6D9154F3974E42F41349F0569E09B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-util-0.1.11/COPYING",
+      "length": 126,
+      "sha256": "01C266BCED4A434DA0051174D6BEE16A4C82CF634E2679B6155D40D75012390F"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-util-0.1.11/LICENSE-MIT",
+      "length": 1081,
+      "sha256": "CB3C929A05E6CBC9DE9AB06A4C57EEB60CA8C724BEF6C138C87D3A577E27AA14"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-x86_64-pc-windows-gnu-0.4.0/upstream/LICENSE-APACHE",
+      "length": 11357,
+      "sha256": "B40930BBCF80744C86C46A12BC9DA056641D722716C378F5659B9E555EF833E1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winapi-x86_64-pc-windows-gnu-0.4.0/upstream/LICENSE-MIT",
+      "length": 1073,
+      "sha256": "CE7BC3499FEE93D5022EF430D5E4201E79A6D9154F3974E42F41349F0569E09B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-0.62.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-0.62.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-collections-0.3.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-collections-0.3.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-core-0.62.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-core-0.62.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-future-0.3.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-future-0.3.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-implement-0.60.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-implement-0.60.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-interface-0.59.3/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-interface-0.59.3/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-link-0.2.1/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-link-0.2.1/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-numerics-0.3.1/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-numerics-0.3.1/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-result-0.4.1/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-result-0.4.1/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-strings-0.5.1/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-strings-0.5.1/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-sys-0.59.0/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-sys-0.59.0/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-sys-0.61.2/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-sys-0.61.2/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-targets-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-targets-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-threading-0.2.1/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-threading-0.2.1/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-version-0.1.7/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows-version-0.1.7/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_aarch64_gnullvm-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_aarch64_gnullvm-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_aarch64_msvc-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_aarch64_msvc-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_gnu-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_gnu-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_gnullvm-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_gnullvm-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_msvc-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_i686_msvc-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_gnu-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_gnu-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_gnullvm-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_gnullvm-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_msvc-0.52.6/license-apache-2.0",
+      "length": 11351,
+      "sha256": "C16F8DCF1A368B83BE78D826EA23DE4079FE1B4469A0AB9EE20563F37FF3D44B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/windows_x86_64_msvc-0.52.6/license-mit",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winreg-0.55.0/LICENSE",
+      "length": 1055,
+      "sha256": "EA021D8C6383C84D19C15CE90D3B1602CF448FDCC0BF3772C98E43C7BF1BF1D1"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winresource-0.1.31/LICENSE",
+      "length": 1049,
+      "sha256": "3564DA09711C475669C15346BB25A1530A7DE683C13F4A51489C15A6D74438FA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/winx-0.36.4/LICENSE",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.51.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.51.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.51.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.57.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.57.1/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-0.57.1/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-core-0.51.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-core-0.51.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-core-0.51.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-0.51.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-0.51.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-0.51.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-macro-0.51.0/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-macro-0.51.0/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-bindgen-rust-macro-0.51.0/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-component-0.244.0/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-component-0.244.0/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-component-0.244.0/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-parser-0.244.0/upstream/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-parser-0.244.0/upstream/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "length": 12243,
+      "sha256": "268872B9816F90FD8E85DB5A28D33F8150EBB8DD016653FB39EF1F94F2686BC5"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/wit-parser-0.244.0/upstream/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/writeable-0.6.3/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/xattr-1.6.1/LICENSE-APACHE",
+      "length": 10847,
+      "sha256": "A60EEA817514531668D7E00765731449FE14D059D3249E0BC93B36DE45F759F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/xattr-1.6.1/LICENSE-MIT",
+      "length": 1056,
+      "sha256": "8B427F5BC501764575E52BA4F9D95673CF8F6D80A86D0D06599852E1A9A20A36"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/yoke-0.8.3/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/yoke-derive-0.8.2/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-0.8.52/LICENSE-APACHE",
+      "length": 11350,
+      "sha256": "9D185AC6703C4B0453974C0D85E9EEE43E6941009296BB1F5EB0B54E2329E9F3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-0.8.52/LICENSE-BSD",
+      "length": 1275,
+      "sha256": "83C1763356E822ADDE0A2CAE748D938A73FDC263849CCFF6B27776DFF213BD32"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-0.8.52/LICENSE-MIT",
+      "length": 1060,
+      "sha256": "1A2F5C12DDC934D58956AA5DBDD3255FE55FD957633AB7D0D39E4F0DAA73F7DF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-derive-0.8.52/LICENSE-APACHE",
+      "length": 11350,
+      "sha256": "9D185AC6703C4B0453974C0D85E9EEE43E6941009296BB1F5EB0B54E2329E9F3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-derive-0.8.52/LICENSE-BSD",
+      "length": 1275,
+      "sha256": "83C1763356E822ADDE0A2CAE748D938A73FDC263849CCFF6B27776DFF213BD32"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerocopy-derive-0.8.52/LICENSE-MIT",
+      "length": 1060,
+      "sha256": "1A2F5C12DDC934D58956AA5DBDD3255FE55FD957633AB7D0D39E4F0DAA73F7DF"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerofrom-0.1.8/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerofrom-derive-0.1.7/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zeroize-1.9.0/LICENSE-APACHE",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zeroize-1.9.0/LICENSE-MIT",
+      "length": 1082,
+      "sha256": "8C7516D4B27B1E495BE5E38B612298B63DE48D05F49CDAC94F70F3CD70F8864B"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerotrie-0.2.4/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerovec-0.11.6/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zerovec-derive-0.11.3/LICENSE",
+      "length": 2195,
+      "sha256": "F367C1B8E1AA262435251E442901DA4607B4650E0E63A026F5044473ECFB90F2"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zip-9.0.5/LICENSE",
+      "length": 1085,
+      "sha256": "58545FED1565E42D687AECEC6897D35C6D37CCB71479A137C0DEB2203E125C79"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zlib-rs-0.6.8/LICENSE",
+      "length": 856,
+      "sha256": "E72111C52B7D96EBE25348DEE19F0744F444D3C95AE6B1ECB6CCAECC5BCE05BA"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zmij-1.0.21/LICENSE-MIT",
+      "length": 1023,
+      "sha256": "23F18E03DC49DF91622FE2A76176497404E46CED8A715D9D2B67A7446571CCA3"
+    },
+    {
+      "path": "licenses/Microsoft.Mxc.Sdk-1.2.0/native-dependencies/zopfli-0.8.3/COPYING",
+      "length": 11341,
+      "sha256": "018B1CB87EFDF7A04C2FCC13D57ED63F62149113FB207B27EA13430D64F13513"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/LICENSE.TXT",
+      "length": 1139,
+      "sha256": "D7A68596AB69B06F51CA278A6545148E4269A9381C26D597C13DF5D88E08CF5B"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "length": 83209,
+      "sha256": "30223B42688D7BD349B4DCF0008EE14B4F2364A6A7FC504EE2E4276F873C7E20"
+    },
+    {
+      "path": "licenses/Microsoft.NETCore.App.Runtime.win-x64-10.0.16/microsoft.netcore.app.runtime.win-x64.nuspec",
+      "length": 1022,
+      "sha256": "9E7F9633C4B015C97E8328BD3F3D52CB3E4097C8145429BB4DC07B2807CD2EFC"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/LICENSE",
+      "length": 1141,
+      "sha256": "C2CFCCB812FE482101A8F04597DFC5A9991A6B2748266C47AC91B6A5AAE15383"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/Microsoft.WSL.Containers.nuspec",
+      "length": 915,
+      "sha256": "1570BE7FBB56572DE612384EC3213715157EB389DEC7C0C46F8721F2A8F77F92"
+    },
+    {
+      "path": "licenses/Microsoft.WSL.Containers-3.0.5/NOTICE.txt",
+      "length": 137730,
+      "sha256": "A57EA6CFD6A9BC2DD690FEE70DDC2A861BA34EBD78C3C43F6EB205A09B52178B"
+    },
+    {
+      "path": "licenses/PROVENANCE.json",
+      "length": 11769,
+      "sha256": "F48B92AB745DA1124939D870187E79BFB24DE753E0AB21C7503CE1435882D0F3"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/LICENSE.TXT",
+      "length": 11358,
+      "sha256": "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/NOTICE.TXT",
+      "length": 9756,
+      "sha256": "485B276B3D2BFAA26DF348E1E5C84DF3648981E09B88531A6A53006F0705C24B"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.bundle_e_sqlite3.nuspec",
+      "length": 2765,
+      "sha256": "3C5BA0A870E25CC979E43506EEF88AB4953366A3E3CC29F63B5374C4FB6428D0"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.core.nuspec",
+      "length": 1214,
+      "sha256": "5F9D58E094BCE12AF35DCB6A2607519ABD8F062533EB1624232FB73F5AF6F07F"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.lib.e_sqlite3.nuspec",
+      "length": 1069,
+      "sha256": "ADD3AC54E9DE2712168CF2F35819C383B4C371C53888830E188581AB1A62FBDE"
+    },
+    {
+      "path": "licenses/SQLitePCLRaw-2.1.14/sqlitepclraw.provider.e_sqlite3.nuspec",
+      "length": 1381,
+      "sha256": "5325F63B1A50E28398ECCF895BE6527F7E6EFD249966C68A5AD74CB4F0B9218C"
+    },
+    {
+      "path": "licenses/Tomlyn-0.19.0/license.txt",
+      "length": 1308,
+      "sha256": "D5044CD5E1438C78E9BA08DDC78D2D15D97E27456C0ED1AA653713705E302897"
+    },
+    {
+      "path": "licenses/Tomlyn-0.19.0/tomlyn.nuspec",
+      "length": 988,
+      "sha256": "E6898701321604852012D6D3B9782A3A14BA76D0563EB666749455AA293B1F9D"
+    },
+    {
+      "path": "mscordaccore.dll",
+      "length": 1356120,
+      "sha256": "2148BCF82EE5CB627084CEFCF6D5A7545DDCFADE2DA273D8344CC1D5237EF398"
+    },
+    {
+      "path": "mscordaccore_amd64_amd64_10.0.1626.57010.dll",
+      "length": 1356120,
+      "sha256": "2148BCF82EE5CB627084CEFCF6D5A7545DDCFADE2DA273D8344CC1D5237EF398"
+    },
+    {
+      "path": "mscordbi.dll",
+      "length": 1237336,
+      "sha256": "276484373714CEA887E57BD314811858D93DEFDA68AA9A1CA8321894B331142E"
+    },
+    {
+      "path": "mscorlib.dll",
+      "length": 59728,
+      "sha256": "9EC7E7E093BE24E33A61D9C2632200C6CB8790C5401E357C7D090BFFE83223E4"
+    },
+    {
+      "path": "mscorrc.dll",
+      "length": 133968,
+      "sha256": "F2A55CF25144049CDF78D55E02803FFC2D4FC6071B3CC316DABB27DCBD10422B"
+    },
+    {
+      "path": "msquic.dll",
+      "length": 540456,
+      "sha256": "5048AFE18F0269735B89913785EEE8BC4B33F43DC6341E5A639F30FDAE18FCEE"
+    },
+    {
+      "path": "mxc-wslc-gateway.tar",
+      "length": 788480,
+      "sha256": "0A2D745F125CBC15317D84D82D33D7B906BC5D353FD1899DBF6CEC43D9E48D80"
+    },
+    {
+      "path": "mxc_ffi.dll",
+      "length": 8812896,
+      "sha256": "35F0F151B90C53B5A64BF250C7449B6691BCB3C77CCF879FBA828F2A9AAE65C8"
+    },
+    {
+      "path": "netstandard.dll",
+      "length": 100648,
+      "sha256": "8CA03B8BB720759BF85C4FF454409B5D78677DBDFFF54B21896C0B12F074EE01"
+    },
+    {
+      "path": "wslcsdk.dll",
+      "length": 6911856,
+      "sha256": "B17D70B14C0ADE45B1430F01FAD8433269F0536F7DEE90C019B5F2DAF3BC46C2"
+    },
+    {
+      "path": "wxc-wslc-daemon.exe",
+      "length": 2656568,
+      "sha256": "733C2428EAC5C5EA9E279D0B9DFC05FFD29DF1C40BB5206B0F3D111C13D1D01C"
+    }
+  ]
+}

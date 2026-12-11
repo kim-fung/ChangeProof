@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="..\ViewModels\MainPageViewModel.cs" Link="MainPageViewModel.cs" />
     <ProjectReference Include="..\..\ChangeProof.Core\ChangeProof.Core.csproj" />
+    <ProjectReference Include="..\..\ChangeProof.Execution.Windows\ChangeProof.Execution.Windows.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 </Project>
