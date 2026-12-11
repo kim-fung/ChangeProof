@@ -52,15 +52,17 @@ an ACP `end_turn` is not proof of correctness. A model-backed **contained**
 Copilot turn has not been demonstrated. No generic host-loopback grant or
 automatic switch to observation-only is provided.
 
-The experimental contained-model controls are unavailable in this preview.
+Contained-model agent execution is not included in this preview.
 Actual packaged validation failed with MXC error `0x800706F4` when the creator
 and allowed peer shared the package identity. An installation-embedded creator
 helper also acquired package identity and correctly refused before launching
 any workload; no model requests completed. No temporary helper relocation,
 identity rewrite, capture relaxation or unrestricted fallback is used.
-A separately installed, version-bound companion requires its own validation
-before this feature can be enabled. Neither a contained model conversation
-nor a contained coding edit is claimed.
+The separately installed companion route was also stopped: native directory
+handle/oplock controls did not prevent new installation members from appearing
+while the pin was held. No trusted companion, runtime extraction, watcher/ACL
+workaround or alternate identity deployment is supplied. Neither a contained
+model conversation nor a contained coding edit is claimed.
 
 Actual containment support is the execution backend's responsibility. Missing
 MXC support refuses enforced launches; the UI never retries without containment.
@@ -89,7 +91,7 @@ winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 -
 ```
 
 Use the output path printed by the tool. A framework-dependent package needs its
-.NET 10, ASP.NET Core 10 and Windows App SDK runtime dependencies. To bundle them:
+.NET 10 and Windows App SDK runtime dependencies. To bundle them:
 
 ```powershell
 winapp package .\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj --arch x64 --no-sign --self-contained -p SelfContained=true
@@ -128,7 +130,7 @@ or accessibility certification.
 Focused packaged-app checks additionally exercised real MXC execution and
 deny-and-record events, saved a JSON export through the privacy dialog and native
 picker, and verified persisted receipts after restart. The view-model/transport
-harness has 31 assertions, including explicit local-model policy gating,
+harness has 25 assertions, including explicit GUI compatibility gating,
 ACP argument recording, chunk assembly, input EOF and control-byte visibility.
 
 `Tests\agent-ui-tests.ps1` accepts a caller-supplied disposable launch JSON,
