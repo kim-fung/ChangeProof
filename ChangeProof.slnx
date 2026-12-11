@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/ChangeProof.Core/ChangeProof.Core.csproj" />
+  <Project Path="src/ChangeProof.Cli/ChangeProof.Cli.csproj" />
+  <Project Path="tests/ChangeProof.Core.Tests/ChangeProof.Core.Tests.csproj" />
+</Solution>

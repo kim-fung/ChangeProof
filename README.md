@@ -1,2 +1,105 @@
 # ChangeProof
-Know exactly what your AI agent did. Local-first execution receipts for developers.
+
+**Know exactly what your AI agent did.**
+
+ChangeProof is an agent-independent, local-first Windows developer utility that
+records an execution interval, compares workspace snapshots, and produces
+evidence-backed JSON and Markdown receipts. The WinUI desktop and standalone CLI
+share the same portable .NET evidence engine.
+
+**Development preview, not a production security boundary.** A passing deterministic
+test suite does not establish that a real coding agent works interactively under
+MXC. See the release validation notes for observed and outstanding release gates.
+No account or downloaded AI model is required for deterministic review.
+
+## Quick start
+
+Use the .NET SDK (9.0.200 or later, for `.slnx` support), the .NET 8 runtime for
+the CLI/tests, and Windows 11 for Windows execution. The core library
+and deterministic fixtures are portable. Restore packages from your configured
+NuGet source; the repository does not vendor native binaries.
+
+```powershell
+dotnet build ChangeProof.slnx
+dotnet test ChangeProof.slnx --no-build
+dotnet run --project src\ChangeProof.Cli -- doctor
+dotnet run --project src\ChangeProof.Cli -- --help
+```
+
+The default execution mode requests MXC containment. Unsupported capabilities or
+failed container creation refuse the launch; there is no unrestricted fallback.
+Use a harmless disposable directory when trying the explicitly uncontained mode:
+
+```powershell
+$workspace = Join-Path $env:TEMP ("changeproof-demo-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $workspace | Out-Null
+dotnet run --project src\ChangeProof.Cli -- run --workspace $workspace --observation-only -- pwsh -NoProfile -Command "'hello' | Set-Content example.txt"
+dotnet run --project src\ChangeProof.Cli -- sessions list
+dotnet run --project src\ChangeProof.Cli -- inspect SESSION_ID
+dotnet run --project src\ChangeProof.Cli -- export SESSION_ID --format markdown --confirm-sensitive-export
+```
+
+Workload arguments after `--` are passed as separate process arguments, not joined
+into a shell command. `--agent claude|codex|copilot|opencode` selects a configured
+executable; availability is not a claim of validated interactive integration.
+For more complex arguments use the custom command form above. A local `agents.json`
+object in the storage directory can map additional names to executable paths.
+
+CLI output is receipt JSON on stdout and live redacted events on stderr. Exit codes
+are 0 for completed sessions, 1 for failed/cancelled workloads, 2 for invalid
+requests, 3 for refused launch, and 130 for cancellation before receipt capture.
+`--storage PATH` selects local storage (default `%LOCALAPPDATA%\ChangeProof`);
+storage and monitored workspace must not overlap. `sessions delete ID` and
+`sessions prune --days 30` explicitly remove local records. Exporting to `--output`
+creates a new file and refuses to overwrite an existing one.
+
+## Evidence and privacy
+
+* SHA-256 snapshots identify created, modified, deleted, and uniquely inferable
+  renamed files. The baseline captures existing uncommitted content and Git status;
+  final changes are compared with that baseline, never automatically reverted.
+* Every workspace delta is marked potentially unattributed: concurrent external
+  changes cannot be proven to originate from the workload.
+* UTF-8 diffs are bounded to 128 KiB files, 4000 combined lines, and a 16 MiB
+  snapshot text budget. Binary files
+  retain hash evidence. `.git`, dependency/build directories and links are
+  excluded; skipped or failed captures are disclosed.
+* Root-process events and available backend observations are not an exhaustive
+  command trace. Shell builtins, descendants, registry and network activity are
+  not assumed observable. Confirmed policy denials must come from backend evidence.
+* Local SQLite retains receipts and hashes, not raw snapshot file contents.
+  Redaction is best effort, not a guarantee: review before sharing receipts.
+  Process output, diffs, arguments and filenames can still be sensitive.
+* Observation-only is **not isolation**: the workload has the current user's
+  permissions, including potential access to session data and other host resources.
+  Third-party agents and runtimes have their own network and authentication behavior.
+* A running receipt with no end timestamp may represent an interrupted application;
+  it is not evidence that a workload is still alive or capture completed.
+
+## Optional local analysis
+
+Point `run --model-endpoint http://127.0.0.1:PORT/v1/ --model MODEL` at an already
+running Foundry Local-compatible OpenAI chat endpoint. ChangeProof does not download
+a model or start a service automatically and rejects non-loopback inference endpoints.
+Only structured, redacted evidence is submitted. Findings with missing or invalid
+evidence references are not treated as verified. Evidence references establish
+traceability, not the factual correctness of generated prose. Endpoint failures are
+visible limitations; deterministic receipts remain usable without a model.
+
+## Architecture
+
+| Component | Responsibility |
+|---|---|
+| `ChangeProof.Core` | Contracts, snapshots, orchestration, redaction, SQLite, exports, local analysis |
+| `ChangeProof.Execution.Windows` | Explicit observation-only and fail-closed MXC execution adapters |
+| `ChangeProof.Cli` | Standalone launch, capability checks, history and receipt export |
+| `ChangeProof.Desktop` | Windows WinUI 3 frontend and interactive line-oriented input |
+| `ChangeProof.Review` | Optional deterministic review, guarded workspace actions and receipt integrity |
+
+The receipt format is versioned in `schemas\receipt-0.1.schema.json`. Integrity can
+detect later modification of recorded data; it cannot establish complete capture
+or prove a workload's intent. Guarded file operations require explicit isolated
+and target roots and hash-matched current state; no automatic machine rollback exists.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for extension boundaries and safe fixture
+guidance. Distributed under the [MIT license](LICENSE).

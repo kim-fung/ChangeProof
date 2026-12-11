@@ -30,6 +30,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             "Observation-only workloads have the current user's permissions and can access session storage."
         };
         using var gate = new SemaphoreSlim(1);
+        var lastCheckpoint = DateTimeOffset.MinValue;
         async Task Record(EvidenceEvent item)
         {
             item = item with { Message = Redactor.Redact(item.Message) };
@@ -43,7 +44,12 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 else if (events.Count == 10_000)
                     events.Add(new() { Kind = "collectorWarning", Source = "engine", Message = "Event capture truncated at 10000 events." });
                 receipt = receipt with { Events = events.ToArray() };
-                await store.SaveAsync(receipt, CancellationToken.None);
+                if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr") ||
+                    DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2))
+                {
+                    await store.SaveAsync(receipt, CancellationToken.None);
+                    lastCheckpoint = DateTimeOffset.UtcNow;
+                }
             }
             finally { gate.Release(); }
             if (onEvent is not null) await onEvent(item);

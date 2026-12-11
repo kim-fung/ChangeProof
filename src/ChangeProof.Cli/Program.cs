@@ -26,6 +26,9 @@ internal static class Cli
                     doctor
 
                     Global: --storage PATH (before --). Default: local application data\ChangeProof.
+                    Run policy: --read-only PATH, --writable PATH, --deny PATH (repeatable),
+                    --env NAME (explicitly forward a host environment variable), --allow-network,
+                    --require-denial-capture. Unsupported policy requirements refuse execution.
                     Enforced containment is the default. No silent fallback is performed.
                     Observation-only runs are NOT sandboxed. Agent network behavior is independent.
                     Exports may contain sensitive evidence despite best-effort redaction; explicit confirmation is required.
@@ -46,6 +49,9 @@ internal static class Cli
                     throw new ArgumentException($"Missing value for {name}");
                 return options[index + 1];
             }
+            string[] Values(string name) => options.Select((v, i) => (v, i)).Where(p => p.v == name)
+                .Select(p => p.i + 1 < options.Length && !options[p.i + 1].StartsWith("--", StringComparison.Ordinal)
+                    ? options[p.i + 1] : throw new ArgumentException($"Missing value for {name}")).ToArray();
             var root = Option("--storage") ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeProof");
             var store = new SessionStore(root);
@@ -114,8 +120,12 @@ internal static class Cli
                     {
                         Executable = executable, Arguments = agent is null ? commandArgs.Skip(1).ToArray() : [],
                         WorkingDirectory = Option("--workspace") ?? Directory.GetCurrentDirectory(), Task = Option("--task"),
+                        Environment = Values("--env").Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(
+                            name => name, name => Environment.GetEnvironmentVariable(name)
+                                ?? throw new ArgumentException($"Environment variable is not set: {name}")),
                         Policy = new() { Mode = observationOnly ? ExecutionMode.ObservationOnly : ExecutionMode.Enforced,
-                            AllowNetwork = options.Contains("--allow-network"), RequireDenialCapture = options.Contains("--require-denial-capture") }
+                            AllowNetwork = options.Contains("--allow-network"), RequireDenialCapture = options.Contains("--require-denial-capture"),
+                            ReadOnlyPaths = Values("--read-only"), WritablePaths = Values("--writable"), DeniedPaths = Values("--deny") }
                     };
                     ILocalAnalyzer? analyzer = null;
                     if (Option("--model-endpoint") is { } endpoint)
