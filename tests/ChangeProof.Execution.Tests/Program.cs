@@ -18,6 +18,7 @@ if (args.FirstOrDefault() == "--fixture-secrets")
     await Task.Delay(100);
     Console.WriteLine("secret");
     Console.WriteLine(Environment.GetEnvironmentVariable("CHANGEPROOF_TEST_SECRET") is null ? "ENV_CLEARED" : "ENV_LEAK");
+    Console.WriteLine("""{"params":{"content":{"text":"token=synthetic-secret"}},"apiKey":"synthetic-key"}""");
     return 0;
 }
 
@@ -45,12 +46,20 @@ try
         return await CopilotProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
     if (args.FirstOrDefault() == "--codex-probe")
         return await CodexProbe.RunAsync(workspace, reports, args.Skip(1).FirstOrDefault(a => !a.StartsWith("--")), args.Contains("--isolated-gui"));
-    if (args.FirstOrDefault() == "--local-model-probe")
+    if (args.FirstOrDefault() is "--local-model-probe" or "--local-model-adapter-probe")
     {
         if (args.Length != 4) throw new ArgumentException("Specify --local-model-probe <copilot.exe> <http://127.0.0.1:port/v1> <model>.");
-        return await CopilotProbe.RunAsync(workspace, reports, args[1], localEndpoint: new Uri(args[2]), localModel: args[3]);
+        return await CopilotProbe.RunAsync(workspace, reports, args[1], localEndpoint: new Uri(args[2]), localModel: args[3],
+            useAdapter: args[0] == "--local-model-adapter-probe");
+    }
+    if (args.FirstOrDefault() == "--enforced-local-model-probe")
+    {
+        if (args.Length != 4) throw new ArgumentException("Specify --enforced-local-model-probe <copilot.exe> <http://127.0.0.1:port/v1> <model>.");
+        return await CopilotProbe.RunAsync(workspace, reports, args[1], isolatedGui: true,
+            localEndpoint: new Uri(args[2]), localModel: args[3], enforceLocal: true);
     }
     var observation = new ObservationOnlyBackend();
+    await AcpFixtures.RunAsync(Check);
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
     var capability = native.GetCapability();
@@ -118,6 +127,10 @@ try
             "secret split across native reads redacted as one line");
         Check(redacted.Contains("ENV_CLEARED") && !redacted.Contains("ENV_LEAK"),
             "unpermitted parent environment is not inherited");
+        using var jsonOutput = System.Text.Json.JsonDocument.Parse(events.Single(e => e.Kind == "stdout" && e.Message.StartsWith('{')).Message);
+        Check(jsonOutput.RootElement.GetProperty("apiKey").GetString() == "[REDACTED]" &&
+            jsonOutput.RootElement.GetProperty("params").GetProperty("content").GetProperty("text").GetString() == "token=[REDACTED]",
+            "structured stream redaction preserves valid protocol JSON");
     }
     finally { Environment.SetEnvironmentVariable("CHANGEPROOF_TEST_SECRET", null); }
 
