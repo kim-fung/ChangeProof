@@ -1,6 +1,11 @@
+[CmdletBinding(DefaultParameterSetName = 'Development')]
 param(
     [Parameter(Mandatory)][int]$AppPid,
     [Parameter(Mandatory)][string]$ArtifactDirectory,
+    [Parameter(Mandatory, ParameterSetName = 'Installed')][string]$InstalledPackageFullName,
+    [Parameter(Mandatory, ParameterSetName = 'Installed')][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$CandidateSha256,
+    [Parameter(Mandatory, ParameterSetName = 'Installed')][ValidatePattern('^[a-fA-F0-9]{40}$')][string]$CandidateSourceSha,
+    [Parameter(Mandatory, ParameterSetName = 'Installed')][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$CandidateDesktopSha256,
     [switch]$AttemptKeyboard
 )
 $ErrorActionPreference = 'Stop'
@@ -14,12 +19,17 @@ $results = [Collections.Generic.List[object]]::new()
 $appearance = [Collections.Generic.List[object]]::new()
 $originalTheme = $null
 $privacyDialogOpen = $false
+$target = 'local development registration, not a clean installed MSIX'
+$uiActive = $false
 function Checked([string[]]$Arguments) {
     $output = @(& winapp @Arguments 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "winapp failed: $($Arguments -join ' ')`n$($output -join "`n")" }
     $output
 }
-function UI([string[]]$Arguments) { Checked (@('ui') + $Arguments + @('-a', "$AppPid")) }
+function UI([string[]]$Arguments) {
+    $script:uiActive = $true
+    Checked (@('ui') + $Arguments + @('-a', "$AppPid"))
+}
 function Property([string]$Id) { UI @('get-property', $Id, '--json') | ConvertFrom-Json }
 function Check([string]$Name, [scriptblock]$Action) {
     & $Action | Out-Null
@@ -39,6 +49,16 @@ function Theme([string]$Name) {
     if ($value.text -cne $Name) { throw "Wrong app-scoped appearance selection: $($value.text)" }
 }
 try {
+    if ($PSCmdlet.ParameterSetName -eq 'Installed') {
+        $target = 'installed target not yet verified'
+        $package = Get-AppxPackage -Name 'ChangeProof.Desktop' -ErrorAction Stop
+        if (@($package).Count -ne 1 -or $package.PackageFullName -cne $InstalledPackageFullName -or
+            (Get-Process -Id $AppPid -ErrorAction Stop).Path -ine (Join-Path $package.InstallLocation 'ChangeProof.Desktop.exe') -or
+            (Get-FileHash -LiteralPath (Join-Path $package.InstallLocation 'ChangeProof.Desktop.dll')).Hash -ine $CandidateDesktopSha256) {
+            throw 'PID or installed assembly does not match the lifecycle candidate.'
+        }
+        $target = 'installed candidate verified against lifecycle package and desktop assembly'
+    }
     UI @('invoke', 'NewSessionNav') | Out-Null
     Check 'New-session app controls expose names and native roles' {
         foreach ($id in @('Workspace', 'BrowseWorkspace', 'AgentChoice', 'Executable', 'Arguments',
@@ -57,11 +77,11 @@ try {
             $results.Add(@{ name = 'Keyboard Tab from workspace reaches Browse'; status = 'verified'; evidenceClass = 'Actual input plus UIA focus, not visual focus-ring review' })
         } catch {
             if ("$_" -match 'No interactive desktop|session is locked|secure desktop') {
-                $results.Add(@{ name = 'Keyboard-only workflow and visible focus'; status = 'not-run'; detail = 'Interactive desktop is locked/unavailable; no alternate input route attempted.' })
+                $results.Add(@{ name = 'Keyboard Tab from workspace reaches Browse'; status = 'not-run'; detail = 'Interactive desktop is locked/unavailable; no alternate input route attempted.' })
             } else { throw }
         }
     } else {
-        $results.Add(@{ name = 'Keyboard-only workflow and visible focus'; status = 'not-run'; detail = 'Run with -AttemptKeyboard on an approved unlocked test desktop.' })
+        $results.Add(@{ name = 'Keyboard Tab from workspace reaches Browse'; status = 'not-run'; detail = 'Run with -AttemptKeyboard on an approved unlocked test desktop.' })
     }
     Check 'Validation dialog names its Close button and assigns default keyboard focus' {
         UI @('set-value', 'Workspace', '') | Out-Null
@@ -79,8 +99,10 @@ try {
         Theme $theme
         Check "$theme selection, incomplete-coverage workflow and native export (UIA only)" {
             $color = (Property 'ModelEndpoint').properties.ForegroundColor
+            if ([string]::IsNullOrWhiteSpace($color) -or $color -eq 'Unavailable') { throw "$theme text color is unavailable." }
             $appearance.Add(@{ theme = $theme; editForegroundColor = $color })
             $directory = Join-Path $ArtifactDirectory $theme.ToLowerInvariant()
+            Checked @('ui', 'yield') | Out-Null
             & (Join-Path $PSScriptRoot 'collector-ui-tests.ps1') -AppPid $AppPid -ArtifactDirectory $directory
             if ($LASTEXITCODE -ne 0) { throw "$theme collector/export UI check failed." }
             $warning = Property 'SnapshotCoverage'
@@ -101,29 +123,33 @@ try {
             $script:privacyDialogOpen = $false
         }
     }
-    if ($appearance.Count -ne 2 -or $appearance[0].editForegroundColor -eq 'Unavailable' -or
-        $appearance[0].editForegroundColor -eq $appearance[1].editForegroundColor) {
+    if ($appearance.Count -ne 2 -or $appearance[0].editForegroundColor -eq $appearance[1].editForegroundColor) {
         throw 'App-scoped Light/Dark did not produce different inspectable text colors.'
-    }
-    foreach ($name in @('Light/Dark visual layout, contrast and focus-ring review', 'System High Contrast workflow', 'Attended screen-reader names, roles and announcements')) {
-        $results.Add(@{ name = $name; status = 'not-run'; detail = 'Requires an approved interactive test target. UIA/name/color proxies are not a pass; shared-host accessibility settings are unchanged.' })
     }
 } catch {
     $results.Add(@{ name = 'Accessibility proxy acceptance'; status = 'failed'; detail = "$_" })
 } finally {
+    foreach ($name in @('Complete keyboard-only workflow and visible focus', 'Light/Dark visual layout and contrast', 'System High Contrast workflow', 'Attended screen-reader names, roles and announcements')) {
+        $results.Add(@{ name = $name; status = 'not-run'; detail = 'Record separately during attended review. Tab, UIA properties and colors do not prove this outcome.' })
+    }
     try {
         if ($privacyDialogOpen) { UI @('invoke', 'CloseButton') | Out-Null }
         if ($originalTheme) {
             Theme $originalTheme
             UI @('invoke', 'SaveSettings') | Out-Null
         }
-        Checked @('ui', 'yield') | Out-Null
+        if ($uiActive) { Checked @('ui', 'yield') | Out-Null }
     } catch { $results.Add(@{ name = 'Restore original app appearance/release workflow'; status = 'failed'; detail = "$_" }) }
     $env:WINAPP_UI_WORKFLOW_ID = $previousWorkflow
     [ordered]@{
-        target = 'local development registration, not a clean installed MSIX'; appPid = $AppPid
+        target = $target; appPid = $AppPid; installedPackageFullName = $InstalledPackageFullName
+        candidateSha256FromLifecycle = $CandidateSha256; candidateSourceSha = $CandidateSourceSha
+        candidateDesktopSha256 = $CandidateDesktopSha256
+        osVersion = [Environment]::OSVersion.Version.ToString()
+        architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
         actualScreenReaderRun = $false; visualReviewPassed = $false
         appearanceProperties = @($appearance.ToArray()); results = @($results.ToArray())
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'accessibility-results.json')
 }
 if (@($results | Where-Object status -eq 'failed').Count) { exit 1 }
+exit 0

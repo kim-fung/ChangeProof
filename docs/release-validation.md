@@ -456,11 +456,14 @@ unlocked interactive desktop for keyboard/visual/High Contrast and attended AT.
 The coordinator owns that unanswered target/trust decision. Do not retry it by
 altering the shared development host.
 
-After that separate approval/provisioning, copy the exact package pair and
-repository test scripts to the target, verify their pins, and run in PowerShell 7:
+After that separate approval/provisioning, the following **rehearsal only**
+example applies to the original, unexpired, already trusted test pair, if
+available. Copy the pinned files and desktop test scripts to the approved guest.
+Run as the non-elevated test user in PowerShell 7 with WinApp CLI on PATH:
 
 ```powershell
 $checks = @{
+    RunKind = 'Rehearsal'
     PriorPackage = 'C:\Qualification\ChangeProof-0.1.0.0-qualification-win-x64-TEST-SIGNED.msix'
     CandidatePackage = 'C:\Qualification\ChangeProof-0.1.0.1-qualification-win-x64-TEST-SIGNED.msix'
     PriorSha256 = 'DAF721F187C5FEEC8B6AAA77055AE858AE41C04CFDEA7A3922960374D06F08D3'
@@ -481,3 +484,95 @@ The complete lifecycle harness is prepared and syntax/selector checked but has
 state if any later check fails; do not manufacture a clean target by deleting
 unknown packages or history. The separate accessibility script labels its
 UIA-only evidence explicitly and cannot certify attended AT or visual review.
+
+## Integrated installer and accessibility gate
+
+**Blocked pending an approved guest and signed integrated pair.** The rehearsal
+and disabled-selector staging builds both use candidate version `0.1.0.1`.
+Neither the signed rehearsal nor the unsigned staging package (SHA-256
+`CF6EF0C4669CAFE0B3CACEAE487C6843722269789C6434C5FEEDAC32C69ED08C`)
+qualifies the final integration. The rehearsal key was deleted; even before
+expiry it cannot sign a new candidate. Obtain a new compatible pair from an
+approved signer, with one pinned signer, the same identity and an increasing
+version. Production requires an approved release-publisher signing service,
+not a test certificate. Do not send private keys to the guest.
+
+Record both clean source SHAs, build flags, SDK, harness revision and package
+hashes in the build record. Independently pin the root `ChangeProof.Desktop.dll`
+from the **qualification-enabled build**, not a DLL selected on the guest.
+Both the candidate and its installed app are checked against this pin. The
+candidate must also contain `ChangeProof.ModelHost.dll` and the root companion
+manifest with SHA-256
+`256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18`.
+Inspection of this inventory and the generated minimum OS (`10.0.22000.0`)
+does not establish signing, deployment, companion installation or live editing.
+The older prior package may have a lower minimum OS.
+
+Offline harness checks require no guest, UI, MSIX or certificate. The first
+uses synthetic ZIP entries, the checked-in companion manifest and refusal
+controls; the second checks export completion:
+
+```powershell
+pwsh -NoProfile -NonInteractive -File .\src\ChangeProof.Desktop\Tests\installer-support-tests.ps1
+pwsh -NoProfile -NonInteractive -File .\src\ChangeProof.Desktop\Tests\export-support-tests.ps1
+```
+
+Only after explicit approval for the **specific clean Windows 11 x64 guest**
+and any guest-only trust provisioning, use a fresh image and unlocked console.
+Keep the test workspace and artifacts outside package storage. Use the same
+two invocations as above (`-PreflightOnly`, then a fresh output directory
+and `-DisposableTargetAcknowledged`), replacing the **entire** rehearsal
+hashtable with these values from the approved build and guest records:
+
+```powershell
+$checks = @{
+    RunKind = 'Integrated'
+    PriorPackage = '<absolute prior signed MSIX path>'
+    CandidatePackage = '<absolute integrated signed MSIX path>'
+    PriorSha256 = '<prior signed MSIX SHA-256>'
+    CandidateSha256 = '<integrated signed MSIX SHA-256>'
+    PriorSourceSha = '<40 hex characters>'
+    CandidateSourceSha = '<40 hex characters>'
+    CandidateDesktopSha256 = '<integrated desktop DLL SHA-256>'
+    SignerThumbprint = '<approved signer thumbprint>'
+    ExpectedComputerName = '<approved guest name>'
+    TargetProvenance = '<approved clean image ID and creation record>'
+    ArtifactDirectory = 'C:\Qualification\fresh-integrated-preflight'
+}
+```
+
+The lifecycle installs and launches the prior package by AUMID, creates a
+synthetic receipt, upgrades in place and compares the prior and reopened export
+hashes. It then runs `accessibility-ui-tests.ps1 -AttemptKeyboard` against the
+upgraded process and yields the desktop **before uninstall**. Verify the
+recorded package and process still match. Do not use the prior fixture workspace
+for manual tests. Keep a separate attended record for each of Light, Dark and
+a guest-only Windows High Contrast theme:
+
+1. Use only the keyboard (Tab, Shift+Tab, arrows, Space, Enter and Escape).
+   Navigate New session, browse/cancel, trigger empty-workspace validation,
+   and check initial focus, confinement and return focus in each dialog.
+   Inspect the integrated scope picker, permission wording and cancellation
+   without granting a live agent run. Record any inaccessible or missing controls.
+2. In a fresh disposable folder run the synthetic `cmd.exe` observation-only
+   fixture from `collector-ui-tests.ps1`, with model review and ACP off. Check
+   boundary consent, live activity, receipt, history reopening, privacy review,
+   cancel and save. Inspect focus visibility, contrast, clipping and reflow at
+   each step. A changed color property or one automated Tab is not this test.
+3. With actual Narrator or NVDA active, record the reader/version and what was
+   heard for names, roles, states, dynamic status/errors, dialogs and receipt
+   warnings. Compare speech to the displayed text. Do not infer speech from UIA.
+
+Finish all sessions, restore guest settings and close ChangeProof. Type `UNINSTALL` only to
+authorize continuing the already approved removal, **not** to mark any attended
+case passed. Anything else stops removal. The harness checks package absence
+and compares both external fixture files and workspace membership with the
+pre-upgrade state. This is a prior clean install plus an integrated upgrade,
+not a separate fresh installation of the candidate.
+
+Keep `lifecycle-results.json`, `installed-accessibility\accessibility-results.json`
+and the operator's observations separate. A zero exit code is not a gate
+verdict. For each case report `PASS`, `FAIL`, `BLOCKED` or `NOT RUN`, the exact
+source and signed package hashes, OS build/architecture, redacted evidence and
+any missing approval or resource. A skipped case needs its own result. Keep raw
+diagnostics, machine names, paths, UI trees, exports and receipts local.
