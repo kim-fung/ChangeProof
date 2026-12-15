@@ -20,6 +20,7 @@ public sealed class SessionHistory : ObservableObject
     private string search = "";
     private string? currentCursor;
     private string? nextCursor;
+    private bool reloaded;
     private IReadOnlyList<SessionRow> rows = [];
 
     public SessionHistory(SessionStore store)
@@ -45,7 +46,7 @@ public sealed class SessionHistory : ObservableObject
     public bool CanGoForward => pending is null && nextCursor is not null;
     public string PageStatus => pending is not null ? "Loading history..."
         : NeedsRefresh ? "Select Refresh to search."
-        : $"Page {previous.Count + 1} | {Rows.Count} sessions";
+        : (reloaded ? "History changed. " : "") + $"Page {previous.Count + 1} | {Rows.Count} sessions";
 
     public void CancelPending()
     {
@@ -58,6 +59,7 @@ public sealed class SessionHistory : ObservableObject
     {
         previous.Clear();
         currentCursor = nextCursor = null;
+        reloaded = false;
         NeedsRefresh = true;
         Rows = [];
         CancelPending();
@@ -75,14 +77,27 @@ public sealed class SessionHistory : ObservableObject
     private Task LoadPageAsync(string? cursor, bool back = false)
     {
         var query = Search;
-        return ReadAsync(token => list(query, cursor, token), page =>
+        return ReadAsync(async token =>
         {
-            if (back) previous.Pop();
+            var page = await list(query, cursor, token);
+            // Another process may have removed every remaining match since we loaded the last page.
+            var restart = cursor is not null && page.Items.Count == 0;
+            if (restart)
+            {
+                token.ThrowIfCancellationRequested();
+                page = await list(query, null, token);
+            }
+            return (page, restart);
+        }, result =>
+        {
+            reloaded = result.restart;
+            if (reloaded) previous.Clear();
+            else if (back) previous.Pop();
             else if (cursor is not null) previous.Push(currentCursor);
-            currentCursor = cursor;
-            nextCursor = page.NextCursor;
+            currentCursor = reloaded ? null : cursor;
+            nextCursor = result.page.NextCursor;
             NeedsRefresh = false;
-            Rows = page.Items.Select(item => new SessionRow(item)).ToArray();
+            Rows = result.page.Items.Select(item => new SessionRow(item)).ToArray();
         });
     }
 
@@ -114,11 +129,15 @@ public sealed class SessionHistory : ObservableObject
             pending = null;
             apply(value);
         }
-        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception error) when (request.IsCancellationRequested)
+        {
+            // A superseded SQLite read may fault instead of noticing cancellation. Current errors still propagate.
+            System.Diagnostics.Debug.WriteLine($"Discarded obsolete history read: {error.GetType().Name}.");
+        }
         finally
         {
             if (pending == request) pending = null;
-            NotifyNavigation();
+            if (!request.IsCancellationRequested) NotifyNavigation();
         }
     }
 

@@ -122,6 +122,10 @@ public sealed class StorageTests : IDisposable
         };
         await store.SaveAsync(receipt);
         await store.SaveAsync(new() { Id = "other", Summary = "15XXdone" });
+        var all = await store.ListSummariesAsync("");
+        Assert.Equal(2, all.Items.Count);
+        Assert.Equal((await store.ListAsync("")).Select(r => r.Id), all.Items.Select(r => r.Id));
+        Assert.Empty((await store.ListSummariesAsync(" 15XXdone")).Items);
         var page = await store.ListSummariesAsync("15%_DONE", limit: 1);
         var row = Assert.Single(page.Items);
         Assert.Equal(receipt.Id, row.Id);

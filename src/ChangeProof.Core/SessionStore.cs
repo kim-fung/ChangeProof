@@ -97,7 +97,7 @@ public sealed class SessionStore
             WHERE $search IS NULL OR instr(lower(receipt), lower($search)) > 0
             ORDER BY started_at DESC, id;
             """;
-        command.Parameters.AddWithValue("$search", (object?)search ?? DBNull.Value);
+        command.Parameters.AddWithValue("$search", string.IsNullOrEmpty(search) ? DBNull.Value : search);
         var receipts = new List<SessionReceipt>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -126,7 +126,7 @@ public sealed class SessionStore
             """;
         command.Parameters.AddWithValue("$ticks", ticks);
         command.Parameters.AddWithValue("$id", id);
-        command.Parameters.AddWithValue("$search", (object?)search ?? DBNull.Value);
+        command.Parameters.AddWithValue("$search", string.IsNullOrEmpty(search) ? DBNull.Value : search);
         command.Parameters.AddWithValue("$take", limit + 1);
         var items = new List<SessionSummary>(limit);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

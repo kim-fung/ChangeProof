@@ -146,7 +146,6 @@ public sealed partial class MainPage : Page
                     throw new InvalidOperationException("The UI dispatcher is unavailable.");
                 return Task.CompletedTask;
             }, sessionInput, token));
-            History.Reset();
             ViewModel.SelectReceipt(receipt);
             ViewModel.Status = $"Session {receipt.Status}. {receipt.Changes.Count} workspace changes recorded. " +
                 (receipt.Contained ? "Contained execution." : "Not contained.");
@@ -154,6 +153,8 @@ public sealed partial class MainPage : Page
         }
         finally
         {
+            // Failed saves can still leave a newer partial checkpoint to discover.
+            History.Reset();
             sessionInput?.Dispose();
             sessionInput = null;
             runCancellation?.Dispose();

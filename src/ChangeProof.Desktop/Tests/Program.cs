@@ -166,6 +166,14 @@ try
     catch (InvalidOperationException error) when (error.Message.Contains("no longer available")) { count++; }
     Require(history.NeedsRefresh && history.Rows.Count == 0 && !vm.HasReceipt && vm.Checks is null,
         "A deleted receipt must not leave a stale row or active checks.");
+    history.Search = "";
+    await history.RefreshAsync();
+    Require(history.CanGoForward, "Clearing search must list all remaining sessions.");
+    await new SessionStore(historyStore.Root).DeleteAsync("row-50");
+    await history.NextAsync();
+    Require(history.Rows.Count == 50 && !history.CanGoBack && !history.CanGoForward &&
+        history.PageStatus.Contains("History changed") && history.Rows[0].Summary.Id == "row-00",
+        "Deleting the entire next page from a second store must return to a fresh first page.");
 
     var slowPage = new TaskCompletionSource<SessionSummaryPage>(TaskCreationOptions.RunContinuationsAsynchronously);
     var pageStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -216,6 +224,25 @@ try
     cancelled.CancelPending();
     await leaving;
     Require(!vm.HasReceipt && cancelled.Rows.Count == 2, "Navigating away must cancel opening, not discard the current page.");
+
+    var failedRead = new TaskCompletionSource<SessionReceipt?>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var failedReadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var errors = new SessionHistory((_, _, _) => Task.FromResult(timely), (id, _) =>
+    {
+        if (id == "fast") return Task.FromResult<SessionReceipt?>(retained with { Id = id });
+        failedReadStarted.TrySetResult();
+        return failedRead.Task;
+    });
+    await errors.RefreshAsync();
+    var obsoleteFailure = errors.OpenAsync(errors.Rows[0], vm.SelectReceipt);
+    await failedReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    await errors.OpenAsync(errors.Rows[1], vm.SelectReceipt);
+    failedRead.SetException(new IOException("fixture read failure"));
+    await obsoleteFailure;
+    Require(vm.SelectedReceipt?.Id == "fast", "An obsolete read failure must not surface over the latest selection.");
+    try { await errors.OpenAsync(errors.Rows[0], vm.SelectReceipt); throw new Exception("Active read failure hidden."); }
+    catch (IOException error) when (error.Message == "fixture read failure") { count++; }
+    vm.ClearReceipt();
 
     vm.AddEvent(new EvidenceEvent { Kind = "stdout", Message = new string('x', 110_000) });
     Require(vm.Output.Length < 100_000 && vm.Output.Contains("omitted"), "Live output must be bounded and disclose truncation.");
