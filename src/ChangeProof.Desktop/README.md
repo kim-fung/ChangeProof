@@ -193,14 +193,27 @@ picker-created file is not proof that the app finished exporting a receipt.
 `Tests\installer-lifecycle.ps1` is an **approved disposable Windows 11 x64 target**
 harness, not a way to turn a shared development machine into a clean target.
 It requires exact prior/candidate SHA-256 values, an already-trusted pinned
-signer, the expected computer name and separately recorded image provenance.
+signer, the expected computer name, separately recorded image provenance and
+a non-elevated test user. The generated candidate must require build 22000.
 It never imports a certificate or deletes existing user history to make a target
 appear clean. `-PreflightOnly` makes no installation changes; actual lifecycle
 execution additionally requires `-DisposableTargetAcknowledged`. It exercises
 installed AUMID activation, a real prior receipt, an increasing-version upgrade,
-byte-identical receipt export from upgraded history, and uninstall while
-preserving the external synthetic workspace. The lifecycle remains **not-run**
-until the target and any guest-only certificate trust are approved.
+byte-identical receipt export from upgraded history and preservation of the
+external fixture files across removal.
+
+The default **rehearsal** does not pause before removal. For a newly signed
+ordinary preview pair, [attended preview checks](../../docs/release-validation.md#attended-preview-checkpoint)
+require `-AttendedPreview`, both source revisions and an independent desktop
+assembly hash on both invocations. The harness verifies the installed candidate,
+runs the UIA checks, then yields to the operator before removal. Closing the
+app and typing `UNINSTALL` permits removal only, not an accessibility verdict.
+Neither mode qualifies the separate experimental package. The installed
+lifecycle and attended checks remain **not-run**.
+
+Run `pwsh -NoProfile -NonInteractive -File .\src\ChangeProof.Desktop\Tests\installer-support-tests.ps1`
+from the repository root for synthetic inventory, identity, preservation,
+handoff and refusal controls without deployment, trust changes or live UI.
 
 See [the dated qualification record](../../docs/release-validation.md#installer-and-accessibility-qualification-2026-12-11)
 for the test-signed pair, hashes, cryptographic controls, actual results and

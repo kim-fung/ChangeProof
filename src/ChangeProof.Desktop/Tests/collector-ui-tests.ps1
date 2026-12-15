@@ -5,8 +5,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot 'export-support.ps1')
-$previousWorkflow = $env:WINAPP_UI_WORKFLOW_ID
-$env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
 $ArtifactDirectory = [IO.Path]::GetFullPath($ArtifactDirectory)
 $workspace = Join-Path $ArtifactDirectory 'workspace'
 if (Test-Path -LiteralPath $workspace) { throw 'Use a fresh collector fixture directory.' }
@@ -21,6 +19,8 @@ function Checked([string[]]$Arguments) {
     $output
 }
 function UI([string[]]$Arguments) { Checked (@('ui') + $Arguments + @('-a', "$AppPid")) }
+$previousWorkflow = $env:WINAPP_UI_WORKFLOW_ID
+$env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
 try {
     $main = @(UI @('list-windows', '--json') | ConvertFrom-Json) | Where-Object title -eq 'ChangeProof' | Select-Object -First 1
     if (-not $main) { throw 'No real ChangeProof window.' }
@@ -69,7 +69,8 @@ try {
 } catch {
     $results.Add(@{ name = 'Incomplete collector coverage acceptance'; status = 'FAIL'; detail = "$_" })
 } finally {
-    $lockedFile.Dispose()
+    try { $lockedFile.Dispose() }
+    catch { $results.Add(@{ name = 'Close fixture file'; status = 'FAIL'; detail = "$_" }) }
     try { Checked @('ui', 'yield') | Out-Null }
     catch { $results.Add(@{ name = 'Release UI workflow'; status = 'FAIL'; detail = "$_" }) }
     $env:WINAPP_UI_WORKFLOW_ID = $previousWorkflow
@@ -78,3 +79,4 @@ try {
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'test-results.json')
 }
 if ($failed) { exit 1 }
+exit 0

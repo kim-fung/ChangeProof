@@ -682,3 +682,69 @@ The complete lifecycle harness is prepared and syntax/selector checked but has
 state if any later check fails; do not manufacture a clean target by deleting
 unknown packages or history. The separate accessibility script labels its
 UIA-only evidence explicitly and cannot certify attended AT or visual review.
+
+### Attended preview checkpoint
+
+The [preview lifecycle harness](../src/ChangeProof.Desktop/Tests/installer-lifecycle.ps1)
+has two modes. The historical invocation above is a **rehearsal**: after a
+successful upgrade and receipt comparison it proceeds to removal without an
+attended pause. The optional checkpoint below is for a separately approved,
+signed **ordinary preview** upgrade pair. Neither mode qualifies the
+[experimental integrated build][installed]. No installation, approval of a
+signer or attended pass follows from these script changes.
+
+Run the offline controls first. They use synthetic archive entries, mock
+identities and negative entry-point checks, not installed packages or real UI:
+
+```powershell
+pwsh -NoProfile -NonInteractive -File .\src\ChangeProof.Desktop\Tests\installer-support-tests.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Installer controls failed' }
+pwsh -NoProfile -NonInteractive -File .\src\ChangeProof.Desktop\Tests\export-support-tests.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Export controls failed' }
+```
+
+For an actual run, use an approved clean, unlocked Windows 11 x64 guest as a
+non-elevated user. Any required certificate trust must be separately approved
+and provisioned **only in that guest**. Take both full commit IDs, the signed
+package hashes, the signer thumbprint and the candidate `ChangeProof.Desktop.dll`
+SHA-256 from independent build records. A supplied source ID is provenance
+metadata, not proof that the package came from that commit. Do not reuse the
+historical pins or derive the expected hash from the installed copy.
+
+Use the following in an interactive PowerShell 7 console after setting the
+variables from those records. Use separate fresh artifact directories:
+
+```powershell
+$checks = @{
+    PriorPackage = $priorMsix; CandidatePackage = $candidateMsix
+    PriorSha256 = $priorPackageHash; CandidateSha256 = $candidatePackageHash
+    SignerThumbprint = $approvedSignerThumbprint
+    ExpectedComputerName = $guestName; TargetProvenance = $imageRecord
+    AttendedPreview = $true
+    PriorSourceSha = $priorCommit; CandidateSourceSha = $candidateCommit
+    CandidateDesktopSha256 = $candidateDesktopHash
+}
+$harness = '.\src\ChangeProof.Desktop\Tests\installer-lifecycle.ps1'
+& $harness @checks -ArtifactDirectory $preflightDirectory -PreflightOnly
+if ($LASTEXITCODE -ne 0) { throw 'Preflight failed; do not install.' }
+& $harness @checks -ArtifactDirectory $runDirectory -DisposableTargetAcknowledged
+if ($LASTEXITCODE -ne 0) { throw 'Keep the guest and evidence for inspection.' }
+```
+
+The harness rechecks package hashes before installation and upgrade, verifies
+installed identity and executable/assembly hashes, and compares the original
+and reopened receipt bytes. Installed UI Automation checks target the candidate
+PID and assembly. They release the UI workflow before handoff. Record actual
+keyboard-only navigation, visible focus, dialogs, Narrator or NVDA speech,
+Light/Dark layout and guest High Contrast separately against that candidate.
+A Tab focus check, a named control or different UIA colors cannot establish
+those outcomes.
+
+Finish all sessions, restore guest settings and close the app yourself. Type
+`UNINSTALL` only to authorize removal. An interrupted or declined handoff
+does not stop the operator's app or remove the package. A changed identity,
+running candidate or altered fixture blocks removal. Check `lifecycle-results.json`
+for the package, signer, source and receipt pins and external fixture hashes
+(`locked.txt`, then `observable.txt` in each workspace). Keep the installed
+accessibility report and manual observations separate. Preserve all evidence
+locally and review it for sensitive content before sharing.
