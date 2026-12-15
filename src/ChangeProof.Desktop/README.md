@@ -32,6 +32,21 @@ Do not share a registered layout between configurations or architectures.
 - Appearance and retention preference are saved locally. Retention deletion
   requires explicit confirmation, as does deleting an individual receipt.
 
+## Browse local history
+
+Open **Session history** to load up to 50 summaries, newest first. Use
+**Previous** and **Next** to page through results. Enter literal text in
+**Search sessions** and choose **Refresh** to search the full stored receipts
+from the first page. Clear the text and refresh to show all sessions again.
+Refresh also shows newly recorded sessions. Search can match text that is
+not displayed in a row.
+
+Selecting a row reads that receipt from local storage and opens **Review
+receipt**. If another process removed it, refresh the list. Changing search,
+leaving history or selecting a different row prevents a delayed read from
+opening an obsolete result. Explicit deletion and retention reset paging;
+browsing does not change the stored receipts.
+
 ## Check a receipt against a task or claim
 
 After a session finishes, or after reopening it from **Session history**, go

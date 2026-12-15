@@ -21,7 +21,8 @@ internal static class Cli
                     ChangeProof — evidence-backed execution receipts
 
                     run [--workspace PATH] [--agent NAME] [--observation-only] [--task TEXT] -- EXECUTABLE [ARGS...]
-                    sessions list [--search TEXT]
+                    sessions list [--search TEXT] [--summary [--limit N] [--cursor VALUE]]
+                        Default: full receipt array. Summary: items and nextCursor (1-100 rows, default 50).
                     sessions delete ID
                     sessions prune --days DAYS
                     inspect ID
@@ -94,7 +95,37 @@ internal static class Cli
                     }, ReceiptJson.Options));
                     return 0;
                 case "sessions" when args.Length > 1 && args[1] == "list":
-                    Console.WriteLine(JsonSerializer.Serialize(await store.ListAsync(Option("--search"), ct), ReceiptJson.Options));
+                    var summary = false;
+                    for (var i = 2; i < args.Length; i++)
+                    {
+                        switch (args[i])
+                        {
+                            case "--summary":
+                                if (summary) throw new ArgumentException("Duplicate option: --summary");
+                                summary = true;
+                                break;
+                            case "--search" or "--storage" or "--limit" or "--cursor":
+                                i++;
+                                break;
+                            default: throw new ArgumentException("Unexpected sessions list argument. Use --help.");
+                        }
+                    }
+                    var search = Option("--search");
+                    var limitText = Option("--limit");
+                    var cursor = Option("--cursor");
+                    if (!summary)
+                    {
+                        if (limitText is not null || cursor is not null)
+                            throw new ArgumentException("--limit and --cursor require sessions list --summary.");
+                        Console.WriteLine(JsonSerializer.Serialize(await store.ListAsync(search, ct), ReceiptJson.Options));
+                        return 0;
+                    }
+                    var limit = SessionStore.DefaultPageSize;
+                    if (limitText is not null && !int.TryParse(limitText, System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out limit))
+                        throw new ArgumentException($"--limit must be an integer from 1 to {SessionStore.MaximumPageSize}.");
+                    var page = await store.ListSummariesAsync(search, limit, cursor, ct);
+                    Console.WriteLine(JsonSerializer.Serialize(page, ReceiptJson.Options));
                     return 0;
                 case "sessions" when args.Length > 2 && args[1] == "delete":
                     await store.DeleteAsync(args[2], ct);

@@ -134,6 +134,89 @@ try
         "A missing final snapshot must not suggest a clean comparison.");
     vm.ClearReceipt();
     Require(vm.Checks is null && !vm.HasReceipt, "Clearing history selection must remove the review state.");
+
+    var historyStore = new SessionStore(Path.Combine(workspace, "paged-history"));
+    var history = new SessionHistory(historyStore);
+    for (var i = 0; i < 52; i++)
+        await historyStore.SaveAsync(retained with { Id = $"row-{i:00}", Summary = $"search fixture {i:00}" });
+    await history.RefreshAsync();
+    Require(history.Rows.Count == 50 && !history.CanGoBack && history.CanGoForward && !vm.HasReceipt,
+        "The first history page should only hold summaries.");
+    await history.NextAsync();
+    Require(history.Rows.Count == 2 && history.Rows[0].Summary.Id == "row-50" && history.CanGoBack && !history.CanGoForward,
+        "Next must replace the first page, not append to it.");
+    await history.PreviousAsync();
+    Require(history.Rows.Count == 50 && history.Rows[0].Summary.Id == "row-00" && !history.CanGoBack,
+        "Previous should restore the first page.");
+    await history.NextAsync();
+    history.Search = "SEARCH FIXTURE 51";
+    Require(history.Rows.Count == 0 && !history.CanGoBack && !history.CanGoForward && history.NeedsRefresh,
+        "Changing the query must invalidate prior pages.");
+    await history.RefreshAsync();
+    var only = history.Rows.Single();
+    Require(only.Detail.Contains("row-51") && !history.CanGoBack && !history.CanGoForward,
+        "Search must start from the first matching page and preserve the history selector.");
+    await historyStore.SaveAsync(retained with { Id = only.Summary.Id, Summary = "updated after listing" });
+    await history.OpenAsync(only, vm.SelectReceipt);
+    Require(vm.Summary == "updated after listing" && vm.Checks?.RecordedTask == "Edit the app.",
+        "Opening a history row must fetch the current full receipt by ID.");
+    vm.ClearReceipt();
+    await historyStore.DeleteAsync(only.Summary.Id);
+    try { await history.OpenAsync(only, vm.SelectReceipt); throw new Exception("Deleted receipt was selected."); }
+    catch (InvalidOperationException error) when (error.Message.Contains("no longer available")) { count++; }
+    Require(history.NeedsRefresh && history.Rows.Count == 0 && !vm.HasReceipt && vm.Checks is null,
+        "A deleted receipt must not leave a stale row or active checks.");
+
+    var slowPage = new TaskCompletionSource<SessionSummaryPage>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var pageStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var slowOpen = new TaskCompletionSource<SessionReceipt?>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var openStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var timely = new SessionSummaryPage([only.Summary with { Id = "slow" }, only.Summary with { Id = "fast" }], null);
+    var racing = new SessionHistory((query, _, _) =>
+    {
+        if (query == "fresh") return Task.FromResult(timely);
+        pageStarted.SetResult();
+        return slowPage.Task;
+    }, (id, _) =>
+    {
+        if (id == "fast") return Task.FromResult<SessionReceipt?>(retained with { Id = id });
+        openStarted.SetResult();
+        return slowOpen.Task;
+    });
+    var oldPage = racing.RefreshAsync();
+    await pageStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    racing.Search = "fresh";
+    await racing.RefreshAsync();
+    slowPage.SetResult(new([], "obsolete"));
+    await oldPage;
+    Require(racing.Rows.Count == 2 && !racing.CanGoForward, "A late page must not replace fresh search results.");
+    var oldOpen = racing.OpenAsync(racing.Rows[0], vm.SelectReceipt);
+    await openStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    await racing.OpenAsync(racing.Rows[1], vm.SelectReceipt);
+    slowOpen.SetResult(retained with { Id = "slow" });
+    await oldOpen;
+    Require(vm.SelectedReceipt?.Id == "fast", "A delayed selection must not override a newer one.");
+    vm.ClearReceipt();
+    var obsolete = racing.Rows[0];
+    racing.Reset();
+    await racing.OpenAsync(obsolete, vm.SelectReceipt);
+    Require(!vm.HasReceipt && !racing.CanGoBack && !racing.CanGoForward,
+        "Resetting for deletion or retention must invalidate queued selections.");
+
+    var readStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var cancelled = new SessionHistory((_, _, _) => Task.FromResult(timely), async (_, token) =>
+    {
+        readStarted.SetResult();
+        await Task.Delay(TimeSpan.FromSeconds(5), token);
+        return retained;
+    });
+    await cancelled.RefreshAsync();
+    var leaving = cancelled.OpenAsync(cancelled.Rows[0], vm.SelectReceipt);
+    await readStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    cancelled.CancelPending();
+    await leaving;
+    Require(!vm.HasReceipt && cancelled.Rows.Count == 2, "Navigating away must cancel opening, not discard the current page.");
+
     vm.AddEvent(new EvidenceEvent { Kind = "stdout", Message = new string('x', 110_000) });
     Require(vm.Output.Length < 100_000 && vm.Output.Contains("omitted"), "Live output must be bounded and disclose truncation.");
     vm.Output = "";

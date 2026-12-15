@@ -220,12 +220,26 @@ def reopened_listing(cli, root, env, store):
 
 
 def check_inspect(cli, root, env, store, row, session_id, receipt):
-    require(row == session_id or (isinstance(row, dict) and session_id in row.values()),
-            "persisted session absent from listing")
+    require(row == receipt, "legacy sessions list must return the full stored receipt")
     inspected = decode_json("inspect", execute("inspect", [
         *cli, "inspect", session_id, "--storage", str(store),
     ], root, env).stdout)
     require(inspected == receipt, "fresh inspect did not return the original receipt")
+
+
+def check_summary(cli, root, env, store, receipt):
+    listing = [*cli, "sessions", "list", "--storage", str(store)]
+    page = decode_json("summary page", execute("summary page", [
+        *listing, "--summary", "--limit", "1", "--search", receipt["id"],
+    ], root, env).stdout)
+    expected = {key: receipt[key] for key in ("id", "startedAt", "status")}
+    expected.update({key: receipt["launch"][key] for key in ("executable", "workingDirectory")})
+    expected["changeCount"] = len(receipt["changes"])
+    require(page == {"items": [expected], "nextCursor": None}, "incorrect summary shape or unexpected evidence")
+    for flags in (["--limit", "1"], ["--summary", "--limit", "0"],
+                  ["--summary", "--cursor", "invalid"], ["--summary", "--summary"]):
+        result = execute("invalid history options", [*listing, *flags], root, env, expected=2)
+        require(not result.stdout and result.stderr, "invalid options exposed a listing or lacked a diagnostic")
 
 
 def check_exports(cli, root, env, store, session_id, receipt):
@@ -334,7 +348,7 @@ def main():
                         help="create a sanitized, explicitly labeled excerpt from the successful run")
     args = parser.parse_args()
     required = ["setup", "doctor diagnostics", "observed workload", "receipt evidence and coverage",
-                "reopened listing", "persisted inspect", "JSON and Markdown exports"]
+                "reopened listing", "persisted inspect", "bounded history summary", "JSON and Markdown exports"]
     test_refusal = os.name != "nt" or args.expect_refusal
     refusal_cases = ["refusal exit and no-launch marker", "explicit refusal reason"]
     policy_refusal_cases = ["unsupported policy exit and no-launch marker",
@@ -384,6 +398,7 @@ def main():
                 if session_id and row:
                     check("persisted inspect", check_inspect, cli, root, env, store,
                           row, session_id, receipt)
+                    check("bounded history summary", check_summary, cli, root, env, store, receipt)
                     check("JSON and Markdown exports", check_exports, cli, root, env,
                           store, session_id, receipt)
             if test_refusal:

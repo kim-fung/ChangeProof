@@ -49,6 +49,97 @@ public sealed class StorageTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public async Task HistoryRejectsOutOfRangePagesBeforeOpeningStorage(int limit)
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new SessionStore(root).ListSummariesAsync(limit: limit));
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-cursor")]
+    [InlineData("1:")]
+    [InlineData("-1:valid")]
+    [InlineData("3155378976000000000:valid")]
+    [InlineData("1:bad:id")]
+    [InlineData("1:' OR 1=1")]
+    public async Task HistoryRejectsMalformedCursorBeforeOpeningStorage(string cursor)
+    {
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => new SessionStore(root).ListSummariesAsync(cursor: cursor));
+        Assert.Equal("cursor", error.ParamName);
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task SummaryPagesUseTimeAndOrdinalIdAcrossRestartInsertionAndDeletedCursor()
+    {
+        var store = new SessionStore(root);
+        var time = new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.FromHours(-5)).AddTicks(12345);
+        var empty = await store.ListSummariesAsync();
+        Assert.Empty(empty.Items);
+        Assert.Null(empty.NextCursor);
+        foreach (var id in new[] { "b", "a", "B", "A" })
+            await store.SaveAsync(new() { Id = id, StartedAt = time });
+        await store.SaveAsync(new() { Id = "older", StartedAt = time.AddTicks(-1) });
+        var first = await store.ListSummariesAsync(limit: 2);
+        Assert.Equal(["A", "B"], first.Items.Select(x => x.Id));
+        Assert.All(first.Items, row => Assert.True(time.EqualsExact(row.StartedAt)));
+        Assert.NotNull(first.NextCursor);
+        await store.DeleteAsync("B");
+        await store.SaveAsync(new() { Id = "newer", StartedAt = time.AddTicks(1) });
+        await store.SaveAsync(new() { Id = "0", StartedAt = time });
+
+        var next = await new SessionStore(root).ListSummariesAsync(limit: 2, cursor: first.NextCursor);
+        Assert.Equal(["a", "b"], next.Items.Select(x => x.Id));
+        Assert.NotNull(next.NextCursor);
+        var last = await store.ListSummariesAsync(limit: 1, cursor: next.NextCursor);
+        Assert.Equal("older", Assert.Single(last.Items).Id);
+        Assert.Null(last.NextCursor);
+        Assert.Equal((await store.ListAsync()).Select(x => x.Id),
+            (await store.ListSummariesAsync(limit: 100)).Items.Select(x => x.Id));
+    }
+
+    [Fact]
+    public async Task SummarySearchMatchesFullStoredTextButOnlyReturnsRedactedMetadata()
+    {
+        var store = new SessionStore(root);
+        var receipt = new SessionReceipt
+        {
+            Id = "summary",
+            Status = SessionStatus.Interrupted,
+            Launch = new()
+            {
+                Executable = "tool",
+                WorkingDirectory = @"C:\Users\Private Person\project",
+                Task = "private task",
+                Arguments = ["private argument"]
+            },
+            Changes = [Change("diff-row", "private content")],
+            Events = [new() { Kind = "stdout", Message = "private transcript 15%_done" }]
+        };
+        await store.SaveAsync(receipt);
+        await store.SaveAsync(new() { Id = "other", Summary = "15XXdone" });
+        var page = await store.ListSummariesAsync("15%_DONE", limit: 1);
+        var row = Assert.Single(page.Items);
+        Assert.Equal(receipt.Id, row.Id);
+        Assert.Equal(SessionStatus.Interrupted, row.Status);
+        Assert.Equal(@"~\project", row.WorkingDirectory);
+        Assert.Equal(1, row.ChangeCount);
+        Assert.Null(page.NextCursor);
+        var json = JsonSerializer.SerializeToElement(page, ReceiptJson.Options);
+        Assert.Equal(["items", "nextCursor"], json.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["id", "startedAt", "status", "executable", "workingDirectory", "changeCount"],
+            json.GetProperty("items")[0].EnumerateObject().Select(p => p.Name));
+        Assert.DoesNotContain("private", json.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.Single((await store.ListSummariesAsync("PRIVATE CONTENT")).Items);
+        Assert.Empty((await store.ListSummariesAsync("' OR 1=1")).Items);
+        Assert.Equal("private task", (await store.GetAsync(row.Id))!.Launch.Task);
+    }
+
+    [Theory]
     [InlineData("../outside")]
     [InlineData(@"..\outside")]
     [InlineData(@"C:\outside")]

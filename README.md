@@ -120,6 +120,32 @@ its restrictions.
 `--timeout-seconds N` requests wall-clock cancellation (1 to 86400 seconds);
 this is not a CPU or memory quota.
 
+## Browsing session history
+
+`sessions list` still returns an array of full receipts. For a smaller response,
+use `--summary`. This PowerShell example requests the next page only if one exists:
+
+```powershell
+$page = dotnet run --project src\ChangeProof.Cli -- sessions list --summary --limit 50 --search "package.json" | ConvertFrom-Json
+$page.items
+if ($page.nextCursor) {
+    dotnet run --project src\ChangeProof.Cli -- sessions list --summary --limit 50 --search "package.json" --cursor $page.nextCursor
+}
+```
+
+Each page contains `items` and `nextCursor` (a string, or `null` on the last
+page). Each item contains only `id`, `startedAt`, `status`, `executable`,
+`workingDirectory` and `changeCount`. Paths can still be sensitive. Use
+`inspect ID` to review the full receipt, including coverage and limitations.
+`--limit` (1–100, default 50) and `--cursor` require `--summary`.
+
+Results are newest first, then ascending by ID for equal start times. Pass
+the cursor unchanged with the same search and storage directory. It marks
+a position, not a frozen result set: deleting the last row does not invalidate
+it, and newer sessions appear when you restart from the first page. `--search`
+still matches literal text across the entire stored receipt, including fields
+omitted from the summary. A selective search may scan many receipts.
+
 ## Evidence and privacy
 
 * SHA-256 snapshots identify created, modified, deleted, and uniquely inferable

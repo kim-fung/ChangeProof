@@ -119,14 +119,17 @@
             </Grid>
 
             <Grid x:Name="HistoryPanel" Grid.Row="2" Visibility="Collapsed" RowSpacing="12">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <TextBlock Text="Local session history" Style="{StaticResource SubtitleTextBlockStyle}"/>
                 <Grid Grid.Row="1" ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBox Header="Search sessions" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="HistorySearch"/>
+                    <TextBox Header="Search sessions" Text="{x:Bind History.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="HistorySearch"/>
                     <Button Grid.Column="1" Content="Refresh" Click="RefreshHistory" VerticalAlignment="Bottom" AutomationProperties.AutomationId="RefreshHistory"/>
                 </Grid>
-                <ListView x:Name="HistoryList" Grid.Row="2" ItemsSource="{x:Bind ViewModel.Sessions, Mode=OneTime}" SelectionChanged="SelectHistory"
+                <ListView x:Name="HistoryList" Grid.Row="2" ItemsSource="{x:Bind History.Rows, Mode=OneWay}" SelectionChanged="SelectHistory"
                           AutomationProperties.AutomationId="SessionHistory">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:SessionRow">
@@ -137,6 +140,18 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
+                <Grid Grid.Row="3" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="Previous" Click="PreviousHistory" IsEnabled="{x:Bind History.CanGoBack, Mode=OneWay}"
+                            AutomationProperties.AutomationId="PreviousHistory" AutomationProperties.Name="Previous history page"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="{x:Bind History.PageStatus, Mode=OneWay}" AutomationProperties.LiveSetting="Polite"
+                               AutomationProperties.AutomationId="HistoryPageStatus" AutomationProperties.Name="{x:Bind History.PageStatus, Mode=OneWay}"/>
+                    <Button Grid.Column="2" Content="Next" Click="NextHistory" IsEnabled="{x:Bind History.CanGoForward, Mode=OneWay}"
+                            AutomationProperties.AutomationId="NextHistory" AutomationProperties.Name="Next history page"/>
+                </Grid>
             </Grid>
 
             <Grid x:Name="ReviewPanel" Grid.Row="2" Visibility="Collapsed" RowSpacing="10">

@@ -27,7 +27,6 @@ public partial class MainPageViewModel : ObservableObject
     private bool allowNetwork;
     private bool allowIsolatedGui;
     private bool useCopilotAcp;
-    private string search = "";
     private string summary = "Select a session from history or complete a new session.";
     private string receiptHeading = "No session selected";
     private string coverage = "";
@@ -55,7 +54,6 @@ public partial class MainPageViewModel : ObservableObject
     public bool AllowNetwork { get => allowNetwork; set => SetProperty(ref allowNetwork, value); }
     public bool AllowIsolatedGui { get => allowIsolatedGui; set => SetProperty(ref allowIsolatedGui, value); }
     public bool UseCopilotAcp { get => useCopilotAcp; set => SetProperty(ref useCopilotAcp, value); }
-    public string Search { get => search; set => SetProperty(ref search, value); }
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
     public string ReceiptHeading { get => receiptHeading; set => SetProperty(ref receiptHeading, value); }
     public string Coverage { get => coverage; set => SetProperty(ref coverage, value); }
@@ -74,7 +72,6 @@ public partial class MainPageViewModel : ObservableObject
         }
     }
     public ObservableCollection<string> Timeline { get; } = [];
-    public ObservableCollection<SessionRow> Sessions { get; } = [];
     public ObservableCollection<ChangeRow> Changes { get; } = [];
     public SessionReceipt? SelectedReceipt { get; private set; }
     public ReceiptChecks? Checks { get => checks; private set => SetProperty(ref checks, value); }
@@ -220,12 +217,6 @@ public partial class MainPageViewModel : ObservableObject
         }
         return result.ToString();
     }
-}
-
-public sealed record SessionRow(SessionReceipt Receipt)
-{
-    public string Label => $"{Receipt.StartedAt.ToLocalTime():g}  |  {Receipt.Status}  |  {Receipt.Launch.Executable}";
-    public string Detail => $"{Receipt.Launch.WorkingDirectory}  |  {Receipt.Changes.Count} changes  |  {Receipt.Id}";
 }
 
 public sealed record ChangeRow(FileChange Change)

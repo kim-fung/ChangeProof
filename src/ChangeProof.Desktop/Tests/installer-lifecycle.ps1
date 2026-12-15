@@ -190,10 +190,14 @@ try {
             UI @('invoke', 'HistoryNav') | Out-Null
             UI @('set-value', 'HistorySearch', $script:before.id) | Out-Null
             UI @('invoke', 'RefreshHistory') | Out-Null
-            $tree = UI @('inspect', 'SessionHistory', '--json') | ConvertFrom-Json
             function Nodes($items) { foreach ($item in $items) { $item; Nodes $item.children } }
-            $rows = @(Nodes @($tree.windows | ForEach-Object elements) |
-                Where-Object { $_.type -eq 'ListItem' -and $_.name -like "*$($script:before.id)*" })
+            for ($attempt = 0; $attempt -lt 20; $attempt++) {
+                $tree = UI @('inspect', 'SessionHistory', '--json') | ConvertFrom-Json
+                $rows = @(Nodes @($tree.windows | ForEach-Object elements) |
+                    Where-Object { $_.type -eq 'ListItem' -and $_.name -like "*$($script:before.id)*" })
+                if ($rows.Count) { break }
+                Start-Sleep -Milliseconds 250
+            }
             if ($rows.Count -ne 1) { throw 'Prior receipt is not uniquely selectable in upgraded history.' }
             UI @('invoke', $rows[0].selector, '--action', 'select') | Out-Null
             UI @('wait-for', 'ReceiptHeading', '--value', $script:before.id, '--contains', '-t', '5000') | Out-Null

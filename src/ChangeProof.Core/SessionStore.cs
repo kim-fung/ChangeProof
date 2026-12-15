@@ -1,7 +1,12 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace ChangeProof.Core;
+
+public sealed record SessionSummary(string Id, DateTimeOffset StartedAt, SessionStatus Status,
+    string Executable, string WorkingDirectory, int ChangeCount);
+public sealed record SessionSummaryPage(IReadOnlyList<SessionSummary> Items, string? NextCursor);
 
 public sealed class SessionSaveException : IOException
 {
@@ -13,6 +18,9 @@ public sealed class SessionSaveException : IOException
 
 public sealed class SessionStore
 {
+    public const int DefaultPageSize = 50;
+    public const int MaximumPageSize = 100;
+    private const int MaxIdLength = 128;
     private const string RunningDisclosure = "A persisted Running record may still be active or may have been interrupted. Completion and evidence coverage are not established.";
     public string Root { get; }
     private readonly string connectionString;
@@ -97,6 +105,63 @@ public sealed class SessionStore
         return receipts;
     }
 
+    public async Task<SessionSummaryPage> ListSummariesAsync(string? search = null, int limit = DefaultPageSize,
+        string? cursor = null, CancellationToken cancellationToken = default)
+    {
+        if (limit is < 1 or > MaximumPageSize)
+            throw new ArgumentOutOfRangeException(nameof(limit), $"Page size must be between 1 and {MaximumPageSize}.");
+        var (ticks, id) = ParseCursor(cursor);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        // Seek by the stored UTC sort key, not the continued existence of the previous row.
+        command.CommandText = """
+            SELECT id, started_at, status, json_extract(receipt, '$.startedAt'),
+                   json_extract(receipt, '$.launch.executable'), json_extract(receipt, '$.launch.workingDirectory'),
+                   json_array_length(receipt, '$.changes')
+            FROM sessions
+            WHERE started_at <= $ticks AND (started_at < $ticks OR id > $id)
+                AND ($search IS NULL OR instr(lower(receipt), lower($search)) > 0)
+            ORDER BY started_at DESC, id
+            LIMIT $take;
+            """;
+        command.Parameters.AddWithValue("$ticks", ticks);
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$search", (object?)search ?? DBNull.Value);
+        command.Parameters.AddWithValue("$take", limit + 1);
+        var items = new List<SessionSummary>(limit);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (items.Count == limit)
+                return new(items, FormattableString.Invariant($"{ticks}:{id}"));
+            id = reader.GetString(0);
+            ticks = reader.GetInt64(1);
+            if (!ValidId(id) || ticks < 0 || ticks > DateTimeOffset.MaxValue.UtcTicks)
+                throw new InvalidDataException("Stored session ordering key is invalid.");
+            if (!Enum.TryParse<SessionStatus>(reader.GetString(2), true, out var status) || !Enum.IsDefined(status))
+                throw new InvalidDataException("Stored session status is invalid.");
+            items.Add(new(id, reader.GetDateTimeOffset(3), status, Redactor.Redact(reader.GetString(4)),
+                Redactor.Redact(reader.GetString(5)), reader.GetInt32(6)));
+        }
+        return new(items, null);
+    }
+
+    private static (long Ticks, string Id) ParseCursor(string? cursor)
+    {
+        if (cursor is null) return (DateTimeOffset.MaxValue.UtcTicks, "");
+        var separator = cursor.Length <= 19 + 1 + MaxIdLength ? cursor.IndexOf(':') : -1;
+        if (separator is > 0 and <= 19 &&
+            long.TryParse(cursor.AsSpan(0, separator), NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) &&
+            ticks <= DateTimeOffset.MaxValue.UtcTicks &&
+            cursor.AsSpan(0, separator).SequenceEqual(ticks.ToString(CultureInfo.InvariantCulture)))
+        {
+            var id = cursor[(separator + 1)..];
+            if (ValidId(id)) return (ticks, id);
+        }
+        throw new ArgumentException("Invalid history cursor. Use the nextCursor returned by sessions list --summary.", nameof(cursor));
+    }
+
     public async Task<SessionReceipt?> GetAsync(string id, CancellationToken cancellationToken = default)
     {
         ValidateId(id);
@@ -153,7 +218,7 @@ public sealed class SessionStore
                     status TEXT NOT NULL,
                     receipt TEXT NOT NULL
                 );
-                CREATE INDEX IF NOT EXISTS ix_sessions_started ON sessions(started_at DESC);
+                CREATE INDEX IF NOT EXISTS ix_sessions_history ON sessions(started_at DESC, id);
                 """;
             await command.ExecuteNonQueryAsync(cancellationToken);
             return connection;
@@ -180,10 +245,13 @@ public sealed class SessionStore
         };
     }
 
+    private static bool ValidId(string id) =>
+        id.Length is > 0 and <= MaxIdLength && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
     private static void ValidateId(string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        if (id.Length > 128 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
+        if (!ValidId(id))
             throw new ArgumentException("Session IDs may contain only ASCII letters, digits, hyphens and underscores (maximum 128).", nameof(id));
     }
 }

@@ -14,7 +14,8 @@ public sealed partial class MainPage : Page
     public MainPageViewModel ViewModel { get; } = new();
     private readonly string storageRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeProof");
-    private SessionStore store = null!;
+    private readonly SessionStore store;
+    public SessionHistory History { get; }
     private CancellationTokenSource? runCancellation;
     private SessionInput? sessionInput;
     private Task? activeRun;
@@ -22,29 +23,32 @@ public sealed partial class MainPage : Page
 
     public MainPage()
     {
+        store = new SessionStore(storageRoot);
+        History = new SessionHistory(store);
         InitializeComponent();
+        Unloaded += (_, _) => History.CancelPending();
         Loaded += async (_, _) => await GuardAsync(async () =>
         {
             if (initialized) return;
-            store = new SessionStore(storageRoot);
             StoragePath.Text = storageRoot;
             await LoadSettingsAsync();
             UpdateBoundary();
-            await LoadHistoryAsync();
             initialized = true;
             Navigation.SelectedItem = Navigation.MenuItems[0];
         });
     }
 
-    private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private async void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         var target = args.IsSettingsSelected ? "settings" :
             (args.SelectedItem as NavigationViewItem)?.Tag as string ?? "new";
         ShowPanel(target);
+        if (target == "history" && History.NeedsRefresh) await GuardAsync(History.RefreshAsync);
     }
 
     private void ShowPanel(string target)
     {
+        if (target != "history") History.CancelPending();
         NewPanel.Visibility = target == "new" ? Visibility.Visible : Visibility.Collapsed;
         LivePanel.Visibility = target == "live" ? Visibility.Visible : Visibility.Collapsed;
         HistoryPanel.Visibility = target == "history" ? Visibility.Visible : Visibility.Collapsed;
@@ -142,10 +146,10 @@ public sealed partial class MainPage : Page
                     throw new InvalidOperationException("The UI dispatcher is unavailable.");
                 return Task.CompletedTask;
             }, sessionInput, token));
+            History.Reset();
             ViewModel.SelectReceipt(receipt);
             ViewModel.Status = $"Session {receipt.Status}. {receipt.Changes.Count} workspace changes recorded. " +
                 (receipt.Contained ? "Contained execution." : "Not contained.");
-            await LoadHistoryAsync();
             GoTo(3);
         }
         finally
@@ -198,21 +202,37 @@ public sealed partial class MainPage : Page
         ViewModel.Status = "Standard input closed. Waiting for the workload to finish.";
     }
 
-    private async Task LoadHistoryAsync()
-    {
-        var receipts = await store.ListAsync(ViewModel.Search);
-        ViewModel.Sessions.Clear();
-        foreach (var receipt in receipts) ViewModel.Sessions.Add(new(receipt));
-    }
-
     private async void RefreshHistory(object sender, RoutedEventArgs e) =>
-        await GuardAsync(LoadHistoryAsync);
+        await GuardAsync(History.RefreshAsync);
 
-    private void SelectHistory(object sender, SelectionChangedEventArgs e)
+    private async void PreviousHistory(object sender, RoutedEventArgs e) =>
+        await GuardAsync(History.PreviousAsync);
+
+    private async void NextHistory(object sender, RoutedEventArgs e) =>
+        await GuardAsync(History.NextAsync);
+
+    private async void SelectHistory(object sender, SelectionChangedEventArgs e)
     {
         if (HistoryList.SelectedItem is not SessionRow row) return;
-        ViewModel.SelectReceipt(row.Receipt);
-        GoTo(3);
+        HistoryList.SelectedItem = null;
+        ViewModel.ClearReceipt();
+        await GuardAsync(() => History.OpenAsync(row, receipt =>
+        {
+            ViewModel.SelectReceipt(receipt);
+            GoTo(3);
+        }));
+    }
+
+    private async Task UpdateHistoryAsync(Func<Task> update)
+    {
+        Navigation.IsEnabled = false;
+        try
+        {
+            History.Reset();
+            await Task.Run(update);
+            ViewModel.ClearReceipt();
+        }
+        finally { Navigation.IsEnabled = true; }
     }
 
     private void SelectFile(object sender, SelectionChangedEventArgs e)
@@ -269,9 +289,7 @@ public sealed partial class MainPage : Page
         if (await ConfirmAsync("Delete local session?",
             $"Permanently remove receipt {receipt.Id}? Workspace files and separately exported reports are not removed.",
             "Delete session") != ContentDialogResult.Primary) return;
-        await store.DeleteAsync(receipt.Id);
-        ViewModel.ClearReceipt();
-        await LoadHistoryAsync();
+        await UpdateHistoryAsync(() => store.DeleteAsync(receipt.Id));
         ViewModel.Status = $"Deleted local receipt {receipt.Id}.";
         GoTo(2);
     });
@@ -323,9 +341,8 @@ public sealed partial class MainPage : Page
         if (await ConfirmAsync("Apply local retention?",
             $"Permanently delete receipts older than {(int)RetentionDays.Value} days from {storageRoot}? Workspace files are not changed.",
             "Delete old receipts") != ContentDialogResult.Primary) return;
-        await store.ApplyRetentionAsync((int)RetentionDays.Value);
-        ViewModel.ClearReceipt();
-        await LoadHistoryAsync();
+        var days = (int)RetentionDays.Value;
+        await UpdateHistoryAsync(() => store.ApplyRetentionAsync(days));
         ViewModel.Status = "Retention applied to local receipts.";
     });
 
