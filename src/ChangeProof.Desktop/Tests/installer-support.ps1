@@ -50,6 +50,12 @@ function Assert-PreviewUser {
             [Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run as the non-elevated test user.' }
 }
 
+function Assert-AppClosed([string]$Image) {
+    if (@(Get-Process -ErrorAction Stop | Where-Object Path -IEQ $Image).Count) {
+        throw 'An instance of this installed app is still running.'
+    }
+}
+
 function Get-InstalledPreview($Expected, [string]$FullName) {
     $packages = @(Get-AppxPackage -Name 'ChangeProof.Desktop' -ErrorAction Stop)
     $package = $packages[0]
@@ -88,5 +94,12 @@ function Get-CollectorWorkspaceHashes([string]$Workspace) {
     }
     foreach ($name in 'locked.txt', 'observable.txt') {
         (Get-FileHash -LiteralPath (Join-Path $Workspace $name) -Algorithm SHA256 -ErrorAction Stop).Hash
+    }
+}
+
+function Assert-Workspaces([string]$ArtifactDirectory, [Collections.IDictionary]$Workspaces) {
+    foreach ($entry in $Workspaces.GetEnumerator()) {
+        $current = Get-CollectorWorkspaceHashes (Join-Path $ArtifactDirectory $entry.Key)
+        if (($entry.Value -join ':') -cne ($current -join ':')) { throw 'External collector workspace changed.' }
     }
 }

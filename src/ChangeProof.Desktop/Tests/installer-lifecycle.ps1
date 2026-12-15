@@ -69,17 +69,6 @@ function Install-PinnedPackage([string]$Path, $Expected) {
     $Expected.family = $package.PackageFamilyName
     $package
 }
-function Assert-Workspaces {
-    foreach ($entry in $workspaces.GetEnumerator()) {
-        $current = Get-CollectorWorkspaceHashes (Join-Path $ArtifactDirectory $entry.Key)
-        if (($entry.Value -join ':') -cne ($current -join ':')) { throw 'External collector workspace changed.' }
-    }
-    function Assert-AppClosed([string]$Image) {
-        if (@(Get-Process -ErrorAction Stop | Where-Object Path -IEQ $Image).Count) {
-            throw 'An instance of this installed app is still running.'
-        }
-    }
-}
 function Check([string]$Name, [scriptblock]$Action) {
     & $Action | Out-Null
     $results.Add(@{ name = $Name; status = 'verified' })
@@ -215,7 +204,7 @@ try {
             if ($script:afterHash -cne $script:beforeHash) {
                 throw 'Exported prior receipt changed across the package upgrade.'
             }
-            Assert-Workspaces
+            Assert-Workspaces $ArtifactDirectory $workspaces
         }
         Release-Workflow
         if ($AttendedPreview) {
@@ -236,14 +225,14 @@ try {
         }
         Check 'Uninstall removes package while leaving external workspace untouched' {
             if (-not $AttendedPreview) { Stop-OwnedApp }
-            Assert-Workspaces
+            Assert-Workspaces $ArtifactDirectory $workspaces
             Assert-FilePin $CandidatePackage $candidate.sha256
             $current = Get-InstalledPreview $candidate $candidate.packageFullName
             if ($current.PackageFamilyName -cne $prior.family) { throw 'Candidate family changed; refusing removal.' }
             Assert-AppClosed $script:ownedImage
             Remove-AppxPackage -Package $current.PackageFullName -ErrorAction Stop
             if (@(Get-AppxPackage -Name 'ChangeProof.Desktop' -ErrorAction Stop).Count) { throw 'Package remains installed.' }
-            Assert-Workspaces
+            Assert-Workspaces $ArtifactDirectory $workspaces
         }
     }
 } catch {

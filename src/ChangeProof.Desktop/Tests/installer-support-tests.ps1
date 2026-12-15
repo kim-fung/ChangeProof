@@ -38,6 +38,7 @@ function winapp { throw 'Unexpected UI request.' }
 function Add-AppxPackage { throw 'Unexpected install.' }
 function Remove-AppxPackage { throw 'Unexpected uninstall.' }
 function Get-AppxPackage { $fixturePackage }
+function Get-Process { $fixtureProcesses }
 function Read-Host {
     if ($ownedAppPid -ne 0) { throw 'Harness retained process ownership during handoff.' }
     $reply
@@ -68,8 +69,15 @@ try {
         IsDevelopmentMode = $false
     }
     $dll = Join-Path $root.FullName 'ChangeProof.Desktop.dll'
+    $image = Join-Path $root.FullName 'ChangeProof.Desktop.exe'
     [IO.File]::WriteAllText($dll, 'fixture desktop')
-    [IO.File]::WriteAllText((Join-Path $root.FullName 'ChangeProof.Desktop.exe'), 'fixture executable')
+    [IO.File]::WriteAllText($image, 'fixture executable')
+    $fixtureProcesses = @([pscustomobject]@{ Path = Join-Path $root.FullName 'other\ChangeProof.Desktop.exe' })
+    Assert-AppClosed $image
+    $fixtureProcesses += [pscustomobject]@{ Path = $image.ToUpperInvariant() }
+    Assert-Rejected 'still running' { Assert-AppClosed $image }
+    $fixtureProcesses = @()
+    Assert-AppClosed $image
     Get-InstalledPreview $contents 'fixture' | Out-Null
     Assert-Rejected 'identity/version' { Get-InstalledPreview $contents 'other' }
     $fixturePackage.IsDevelopmentMode = $true
@@ -82,13 +90,14 @@ try {
     $locked = Join-Path $workspace 'locked.txt'
     Set-Content -LiteralPath $locked 'original'
     Set-Content -LiteralPath (Join-Path $workspace 'observable.txt') 'changed'
-    $before = Get-CollectorWorkspaceHashes $workspace
+    $before = [ordered]@{ workspace = Get-CollectorWorkspaceHashes $workspace }
+    Assert-Workspaces $root.FullName $before
     Set-Content -LiteralPath $locked 'different'
-    if (($before -join ':') -ceq ((Get-CollectorWorkspaceHashes $workspace) -join ':')) { throw 'Missed pre-existing file change.' }
+    Assert-Rejected 'workspace changed' { Assert-Workspaces $root.FullName $before }
     Set-Content -LiteralPath (Join-Path $workspace 'extra.txt') 'extra'
-    Assert-Rejected 'workspace contents' { Get-CollectorWorkspaceHashes $workspace }
+    Assert-Rejected 'workspace contents' { Assert-Workspaces $root.FullName $before }
     Remove-Item -LiteralPath $locked
-    Assert-Rejected 'workspace contents' { Get-CollectorWorkspaceHashes $workspace }
+    Assert-Rejected 'workspace contents' { Assert-Workspaces $root.FullName $before }
     $reply = 'PASS'
     $ownedAppPid = 42
     $owner = [ref]$ownedAppPid
@@ -123,7 +132,7 @@ try {
         $report.visualReviewPassed -or $env:WINAPP_UI_WORKFLOW_ID -cne $workflow) {
         throw 'Wrong installed target must not drive UI or claim attended evidence.'
     }
-    Write-Output 'Passed offline: preview inventory, pins, installed identity, workspace, removal consent and preflight/UI refusals. No deployment or UI.'
+    Write-Output 'Passed offline: preview inventory, pins, installed identity, app closure, workspace, removal consent and preflight/UI refusals. No deployment or UI.'
 } finally {
     $root.Delete($true)
 }
