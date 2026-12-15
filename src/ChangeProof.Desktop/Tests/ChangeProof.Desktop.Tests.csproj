@@ -7,7 +7,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\ViewModels\MainPageViewModel.cs" Link="MainPageViewModel.cs" />
+    <Compile Include="..\ViewModels\ReceiptChecks.cs" Link="ReceiptChecks.cs" />
     <ProjectReference Include="..\..\ChangeProof.Core\ChangeProof.Core.csproj" />
+    <ProjectReference Include="..\..\ChangeProof.Review\ChangeProof.Review.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
 </Project>

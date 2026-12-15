@@ -32,6 +32,30 @@ Do not share a registered layout between configurations or architectures.
 - Appearance and retention preference are saved locally. Retention deletion
   requires explicit confirmation, as does deleting an individual receipt.
 
+## Check a receipt against a task or claim
+
+After a session finishes, or after reopening it from **Session history**, go
+to **Review receipt > Check evidence**. The recorded task is context, not
+proof. Both checks use only that receipt, without reading the current workspace,
+starting a model or executing commands. Inputs and results are not stored or
+exported. Selecting or clearing a receipt resets them.
+
+- **Check claim:** Choose a file change, unchanged file, root process exit,
+  package installation or other claim. Enter the requested subject when needed.
+  The result shows the reason and available evidence IDs. A zero root exit
+  does not establish an installation or task completion. This is a manual
+  structured check, not automatic extraction of claims from agent prose.
+- **Compare paths:** Enter optional literal workspace-relative file paths, one
+  per line, matching case. Review expected changes, additional paths and paths
+  with no reported net change. Check **Coverage** for omissions and **Files**
+  or **Processes** for matching evidence IDs. An unreported change is not proof
+  that a path was unchanged; an extra change is not proof of a violation.
+
+Use Tab and Shift+Tab between controls, arrow keys for choices and results,
+and Space or Enter to activate buttons. The native controls and view-model
+checks do not establish a completed keyboard, visual or screen-reader review
+of the installed app. See the [review rules](../../docs/review-integrity.md).
+
 ## Current boundaries
 
 Agent names are command presets, **not certifications of compatibility**.
@@ -95,8 +119,9 @@ private keys, generated MSIX packages or dependency binaries.
 
 ## Validation
 
-The dependency-free executable test project links the actual view model and
-line-input transport; failures return a nonzero exit code.
+The executable test project links the actual view models and line-input
+transport. It checks all four verdicts, path comparisons and selection changes
+against a reopened synthetic receipt. Failures return a nonzero exit code.
 
 `Tests\ui-tests.ps1` exercises a locally activated, packaged desktop against a
 fresh synthetic workspace. Run it only on a desktop where UI interaction is
@@ -108,9 +133,9 @@ or accessibility certification.
 
 Focused packaged-app checks additionally exercised real MXC execution and
 deny-and-record events, saved a JSON export through the privacy dialog and native
-picker, and verified persisted receipts after restart. The view-model/transport
-harness has 25 assertions, including ACP argument recording, chunk assembly,
-input EOF and control-byte visibility.
+picker, and verified persisted receipts after restart. The earlier
+view-model/transport run covered 25 assertions, including ACP argument
+recording, chunk assembly, input EOF and control-byte visibility.
 
 `Tests\agent-ui-tests.ps1` accepts a caller-supplied disposable launch JSON,
 the known local app PID and a fresh artifact directory. It exercises two real

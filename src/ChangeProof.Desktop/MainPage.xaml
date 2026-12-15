@@ -155,6 +155,58 @@
                             <TextBlock Text="{x:Bind ViewModel.Findings, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
                         </StackPanel></ScrollViewer>
                     </TabViewItem>
+                    <TabViewItem Header="Check evidence" IsClosable="False" IsEnabled="{x:Bind ViewModel.HasReceipt, Mode=OneWay}"
+                                 AutomationProperties.Name="Check evidence" AutomationProperties.AutomationId="CheckEvidenceTab">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Check one claim or compare expected paths. Only the selected receipt is used. These checks are not saved."
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{x:Bind ViewModel.SnapshotCoverage, Mode=OneWay}" TextWrapping="Wrap"
+                                           Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                <ContentControl Content="{x:Bind ViewModel.Checks, Mode=OneWay}" HorizontalContentAlignment="Stretch">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:ReceiptChecks">
+                                            <StackPanel Spacing="12">
+                                                <TextBlock Text="Recorded task (not evidence)" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                                                <TextBlock Text="{x:Bind RecordedTask, Mode=OneTime}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                                           AutomationProperties.AutomationId="RecordedTask"/>
+                                                <TextBlock Text="Check a claim" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                                                <ComboBox Header="Claim type" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ClaimOptions, Mode=OneTime}"
+                                                          DisplayMemberPath="Label" SelectedItem="{x:Bind SelectedClaim, Mode=TwoWay}"
+                                                          AutomationProperties.AutomationId="ClaimType"/>
+                                                <TextBox Header="{x:Bind SubjectLabel, Mode=OneWay}" IsEnabled="{x:Bind NeedsSubject, Mode=OneWay}"
+                                                         Text="{x:Bind Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.AutomationId="ClaimSubject"/>
+                                                <Button Content="Check claim" Command="{x:Bind CheckClaim, Mode=OneTime}" AutomationProperties.AutomationId="CheckClaim"/>
+                                                <TextBox Header="Claim result and evidence" Text="{x:Bind ClaimReport, Mode=OneWay}"
+                                                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="200"
+                                                         ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.LiveSetting="Polite"
+                                                         AutomationProperties.AutomationId="ClaimReport"/>
+                                                <TextBlock Text="Compare expected changes" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+                                                <TextBox Header="Expected paths (optional)" Description="One literal workspace-relative path per line. Match the recorded spelling and case."
+                                                         PlaceholderText="For example: src\app.cs" AcceptsReturn="True" TextWrapping="Wrap"
+                                                         MinHeight="80" MaxHeight="180" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                         Text="{x:Bind ExpectedPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.AutomationId="ExpectedPaths"/>
+                                                <Button Content="Compare paths" Command="{x:Bind ComparePaths, Mode=OneTime}" AutomationProperties.AutomationId="ComparePaths"/>
+                                                <TextBlock Text="{x:Bind ComparisonStatus, Mode=OneWay}" TextWrapping="Wrap"
+                                                           AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ComparisonStatus"/>
+                                                <ListView ItemsSource="{x:Bind Comparisons, Mode=OneWay}" MaxHeight="320"
+                                                          AutomationProperties.Name="Expected and additional paths with evidence"
+                                                          AutomationProperties.AutomationId="PathComparisons">
+                                                    <ListView.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <TextBlock Text="{x:Bind Mode=OneTime}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Margin="0,6"/>
+                                                        </DataTemplate>
+                                                    </ListView.ItemTemplate>
+                                                </ListView>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabViewItem>
                     <TabViewItem Header="Files" IsClosable="False" AutomationProperties.Name="Files" AutomationProperties.AutomationId="FilesTab">
                         <Grid RowSpacing="8">
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>

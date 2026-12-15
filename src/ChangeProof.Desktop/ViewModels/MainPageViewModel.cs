@@ -37,6 +37,7 @@ public partial class MainPageViewModel : ObservableObject
     private string policyEvidence = "";
     private string dependencyEvidence = "";
     private string diff = "Select a changed file.";
+    private ReceiptChecks? checks;
     public string Workspace { get => workspace; set => SetProperty(ref workspace, value); }
     public string Executable { get => executable; set => SetProperty(ref executable, value); }
     public string Arguments { get => arguments; set => SetProperty(ref arguments, value); }
@@ -76,6 +77,7 @@ public partial class MainPageViewModel : ObservableObject
     public ObservableCollection<SessionRow> Sessions { get; } = [];
     public ObservableCollection<ChangeRow> Changes { get; } = [];
     public SessionReceipt? SelectedReceipt { get; private set; }
+    public ReceiptChecks? Checks { get => checks; private set => SetProperty(ref checks, value); }
     public bool CanConfigure => !IsRunning;
     public bool HasReceipt => SelectedReceipt is not null;
 
@@ -146,6 +148,7 @@ public partial class MainPageViewModel : ObservableObject
     public void SelectReceipt(SessionReceipt receipt)
     {
         SelectedReceipt = receipt;
+        Checks = new ReceiptChecks(receipt);
         OnPropertyChanged(nameof(HasReceipt));
         ReceiptHeading = $"{receipt.StartedAt.ToLocalTime():g}  |  {receipt.Status}  |  {receipt.Id}";
         Summary = EscapeForDisplay(receipt.Summary);
@@ -190,6 +193,7 @@ public partial class MainPageViewModel : ObservableObject
     public void ClearReceipt()
     {
         SelectedReceipt = null;
+        Checks = null;
         OnPropertyChanged(nameof(HasReceipt));
         ReceiptHeading = "No session selected";
         Summary = "Select a session from history or complete a new session.";

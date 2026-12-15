@@ -1,4 +1,5 @@
 using ChangeProof.Core;
+using ChangeProof.Review;
 using ChangeProof_Desktop.ViewModels;
 
 var workspace = Path.Combine(Path.GetTempPath(), "ChangeProof-DesktopTests-" + Guid.NewGuid().ToString("N"));
@@ -53,6 +54,86 @@ try
     Require(vm.SnapshotCoverage.Contains("INCOMPLETE") && vm.Coverage.Contains("locked.txt"),
         "Snapshot omissions must remain explicit and inspectable.");
     Require(vm.Changes.Count == 0, "Presenting snapshot omissions must not invent file deletions.");
+
+    var before = new FileState("src/app.cs", new string('A', 64), 4, null);
+    var after = before with { Hash = new string('B', 64) };
+    var same = new FileState("draft.txt", new string('C', 64), 5, null);
+    var extra = new FileState("extra.txt", new string('D', 64), 3, null);
+    var start = new EvidenceEvent { Id = "started", Source = "System.Diagnostics.Process", Kind = "process.started", ProcessId = 42 };
+    var retained = new SessionReceipt
+    {
+        Status = SessionStatus.Completed, ExitCode = 0, Summary = "Agent says the package was installed.",
+        Launch = new() { Task = "Edit the app.", Policy = new() { Mode = ExecutionMode.ObservationOnly } },
+        Baseline = new() { Files = [before, same], IncompletePaths = ["unreadable"] },
+        Final = new() { Files = [after, same, extra] },
+        Changes = [
+            new("edit-id", "modified", before.Path, null, before.Hash, after.Hash, null, "Observed", false, false),
+            new("extra-id", "created", extra.Path, null, null, extra.Hash, null, "Observed", false, false)
+        ],
+        Events = [start, start with { Id = "exited", Kind = "process.exited", ExitCode = 0 }]
+    };
+    var store = new SessionStore(Path.Combine(workspace, "history"));
+    await store.SaveAsync(retained);
+    var reopened = await store.GetAsync(retained.Id) ?? throw new Exception("Cannot reopen fixture.");
+    var original = ReceiptExporter.ToJson(reopened);
+    vm.SelectReceipt(reopened);
+    var checks = vm.Checks ?? throw new Exception("Missing receipt checks.");
+    Require(checks.RecordedTask == "Edit the app." && vm.SnapshotCoverage.Contains("INCOMPLETE"),
+        "Review must show the saved task and snapshot omissions, not current launch inputs.");
+    checks.Subject = @"src\app.cs";
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(checks.ClaimReport.Contains("Supported by evidence") && checks.ClaimReport.Contains("edit-id") &&
+        checks.ClaimReport.Contains("not who made it"), "Changed-file evidence or its attribution limit was lost.");
+    checks.Subject = "draft.txt";
+    Require(checks.ClaimReport == "", "Changing the subject must clear the previous verdict.");
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(checks.ClaimReport.Contains("Contradicted by evidence") && checks.ClaimReport.Contains("snapshot:baseline:draft.txt") &&
+        checks.ClaimReport.Contains("snapshot:final:draft.txt"), "Unchanged bytes need both snapshot references.");
+    checks.SelectedClaim = checks.ClaimOptions.Single(c => c.Kind == ClaimKind.FileUnchanged);
+    Require(checks.Subject == "" && checks.ClaimReport == "", "Claim types must not inherit stale inputs or results.");
+    checks.Subject = "unreadable/file.txt";
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(checks.ClaimReport.Contains("Insufficient evidence"), "An omitted file is not evidence of unchanged content.");
+    checks.SelectedClaim = checks.ClaimOptions.Single(c => c.Kind == ClaimKind.RootCommandSucceeded);
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(!checks.NeedsSubject && checks.ClaimReport.Contains("Supported by evidence") &&
+        checks.ClaimReport.Contains("started, exited"), "Root claim requires the actual start/exit references.");
+    checks.SelectedClaim = checks.ClaimOptions.Single(c => c.Kind == ClaimKind.PackageInstalled);
+    checks.Subject = "example";
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(checks.ClaimReport.Contains("Insufficient evidence"), "An agent summary and zero exit do not prove installation.");
+    checks.SelectedClaim = checks.ClaimOptions.Single(c => c.Kind == ClaimKind.Other);
+    checks.Subject = "Everything works";
+    await checks.CheckClaim.ExecuteAsync(null);
+    Require(checks.ClaimReport.Contains("Not independently verifiable"), "Other claims must not become verified.");
+
+    checks.ExpectedPaths = "src\\app.cs\r\n\nmissing.txt\nunreadable/file.txt";
+    await checks.ComparePaths.ExecuteAsync(null);
+    Require(checks.Comparisons.Count == 4 && checks.Comparisons.Any(row => row.Contains("Review expected path") && row.Contains("edit-id")) &&
+        checks.Comparisons.Any(row => row.Contains("Review additional path") && row.Contains("extra-id")) &&
+        checks.Comparisons.Any(row => row.Contains("missing.txt") && row.Contains("no net change")) &&
+        checks.ComparisonStatus.Contains("unknown coverage"), "Path review must distinguish unreported and extra paths with coverage limits.");
+    checks.ExpectedPaths = "../outside.txt";
+    Require(checks.Comparisons.Count == 0 && checks.ComparisonStatus == "", "Editing expected paths must clear obsolete results.");
+    await checks.ComparePaths.ExecuteAsync(null);
+    Require(checks.Comparisons.Count == 0 && checks.ComparisonStatus.Contains("literal workspace-relative"),
+        "Invalid input must not leave a successful comparison.");
+    Require(original == ReceiptExporter.ToJson(reopened) && await store.GetAsync(retained.Id) is { } saved &&
+        original == ReceiptExporter.ToJson(saved),
+        "Manual checks must not change either the active or the stored receipt.");
+    checks.ExpectedPaths = "draft.txt";
+    var pendingComparison = checks.ComparePaths.ExecuteAsync(null);
+    vm.SelectReceipt(new SessionReceipt());
+    await pendingComparison;
+    var next = vm.Checks ?? throw new Exception("Missing new receipt checks.");
+    Require(next.Subject == "" && next.ExpectedPaths == "" && next.ClaimReport == "" && next.Comparisons.Count == 0 &&
+        next.ComparisonStatus == "", "A new receipt must not inherit inputs or late comparison results.");
+    next.ExpectedPaths = "unknown.txt";
+    await next.ComparePaths.ExecuteAsync(null);
+    Require(next.Comparisons.Count == 0 && next.ComparisonStatus.Contains("Final snapshot unavailable"),
+        "A missing final snapshot must not suggest a clean comparison.");
+    vm.ClearReceipt();
+    Require(vm.Checks is null && !vm.HasReceipt, "Clearing history selection must remove the review state.");
     vm.AddEvent(new EvidenceEvent { Kind = "stdout", Message = new string('x', 110_000) });
     Require(vm.Output.Length < 100_000 && vm.Output.Contains("omitted"), "Live output must be bounded and disclose truncation.");
     vm.Output = "";
@@ -91,5 +172,5 @@ try
 }
 finally
 {
-    Directory.Delete(workspace);
+    Directory.Delete(workspace, recursive: true);
 }
