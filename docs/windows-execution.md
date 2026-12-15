@@ -133,6 +133,28 @@ contained workload. Observation-only mode cannot protect that store.
 
 ## Discovery
 
+Run `changeproof doctor` before planning a disposable Windows guest test.
+It adds these fields to the existing JSON (`observation`, `mxc`, `localAnalysis`
+and `storage`). A successful diagnostic command is **not** guest approval, a
+probe of a specific launch request, or evidence that containment or denial
+collection worked. No workload is launched or setting changed.
+
+| Field | Interpretation |
+| --- | --- |
+| `host` | `isWindows`, numeric version string `osVersion`, Windows `osBuild` (null elsewhere), `osArchitecture` and `processArchitecture`. An x64 process on ARM64 is not an x64 guest. |
+| `mxcProbe.status` | `completed`, `windowsRequired`, `runtimeUnavailable`, `processContainerUnavailable` or `probeError`. Completion does not mean every prerequisite is present. |
+| `mxcProbe.processContainer` | Whether the SDK listed the ProcessContainer backend. |
+| `mxcProbe.baseContainerWithoutDaclAugmentation` | True only with a reported BaseContainer tier and an explicit negative DACL requirement. `baseContainer` and `needsDaclAugmentation` expose both facts separately. |
+| `mxcProbe.captureDenials`, `mxcProbe.filesystemDeniedPaths` | Separate SDK advertisements for native deny-and-record and explicit path denials. Neither proves a specific operation was blocked. |
+| `mxcProbe.isolatedGuiPrerequisites` | Whether all ten UI restrictions above were advertised, not permission to use the host desktop. |
+
+For capability flags, `true` means reported, `false` means absent or not met,
+and `null` means unknown or not assessed. In particular, an omitted DACL flag
+is not proof that no changes are needed, even if the legacy `mxc.available`
+predicate accepts the host. Treat unknown prerequisites as unverified. Use
+the typed fields rather than parsing limitation text. Confirm actual behavior
+with the [separate opt-in controls](release-validation.md#opt-in-real-windows-11-x64-host).
+
 Built-in definitions list Claude Code, Codex, GitHub Copilot CLI and OpenCode.
 They are discovery candidates, **not validated integration claims**.
 `ExecutableDiscovery.LoadDefinitions` reads an array of `AgentDefinition`

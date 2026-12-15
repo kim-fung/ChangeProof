@@ -24,6 +24,10 @@ if (args.FirstOrDefault() == "--fixture-secrets")
 
 if (!OperatingSystem.IsWindows())
 {
+    var (capability, probe) = MxcExecutionBackend.ProbeHost();
+    if (capability.Available || probe is not { Status: MxcProbeStatus.WindowsRequired, ProcessContainer: false,
+            BaseContainerWithoutDaclAugmentation: null, CaptureDenials: null, FilesystemDeniedPaths: null, IsolatedGuiPrerequisites: null })
+        throw new Exception("Non-Windows diagnostics must not advertise MXC support.");
     Console.WriteLine("SKIP Windows execution tests: Windows is required.");
     return 0;
 }
@@ -60,9 +64,10 @@ try
     }
     var observation = new ObservationOnlyBackend();
     await AcpFixtures.RunAsync(Check);
+    HostProbeFixtures.Run(Check);
     var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
     var native = new MxcExecutionBackend(reports);
-    var capability = native.GetCapability();
+    var (capability, hostProbe) = MxcExecutionBackend.ProbeHost();
     Console.WriteLine("MXC available: " + capability.Available);
     foreach (var limitation in capability.Limitations) Console.WriteLine("  " + limitation);
 
@@ -193,7 +198,7 @@ try
         Check(File.Exists(Path.Combine(workspace, "native-allowed.txt")), "real MXC allowed workspace write");
         Check(output.Contains("BLOCKED") && !output.Contains("LEAK"), "real MXC denied ungranted file read");
         Console.WriteLine("Native policy denial records: " + events.Count(e => e.Kind == "policy.denied"));
-        if (capability.Limitations.Contains("Host advertises native deny-and-record capture."))
+        if (hostProbe.CaptureDenials == true)
             Check(events.Any(e => e.Kind == "policy.denied"), "real MXC denial report collected");
         foreach (var e in events.Where(e => e.Kind == "collector.failure")) Console.WriteLine("  " + e.Message);
         var privateDirectory = Directory.CreateDirectory(Path.Combine(workspace, "private")).FullName;
@@ -219,7 +224,7 @@ try
             new ChannelReader(Channel.CreateUnbounded<string>().Reader), nativeCancellation.Token);
         Check(terminated is { Contained: true, Cancelled: true }, "native workload awaiting stdin is terminated by cancellation");
         Check(events.Any(e => e.Kind == "process.exited"), "native cancellation retains process exit evidence");
-        if (capability.Limitations.Contains("Explicit isolated-GUI compatibility is available; disabled by default."))
+        if (hostProbe.IsolatedGuiPrerequisites == true)
         {
             events.Clear();
             await native.ExecuteAsync(enforced with { Policy = enforced.Policy with { AllowIsolatedGui = true } },

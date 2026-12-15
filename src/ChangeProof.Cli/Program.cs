@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Security.Cryptography;
 using ChangeProof.Core;
@@ -72,10 +73,21 @@ internal static class Cli
             switch (args[0])
             {
                 case "doctor":
+                    var (mxc, mxcProbe) = MxcExecutionBackend.ProbeHost();
                     Console.WriteLine(JsonSerializer.Serialize(new
                     {
                         observation = new ObservationOnlyBackend().GetCapability(),
-                        mxc = new MxcExecutionBackend().GetCapability(),
+                        mxc,
+                        host = new
+                        {
+                            isWindows = OperatingSystem.IsWindows(),
+                            osVersion = Environment.OSVersion.Version.ToString(),
+                            osBuild = OperatingSystem.IsWindows() ? Environment.OSVersion.Version.Build : (int?)null,
+                            osArchitecture = RuntimeInformation.OSArchitecture,
+                            processArchitecture = RuntimeInformation.ProcessArchitecture
+                        },
+                        mxcProbe,
+                        probeScope = "Host prerequisites only; not approval, exact request validation or evidence of enforcement.",
                         localAnalysis = "Optional loopback Foundry-compatible endpoint; no model required",
                         storage = "Local SQLite; observation-only agents are not prevented from accessing host data"
                     }, ReceiptJson.Options));

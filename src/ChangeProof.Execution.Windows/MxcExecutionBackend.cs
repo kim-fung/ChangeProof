@@ -7,6 +7,15 @@ using NativeCapability = Microsoft.Mxc.Sdk.V1.BackendCapability;
 
 namespace ChangeProof.Execution.Windows;
 
+public enum MxcProbeStatus { Completed, WindowsRequired, RuntimeUnavailable, ProcessContainerUnavailable, ProbeError }
+
+public sealed record MxcHostProbe(MxcProbeStatus Status, bool? ProcessContainer = null,
+    bool? BaseContainer = null, bool? NeedsDaclAugmentation = null,
+    bool? CaptureDenials = null, bool? FilesystemDeniedPaths = null, bool? IsolatedGuiPrerequisites = null)
+{
+    public bool? BaseContainerWithoutDaclAugmentation => BaseContainer & !NeedsDaclAugmentation;
+}
+
 public sealed class MxcExecutionBackend : IExecutionBackend
 {
     private const string Source = "Microsoft.Mxc.Sdk/1.2.0/ProcessContainer";
@@ -24,32 +33,52 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         this.denialOutputDirectory = Path.GetFullPath(denialOutputDirectory ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChangeProof", "captures"));
 
-    public BackendCapability GetCapability()
+    public BackendCapability GetCapability() => ProbeHost().Capability;
+
+    public static (BackendCapability Capability, MxcHostProbe Probe) ProbeHost()
     {
         if (!OperatingSystem.IsWindows())
-            return new("MXC ProcessContainer", false, false, false, ["Windows is required.", .. Limitations]);
+            return (new("MXC ProcessContainer", false, false, false, ["Windows is required.", .. Limitations]),
+                new(MxcProbeStatus.WindowsRequired, ProcessContainer: false));
         try
         {
-            var backend = GetNativeBackend();
-            var probe = MxcContainer.Probe();
-            var available = backend is not null && probe.Error is null &&
-                probe.Tier == IsolationTier.BaseContainer && probe.NeedsDaclAugmentation != true;
-            var details = new List<string>(Limitations);
-            if (!available)
-                details.Add("A native BaseContainer without host DACL augmentation is required; this host did not pass the runtime probe.");
-            details.Add(backend?.Capabilities.Contains(NativeCapability.CaptureDenials) == true
-                ? "Host advertises native deny-and-record capture."
-                : "Native denial capture is unavailable on this host.");
-            details.Add(HasIsolatedGuiSupport(probe)
-                ? "Explicit isolated-GUI compatibility is available; disabled by default."
-                : "Isolated-GUI compatibility is unavailable: required UI restriction capabilities were not all advertised.");
-            return new("MXC ProcessContainer", available, available, false, details);
+            return DescribeHost(GetNativeBackend(), MxcContainer.Probe());
         }
         catch (Exception error) when (IsRuntimeUnavailable(error))
         {
-            return new("MXC ProcessContainer", false, false, false,
-                ["MXC runtime probing failed (" + error.GetType().Name + "); no workload was launched.", .. Limitations]);
+            return (new("MXC ProcessContainer", false, false, false,
+                ["MXC runtime probing failed (" + error.GetType().Name + "); no workload was launched.", .. Limitations]),
+                new(MxcProbeStatus.RuntimeUnavailable));
         }
+    }
+
+    internal static (BackendCapability Capability, MxcHostProbe Probe) DescribeHost(AvailableBackend? backend, ProbeOutput probe)
+    {
+        var available = backend is not null && HasRequiredIsolation(probe);
+        var capture = backend?.Capabilities.Contains(NativeCapability.CaptureDenials) == true;
+        var isolatedGui = HasIsolatedGuiSupport(probe);
+        var details = new List<string>(Limitations);
+        if (!available)
+            details.Add("A native BaseContainer without host DACL augmentation is required; this host did not pass the runtime probe.");
+        details.Add(capture
+            ? "Host advertises native deny-and-record capture."
+            : "Native denial capture is unavailable on this host.");
+        details.Add(isolatedGui
+            ? "Explicit isolated-GUI compatibility is available; disabled by default."
+            : "Isolated-GUI compatibility is unavailable: required UI restriction capabilities were not all advertised.");
+
+        // A missing DACL flag is not an explicit negative, even when the existing launch predicate accepts it.
+        MxcHostProbe facts = backend is null
+            ? new(MxcProbeStatus.ProcessContainerUnavailable, ProcessContainer: false)
+            : probe.Error is not null
+                ? new(MxcProbeStatus.ProbeError, ProcessContainer: true)
+                : new(MxcProbeStatus.Completed, ProcessContainer: true,
+                    BaseContainer: probe.Tier is null or IsolationTier.Unknown ? null : probe.Tier == IsolationTier.BaseContainer,
+                    NeedsDaclAugmentation: probe.NeedsDaclAugmentation,
+                    CaptureDenials: capture,
+                    FilesystemDeniedPaths: backend.Capabilities.Contains(NativeCapability.FilesystemDeniedPaths),
+                    IsolatedGuiPrerequisites: probe.Probes?.UiCapabilities is null ? null : isolatedGui);
+        return (new("MXC ProcessContainer", available, available, false, details), facts);
     }
 
     public async Task<CoreResult> ExecuteAsync(LaunchRequest request,
@@ -215,12 +244,15 @@ public sealed class MxcExecutionBackend : IExecutionBackend
         {
             throw new ExecutionRefusedException("MXC rejected the exact request (" + error.Code + "); no workload was launched.", error);
         }
-        if (probe.Error is not null || probe.Tier != IsolationTier.BaseContainer || probe.NeedsDaclAugmentation == true)
+        if (!HasRequiredIsolation(probe))
             throw new ExecutionRefusedException("MXC could not enforce the exact request without host DACL changes; no workload was launched.");
         if (requireIsolatedGui && !HasIsolatedGuiSupport(probe))
             throw new ExecutionRefusedException("Required clipboard, input, host-window/atom and system-control restrictions are unavailable; isolated-GUI compatibility refused.");
         return probe;
     }
+
+    private static bool HasRequiredIsolation(ProbeOutput probe) =>
+        probe.Error is null && probe.Tier == IsolationTier.BaseContainer && probe.NeedsDaclAugmentation != true;
 
     private static bool HasIsolatedGuiSupport(ProbeOutput probe)
     {
