@@ -82,13 +82,22 @@ internal static class ExecutionSupport
         CancellationToken cancellationToken)
     {
         await using var writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: false);
-        var buffer = new char[1024];
+        // An explicit FlushAsync also ends the UTF-8 encoder's current sequence.
+        // Keep a trailing high surrogate for the next read instead of flushing half a pair.
+        var buffer = new char[1025];
+        var pending = 0;
         int count;
-        while ((count = await input.ReadAsync(buffer.AsMemory(), cancellationToken).AsTask().WaitAsync(cancellationToken)) > 0)
+        while ((count = await input.ReadAsync(buffer.AsMemory(pending, 1024), cancellationToken).AsTask().WaitAsync(cancellationToken)) > 0)
         {
+            count += pending;
+            pending = char.IsHighSurrogate(buffer[count - 1]) ? 1 : 0;
+            count -= pending;
+            if (count == 0) continue;
             await writer.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
             await writer.FlushAsync(cancellationToken);
+            if (pending != 0) buffer[0] = buffer[count];
         }
+        if (pending != 0) await writer.WriteAsync("\uFFFD".AsMemory(), cancellationToken);
     }
 
     internal static async Task SuperviseAsync(Task exit, params Task?[] streams)

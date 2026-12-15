@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text;
 using System.Threading.Channels;
 using ChangeProof.Core;
 using ChangeProof.Execution.Windows;
@@ -119,6 +120,35 @@ try
     Check(eofResult.ExitCode == 0 &&
         string.Concat(events.Where(e => e.Kind == "stdout").Select(e => e.Message)).Contains("reply:input ending with EOF"),
         "stdin EOF flushes and disposes writer before closing pipe");
+
+    using (var unicode = new MemoryStream())
+    {
+        var text = new string('x', 1023) + "\U0001F680\n";
+        await ExecutionSupport.PumpInputAsync(new StringReader(text), unicode, CancellationToken.None);
+        Check(Encoding.UTF8.GetString(unicode.ToArray()) == text,
+            "UTF-8 input preserves surrogate pairs split across flushed read chunks");
+    }
+    using (var malformed = new MemoryStream())
+    {
+        await ExecutionSupport.PumpInputAsync(new StringReader("\uDC00x\uD800"), malformed, CancellationToken.None);
+        Check(Encoding.UTF8.GetString(malformed.ToArray()) == "\uFFFDx\uFFFD",
+            "malformed input and a dangling high surrogate at EOF use UTF-8 replacement characters");
+    }
+    using (var output = new MemoryStream())
+    using (var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+    {
+        var chunks = Channel.CreateUnbounded<string>();
+        chunks.Writer.TryWrite("prompt\n\uD83D");
+        var pump = ExecutionSupport.PumpInputAsync(new ChannelReader(chunks.Reader), output, stop.Token);
+        Check(!pump.IsCompleted && Encoding.UTF8.GetString(output.ToArray()) == "prompt\n",
+            "complete input flushes before the next read without prematurely replacing a high surrogate");
+        stop.Cancel();
+        try { await pump; throw new Exception("Cancelled input pump did not stop."); }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            Check(!output.CanWrite, "cancellation closes the input pipe while waiting for the next chunk");
+        }
+    }
 
     events.Clear();
     using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(600)))
