@@ -62,25 +62,32 @@ public sealed class WorkspaceScanner
                         var modified = before.LastWriteTimeUtc;
                         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                             FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                        var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
+                        string hash;
                         string? text = null;
                         if (length <= MaxTextBytes && length <= remainingTextBytes && !SensitivePath(relative))
                         {
-                            stream.Position = 0;
-                            using var memory = new MemoryStream();
-                            await stream.CopyToAsync(memory, cancellationToken);
-                            var bytes = memory.ToArray();
-                            if (!bytes.Contains((byte)0))
+                            // Read one extra byte to detect growth without buffering an unbounded file.
+                            var bytes = new byte[(int)length + 1];
+                            var count = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
+                            if (count != length)
+                            {
+                                errors.Add($"File changed during snapshot: {relative}");
+                                incomplete.Add(relative);
+                                continue;
+                            }
+                            hash = Convert.ToHexString(SHA256.HashData(bytes.AsSpan(0, count)));
+                            if (!bytes.AsSpan(0, count).Contains((byte)0))
                             {
                                 try
                                 {
-                                    text = new UTF8Encoding(false, true).GetString(bytes);
-                                    remainingTextBytes -= bytes.Length;
+                                    text = new UTF8Encoding(false, true).GetString(bytes, 0, count);
+                                    remainingTextBytes -= count;
                                     if (Redactor.Redact(text) != text) text = null;
                                 }
                                 catch (DecoderFallbackException) { /* Binary/non-UTF8 content has hash evidence only. */ }
                             }
                         }
+                        else hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
                         var after = new FileInfo(path);
                         if (length != after.Length || modified != after.LastWriteTimeUtc)
                         {
@@ -136,7 +143,22 @@ public sealed class WorkspaceScanner
 
     public static IReadOnlyList<FileChange> Compare(WorkspaceSnapshot baseline, WorkspaceSnapshot final)
     {
-        bool Covered(string path) => IsPathComplete(baseline, path) && IsPathComplete(final, path);
+        if (!IsPathComplete(baseline, ".") || !IsPathComplete(final, ".")) return [];
+        var omitted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var path in baseline.IncompletePaths.Concat(final.IncompletePaths))
+        {
+            omitted.Add(path);
+            omitted.Add(path.TrimEnd('/') + "/");
+        }
+        bool Covered(string path)
+        {
+            if (omitted.Count == 0) return true;
+            if (omitted.Contains(path)) return false;
+            var prefixes = omitted.GetAlternateLookup<ReadOnlySpan<char>>();
+            for (var slash = path.IndexOf('/'); slash >= 0; slash = path.IndexOf('/', slash + 1))
+                if (prefixes.Contains(path.AsSpan(0, slash + 1))) return false;
+            return true;
+        }
         var before = baseline.Files.Where(f => Covered(f.Path)).ToDictionary(f => f.Path, StringComparer.Ordinal);
         var after = final.Files.Where(f => Covered(f.Path)).ToDictionary(f => f.Path, StringComparer.Ordinal);
         var changes = new List<FileChange>();
@@ -159,16 +181,23 @@ public sealed class WorkspaceScanner
         }
         var deleted = before.Values.Where(f => !after.ContainsKey(f.Path)).ToList();
         var created = after.Values.Where(f => !before.ContainsKey(f.Path)).ToList();
-        foreach (var file in created.ToArray())
+        var renamed = new HashSet<string>(StringComparer.Ordinal);
+        if (created.Count > 0 && deleted.Count > 0)
         {
-            var matches = deleted.Where(f => f.Hash == file.Hash).ToArray();
-            if (matches.Length != 1 || created.Count(f => f.Hash == file.Hash) != 1) continue;
-            changes.Add(CreateChange("renamed", matches[0], file));
-            deleted.Remove(matches[0]);
-            created.Remove(file);
+            var byHash = deleted.ToLookup(f => f.Hash, StringComparer.Ordinal);
+            // GroupBy preserves first appearance in the created list, including for diff budgeting.
+            foreach (var group in created.GroupBy(f => f.Hash, StringComparer.Ordinal))
+            {
+                var matches = byHash[group.Key];
+                if (group.Count() != 1 || matches.Count() != 1) continue;
+                changes.Add(CreateChange("renamed", matches.Single(), group.Single()));
+                renamed.Add(group.Key);
+            }
         }
-        changes.AddRange(deleted.Select(f => CreateChange("deleted", f, null)));
-        changes.AddRange(created.Select(f => CreateChange("created", null, f)));
+        foreach (var file in deleted)
+            if (!renamed.Contains(file.Hash)) changes.Add(CreateChange("deleted", file, null));
+        foreach (var file in created)
+            if (!renamed.Contains(file.Hash)) changes.Add(CreateChange("created", null, file));
         changes.AddRange(before.Values.Where(f => after.TryGetValue(f.Path, out var a) && f.Hash != a.Hash)
             .Select(f => CreateChange("modified", f, after[f.Path])));
         return changes.OrderBy(c => c.Path, StringComparer.Ordinal).ToArray();
@@ -177,14 +206,31 @@ public sealed class WorkspaceScanner
     private static FileChange Change(string kind, FileState? before, FileState? after)
     {
         var path = (after ?? before!).Path;
-        var name = Path.GetFileName(path);
-        var manifest = name is "package.json" or "pyproject.toml" or "requirements.txt" or "Cargo.toml"
-            or "Directory.Packages.props" || name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
-        var lockfile = name is "package-lock.json" or "yarn.lock" or "pnpm-lock.yaml" or "Cargo.lock"
-            or "poetry.lock" or "uv.lock" or "packages.lock.json";
-        return new(Guid.NewGuid().ToString("N"), kind, path, kind == "renamed" ? before!.Path : null,
+        var previousPath = kind == "renamed" ? before!.Path : null;
+        var (manifest, lockfile) = DependencyFlags(path);
+        if (previousPath is not null)
+        {
+            var previous = DependencyFlags(previousPath);
+            manifest |= previous.Manifest;
+            lockfile |= previous.Lockfile;
+        }
+        return new(Guid.NewGuid().ToString("N"), kind, path, previousPath,
             before?.Hash, after?.Hash, Diff(before, after),
             "Observed during session; concurrent external changes cannot be attributed to the agent", manifest, lockfile);
+    }
+
+    private static (bool Manifest, bool Lockfile) DependencyFlags(string path)
+    {
+        var name = Path.GetFileName(path);
+        var manifest = name is "package.json" or "pyproject.toml" or "requirements.txt" or "Cargo.toml"
+            or "Directory.Packages.props" ||
+            (name.StartsWith("requirements-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) ||
+            name.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith(".fsproj", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase);
+        var lockfile = name is "package-lock.json" or "yarn.lock" or "pnpm-lock.yaml" or "Cargo.lock"
+            or "poetry.lock" or "uv.lock" or "packages.lock.json";
+        return (manifest, lockfile);
     }
 
     private static string? Diff(FileState? before, FileState? after)
