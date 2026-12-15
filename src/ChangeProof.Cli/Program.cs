@@ -250,6 +250,7 @@ internal static class Cli
             }
         }
         catch (OperationCanceledException) { Console.Error.WriteLine("Cancelled."); return 130; }
+        catch (SessionSaveException ex) { Console.Error.WriteLine(ex.Message); return 1; }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or JsonException
             or UnauthorizedAccessException or CryptographicException or FormatException or Microsoft.Data.Sqlite.SqliteException)
         { Console.Error.WriteLine(Redactor.Redact(ex.Message)); return 2; }

@@ -37,6 +37,8 @@ public sealed class SessionRecoveryTests : IDisposable
             var checkpoint = Assert.Single(await Store.ListAsync());
             Assert.Contains(checkpoint.Id, error.Message);
             Assert.Null(checkpoint.Baseline.RootPathHash);
+            Assert.Contains(".", checkpoint.Baseline.IncompletePaths);
+            Assert.Contains(checkpoint.Limitations, item => item.Contains("Baseline not saved"));
             Assert.Empty(checkpoint.Events);
             AssertPartial(checkpoint);
         }
@@ -160,6 +162,46 @@ public sealed class SessionRecoveryTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReviewRequiresDurableWorkspaceEvidenceAndCannotEraseIt(bool failCheckpoint)
+    {
+        await FailWriteAsync("AFTER UPDATE", failCheckpoint
+            ? "json_type(NEW.receipt, '$.final') = 'object'" : "NEW.ended_at IS NOT NULL");
+        var request = Launch;
+        var backend = new FixtureBackend(() => File.WriteAllTextAsync(Path.Combine(request.WorkingDirectory, "package.json"), "{}"));
+        var reviewed = false;
+        var service = new SessionService(Store, backend, reviewer: receipt =>
+        {
+            reviewed = true;
+            return [new("Optional review", "Not yet saved", [receipt.Changes.Single().Id])];
+        });
+        var error = await Assert.ThrowsAsync<SessionSaveException>(() => service.RunAsync(request));
+        AssertDiskFull(error);
+        Assert.Equal(!failCheckpoint, reviewed);
+        var checkpoint = Assert.Single(await Store.ListAsync());
+        Assert.Equal(checkpoint.Id, error.SessionId);
+        if (failCheckpoint)
+        {
+            AssertPartial(checkpoint);
+            Assert.Null(checkpoint.Final);
+            Assert.Equal("process.exited", checkpoint.Events.Last().Kind);
+            return;
+        }
+        Assert.Equal(SessionStatus.Running, checkpoint.Status);
+        Assert.Null(checkpoint.EndedAt);
+        Assert.Equal(0, checkpoint.ExitCode);
+        Assert.Contains("pending or interrupted", checkpoint.Summary);
+        Assert.Contains("1 created", checkpoint.Summary);
+        Assert.Equal("package.json", Assert.Single(checkpoint.Changes).Path);
+        Assert.Null(Assert.Single(checkpoint.Final!.Files).Text);
+        Assert.DoesNotContain("private-argument", ReceiptExporter.ToJson(checkpoint));
+        Assert.DoesNotContain(checkpoint.Findings, finding => finding.Title == "Optional review");
+        Assert.Equal(0, await Store.ApplyRetentionAsync(0));
+        Assert.Equal(ReceiptExporter.ToJson(checkpoint), ReceiptExporter.ToJson((await Store.GetAsync(checkpoint.Id))!));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task DeterministicReceiptIsDurableBeforeAnalysisAndSurvivesUpdateFailure(bool failUpdate)
@@ -203,11 +245,12 @@ public sealed class SessionRecoveryTests : IDisposable
         var request = Launch;
         var backend = new FixtureBackend(() => File.WriteAllTextAsync(Path.Combine(request.WorkingDirectory, "package.json"), "{}"));
         var analyzer = new InspectingAnalyzer(Store, deleteCheckpoint: true);
-        var error = await Assert.ThrowsAnyAsync<IOException>(() => new SessionService(Store, backend, analyzer).RunAsync(request));
+        var error = await Assert.ThrowsAsync<SessionSaveException>(() => new SessionService(Store, backend, analyzer).RunAsync(request));
 
         var capture = Assert.IsType<SessionReceipt>(analyzer.DuringAnalysis);
         Assert.Contains("pending or interrupted", capture.Summary);
-        Assert.Contains(capture.Id, error.Message);
+        Assert.Equal(capture.Id, error.SessionId);
+        Assert.Equal(2, error.Message.Split(capture.Id).Length);
         Assert.Contains("Analysis update save failed", error.Message);
         Assert.Contains("deleted", error.Message);
         Assert.DoesNotContain(root.FullName, error.ToString());
@@ -218,6 +261,8 @@ public sealed class SessionRecoveryTests : IDisposable
 
     private void AssertDiskFull(IOException error)
     {
+        var save = Assert.IsType<SessionSaveException>(error);
+        Assert.Equal(2, error.Message.Split(save.SessionId).Length);
         Assert.Matches("^Session [a-f0-9]{32}:", error.Message);
         Assert.Contains("SQLITE_FULL", error.Message);
         Assert.Contains("Free space", error.Message);

@@ -3,7 +3,13 @@ using Microsoft.Data.Sqlite;
 
 namespace ChangeProof.Core;
 
-internal sealed class SessionSaveException(string message) : IOException(message) { }
+public sealed class SessionSaveException : IOException
+{
+    public string SessionId { get; }
+
+    internal SessionSaveException(string sessionId, string message)
+        : base($"Session {sessionId}: {message}") => SessionId = sessionId;
+}
 
 public sealed class SessionStore
 {
@@ -33,11 +39,11 @@ public sealed class SessionStore
             var recovery = error is SqliteException { SqliteErrorCode: 13 }
                 ? "Storage is full (SQLITE_FULL). Free space or check the storage quota."
                 : "Check available space and write access to session storage.";
-            throw new SessionSaveException($"Session {receipt.Id}: {impact} {recovery} " +
+            throw new SessionSaveException(receipt.Id, $"{impact} {recovery} " +
                 "Reopen local history and search for this session ID. Check workload state before rerunning.");
         }
         if (written != 1)
-            throw new SessionSaveException($"Session {receipt.Id}: {impact} The receipt may have been deleted or the write ignored. " +
+            throw new SessionSaveException(receipt.Id, $"{impact} The receipt may have been deleted or the write ignored. " +
                 "Check write access and review local history before rerunning.");
     }
 

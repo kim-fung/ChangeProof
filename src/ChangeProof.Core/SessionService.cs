@@ -110,8 +110,11 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 }
             }
         }
-        await store.SaveCheckpointAsync(receipt with { Limitations = limitations.ToArray() },
-            "Initial receipt save failed. The workload was not launched.", initial: true);
+        await store.SaveCheckpointAsync(receipt with
+        {
+            Baseline = receipt.Baseline with { IncompletePaths = ["."] },
+            Limitations = [.. limitations, "Initial checkpoint only. Baseline not saved; workspace coverage is unknown."]
+        }, "Initial receipt save failed. The workload was not launched.", initial: true);
         var scanner = new WorkspaceScanner();
         var baselineCaptured = false;
         try
@@ -195,6 +198,18 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
         };
+        if (reviewer is not null && receipt.Final is not null)
+        {
+            var checkpoint = receipt with
+            {
+                Status = receipt.Status == SessionStatus.Completed ? SessionStatus.Running : receipt.Status,
+                EndedAt = null
+            };
+            await store.SaveCheckpointAsync(checkpoint with
+            {
+                Summary = Summarize(checkpoint) + " Review pending or interrupted. Refresh history for the latest receipt."
+            }, "Workspace checkpoint failed. The final comparison may be missing from history.");
+        }
         receipt = receipt with { Summary = Summarize(receipt) };
         if (reviewer is not null)
         {
