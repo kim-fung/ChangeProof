@@ -141,8 +141,12 @@ recording, chunk assembly, input EOF and control-byte visibility.
 the known local app PID and a fresh artifact directory. It exercises two real
 Copilot turns and a saved observation-only receipt. Optional `-AnalysisEndpoint`
 and `-AnalysisModel` arguments test post-run review separately; they do not
-configure the agent's provider. No agent binary, model or credentials are
-downloaded by this script.
+configure the agent's provider. With both supplied, the analysis result is
+`SKIP` if inference was skipped, `EMPTY` if no suggestions were returned, or
+`FAIL` if analysis was unavailable or the evidence was inconsistent. Only
+observed, cited model suggestions count as an analysis `PASS`; their accuracy
+remains unverified. Conversation checks are separate. No agent binary, model
+or credentials are downloaded by this script.
 
 The shared CLI's host-side post-run analysis with
 `qwen3.5-2b-text-generic-cpu:1` accepted one matching, explicitly unverified

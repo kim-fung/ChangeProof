@@ -151,21 +151,31 @@ this is not a CPU or memory quota.
 
 ## Optional local analysis
 
+ChangeProof builds the receipt summary from recorded evidence, with or without
+a model. It separates requested containment from the backend result and reports
+net changes against the baseline, dependency files, native MXC denial records
+and capture gaps. A changed manifest or lockfile does not prove installation.
+Missing records do not rule out attempts. The analysis status refers to
+ChangeProof's own review, not to model use by the workload.
+
 Point `run --model-endpoint http://127.0.0.1:PORT/v1/ --model MODEL` at an already
 running Foundry Local-compatible OpenAI chat endpoint. ChangeProof does not download
 a model or start a service automatically and rejects non-loopback inference endpoints.
-Only structured, redacted evidence is submitted. Findings with missing or invalid
-evidence references are not treated as verified. Evidence references establish
-traceability, not the factual correctness of generated prose. Endpoint failures are
-visible limitations; deterministic receipts remain usable without a model.
-The adapter sends at most the first 12 changed-file rows and last 8 native-denial
-rows, not ACP transcripts or the full receipt. The complete evidence stays in the
-receipt. A configured local model is a separate acquisition/runtime step; no model
-is downloaded as part of an offline deterministic run.
-Short per-request evidence aliases are mapped back to receipt IDs only after
-validation. Every model finding remains explicitly unverified, even with valid
-citations. A small model may return malformed or inaccurate output; the
-95% summary-quality target has not been established.
+The adapter sends at most 12 redacted file-change rows (manifests and lockfiles
+first, then other changes in receipt order) and the last 8 `policy.denied`
+records from `MXC native captureDenials/block`. It excludes agent reports,
+conversations, terminal output, task text, arguments, file contents and diffs.
+Requests and responses are each limited to 256 KiB. A refused launch or an
+empty selection skips inference.
+
+The receipt discloses the selection size and distinguishes no suggestions from
+unavailable analysis. Foundry may return up to three suggestions, each of
+which must cite one selected row.
+Malformed responses, repeated citations and unknown or mismatched references
+are rejected as a whole. A valid citation links to a receipt ID but does not
+prove the interpretation. Suggestions remain **unverified** and cannot change
+enforcement or session status. Review the referenced evidence independently.
+The 95% summary-quality target has not been established.
 
 ## Architecture
 

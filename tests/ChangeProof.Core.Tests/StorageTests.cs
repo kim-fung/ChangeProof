@@ -274,28 +274,84 @@ public sealed class StorageTests : IDisposable
     public async Task AnalyzerSendsOnlyStructuredEvidenceAndMarksEvenReferencedOutputUnverified()
     {
         await using var server = new LoopbackServer("""
-            {"choices":[{"message":{"content":"{\"findings\":[{\"id\":\"C1\",\"kind\":\"modified\",\"detail\":\"Inspect this observation\"},{\"id\":\"E2\",\"kind\":\"policy.denied\",\"detail\":\"Read was blocked\"}]}"}}]}
+            {"choices":[{"finish_reason":"stop","message":{"tool_calls":[],"refusal":null,"content":"{\"findings\":[{\"id\":\"C1\",\"kind\":\"modified\",\"detail\":\"Inspect token=private-output\"},{\"id\":\"E1\",\"kind\":\"policy.denied\",\"detail\":\"Review blocked read\"}]}"}}]}
             """);
         var findings = await new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
         {
+            Launch = new() { Task = "PRIVATE-TASK", Arguments = ["PRIVATE-ARG"], Environment = new Dictionary<string, string> { ["FIXTURE"] = "PRIVATE-ENV" } },
             Baseline = new() { Files = [new("file.txt", "hash", 1, "RAW-BASELINE-TEXT")] },
             Final = new() { Files = [new("file.txt", "hash", 1, "RAW-FINAL-TEXT")] },
             Summary = "PRIVATE-SUMMARY",
-            Events = [new() { Id = "event-1", Kind = "launch", Message = "TERMINAL-FILE-TEXT" },
-                new() { Id = "denial-1", Kind = "policy.denied", Message = "Blocked synthetic read." }],
-            Changes = [Change("change-1", "RAW-DIFF-TEXT")]
+            Findings = [new("PRIVATE-FINDING", "PRIVATE-DETAIL", ["change-1"])],
+            Events = [new() { Id = "event-1", Kind = "stdout", Message = "TERMINAL-FILE-TEXT" },
+                new() { Kind = "agent.protocol", Message = "PRIVATE-CONVERSATION" },
+                new() { Kind = "policy.denied", Source = "agent-reported", Message = "REPORTED-DENIAL" },
+                new() { Kind = "policy.denied", Message = "UNSOURCED-DENIAL" },
+                new() { Id = "denial-1", Kind = "policy.denied", Source = "MXC native captureDenials/block",
+                    Message = "Blocked read access to file: token=private-denial" }],
+            Changes = [Change("change-1", "RAW-DIFF-TEXT") with { Path = "token=private-path" }]
         });
         var request = await server.Request;
         using var document = JsonDocument.Parse(request);
         var evidence = document.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!;
-        Assert.Contains("C1", evidence);
-        Assert.DoesNotContain("change-1", evidence);
-        foreach (var forbidden in new[] { "RAW-BASELINE-TEXT", "RAW-FINAL-TEXT", "RAW-DIFF-TEXT", "TERMINAL-FILE-TEXT", "PRIVATE-SUMMARY" })
+        using var rows = JsonDocument.Parse(evidence);
+        Assert.Equal(2, rows.RootElement.GetArrayLength());
+        Assert.Equal("MXC native captureDenials/block", rows.RootElement[0].GetProperty("source").GetString());
+        Assert.Contains("[REDACTED]", rows.RootElement[0].GetProperty("denial").GetString());
+        Assert.Contains("[REDACTED]", rows.RootElement[1].GetProperty("path").GetString());
+        foreach (var forbidden in new[] { "change-1", "denial-1", "RAW-BASELINE-TEXT", "RAW-FINAL-TEXT", "RAW-DIFF-TEXT",
+                     "TERMINAL-FILE-TEXT", "PRIVATE-SUMMARY", "PRIVATE-TASK", "PRIVATE-ARG", "PRIVATE-ENV", "PRIVATE-CONVERSATION",
+                     "PRIVATE-FINDING", "PRIVATE-DETAIL", "REPORTED-DENIAL", "UNSOURCED-DENIAL", "private-path", "private-denial" })
             Assert.DoesNotContain(forbidden, request);
         Assert.Equal(2, findings.Count);
         Assert.Equal("change-1", Assert.Single(findings[0].EvidenceIds));
+        Assert.DoesNotContain("private-output", findings[0].Detail);
         Assert.All(findings, finding => Assert.False(finding.Verified));
         Assert.Equal("denial-1", Assert.Single(findings[1].EvidenceIds));
+    }
+
+    [Fact]
+    public async Task AnalyzerPrioritizesDependencyFilesAndBoundsNativeDenialsBeforeAssigningAliases()
+    {
+        var files = Enumerable.Range(1, 14).Select(i => Change($"file-{i}", "") with
+            { Path = $"{i}.txt", DependencyManifest = false }).ToArray();
+        var events = Enumerable.Range(1, 10).Select(i => new EvidenceEvent
+        {
+            Id = $"denial-{i}", Kind = "policy.denied", Source = "MXC native captureDenials/block",
+            Message = $"Blocked read access to file: {i}.txt"
+        }).ToArray();
+        await using var server = new LoopbackServer("""
+            {"findings":[{"id":"C1","kind":"modified","detail":"Review dependencies"},{"id":"C2","kind":"modified","detail":"Compare lockfile"},{"id":"E1","kind":"policy.denied","detail":"Review blocked read"}]}
+            """);
+        var findings = await new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()
+        {
+            Changes = [.. files, Change("manifest", ""), Change("lock", "") with
+                { Path = "package-lock.json", DependencyManifest = false, Lockfile = true }],
+            Events = [.. events, new() { Kind = "policy.denied", Source = "agent", Message = "Reported" }]
+        });
+        using var request = JsonDocument.Parse(await server.Request);
+        using var rows = JsonDocument.Parse(request.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
+        var evidence = rows.RootElement;
+        Assert.Equal(20, evidence.GetArrayLength());
+        Assert.Equal("Blocked read access to file: 3.txt", evidence[0].GetProperty("denial").GetString());
+        Assert.Equal("Blocked read access to file: 10.txt", evidence[7].GetProperty("denial").GetString());
+        Assert.True(evidence[8].GetProperty("dependencyManifest").GetBoolean());
+        Assert.True(evidence[9].GetProperty("lockfile").GetBoolean());
+        Assert.Equal("10.txt", evidence[19].GetProperty("path").GetString());
+        Assert.Equal(new[] { "manifest", "lock", "denial-3" }, findings.Select(f => Assert.Single(f.EvidenceIds)));
+    }
+
+    [Fact]
+    public async Task AnalyzerSkipsEmptyInputAndRejectsAmbiguousIdsEvenOutsideTheSelectedSubset()
+    {
+        var analyzer = new FoundryLocalAnalyzer(new Uri("http://127.0.0.1:1/v1"), "fixture-model");
+        Assert.Empty(await analyzer.AnalyzeAsync(new() { Events = [new() { Kind = "policy.denied", Source = "agent" }] }));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => analyzer.AnalyzeAsync(new()
+        {
+            Changes = [Change("duplicate", "")],
+            Events = [new() { Id = "duplicate", Kind = "stdout" }]
+        }));
+        Assert.Contains("ambiguous", error.Message);
     }
 
     [Fact]
@@ -305,8 +361,29 @@ public sealed class StorageTests : IDisposable
             {"findings":[{"id":"invented-id","kind":"modified","detail":"Model recommendation"}]}
             """);
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()));
+            new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new() { Changes = [Change("change-1", "")] }));
         Assert.Contains("unknown evidence", exception.Message);
+        await server.Request;
+    }
+
+    [Theory]
+    [InlineData("""{"findings":[{"id":"C1","kind":"modified","detail":"Review","verified":true}]}""")]
+    [InlineData("""{"findings":[{"id":"C2","id":"C1","kind":"modified","detail":"Review"}]}""")]
+    [InlineData("""{"findings":[{"id":"C1","kind":"modified","detail":"Review"},{"id":"C1","kind":"modified","detail":"Repeat"}]}""")]
+    [InlineData("""{"findings":[{"id":"C1","kind":"modified","detail":"Review"},{"id":"C2","kind":"modified","detail":"Invented"}]}""")]
+    [InlineData("""{"findings":[{"id":"C1","kind":"modified","detail":"Review\nInjected"}]}""")]
+    [InlineData("""{"findings":[],"choices":[{"message":{"content":"{\"findings\":[]}"}}]}""")]
+    [InlineData("""{"choices":[{"message":{"content":"{\"findings\":[],\"findings\":[]}"}}]}""")]
+    [InlineData("""{"choices":[{"message":{"content":"{\"findings\":[]}"}},{"message":{"content":"{\"findings\":[]}"}}]}""")]
+    [InlineData("""{"choices":[{"finish_reason":"length","message":{"content":"{\"findings\":[]}"}}]}""")]
+    [InlineData("""{"choices":[{"message":{"refusal":"Unavailable","content":"{\"findings\":[]}"}}]}""")]
+    [InlineData("""{"choices":[{"message":{"tool_calls":[{}],"content":"{\"findings\":[]}"}}]}""")]
+    [InlineData("""{"error":{"message":"failed"},"choices":[{"message":{"content":"{\"findings\":[]}"}}]}""")]
+    public async Task AnalyzerRejectsMalformedOrAmbiguousOutputAsAWhole(string response)
+    {
+        await using var server = new LoopbackServer(response);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new() { Changes = [Change("change-1", "")] }));
         await server.Request;
     }
 
@@ -337,15 +414,16 @@ public sealed class StorageTests : IDisposable
     [Fact]
     public async Task AnalyzerRejectsOversizedResponsesAndFailsExplicitlyOnServiceErrors()
     {
+        var receipt = new SessionReceipt { Changes = [Change("change-1", "")] };
         await using (var server = new LoopbackServer(new string('x', 256 * 1024 + 1)))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()));
+                new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(receipt));
         }
         await using (var server = new LoopbackServer("unavailable", status: 503))
         {
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(new()));
+                new FoundryLocalAnalyzer(server.Endpoint, "fixture-model").AnalyzeAsync(receipt));
             Assert.Contains("HTTP 503", exception.Message);
         }
     }
@@ -354,7 +432,7 @@ public sealed class StorageTests : IDisposable
         new(id, "modified", "package.json", null, "before", "after", diff,
             "Observed workspace difference; cannot be attributed conclusively", true, false);
 
-    private sealed class LoopbackServer : IAsyncDisposable
+    internal sealed class LoopbackServer : IAsyncDisposable
     {
         private readonly TcpListener listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(15));

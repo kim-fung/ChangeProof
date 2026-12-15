@@ -160,13 +160,11 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         {
             EndedAt = DateTimeOffset.UtcNow, Events = events.ToArray(), Limitations = limitations.Distinct().ToArray(),
             AgentVersion = events.FirstOrDefault(e => e.Kind is "agent.version" or "executable.version")?.Message,
-            Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
-                $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
-                "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. No AI model was used.",
             Findings = receipt.Changes.Where(c => c.DependencyManifest || c.Lockfile)
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()
         };
+        receipt = receipt with { Summary = Summarize(receipt) };
         if (reviewer is not null)
         {
             try { receipt = receipt with { Findings = receipt.Findings.Concat(reviewer(receipt)).ToArray() }; }
@@ -176,22 +174,103 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                     $"Deterministic review unavailable: {Redactor.Redact(ex.Message)}").ToArray() };
             }
         }
-        if (analyzer is not null && receipt.Status != SessionStatus.Refused)
-        {
-            receipt = receipt with { Limitations = receipt.Limitations.Append(
-                "Local AI reviews a bounded evidence subset (Foundry adapter: first 12 file changes and last 8 denial records); it is not a complete audit.").ToArray() };
-            try
-            {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-                var findings = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
-                findings = findings.Select(f => f with { Verified = false }).ToArray();
-                receipt = receipt with { Findings = receipt.Findings.Concat(findings).ToArray(),
-                    Summary = receipt.Summary.Replace("No AI model was used.", "Local AI review suggestions are included; evidence remains authoritative.") };
-            }
-            catch (Exception ex)
-            { receipt = receipt with { Limitations = receipt.Limitations.Append($"Local analysis unavailable: {Redactor.Redact(ex.Message)}").ToArray() }; }
-        }
+        receipt = await ApplyLocalAnalysisAsync(receipt);
         await store.SaveAsync(receipt, CancellationToken.None);
         return Redactor.RedactReceipt(receipt);
+    }
+
+    private async Task<SessionReceipt> ApplyLocalAnalysisAsync(SessionReceipt receipt)
+    {
+        var summary = $"{receipt.Summary} ChangeProof local analysis: ";
+        if (analyzer is null) return receipt with { Summary = summary + "not configured." };
+        if (receipt.Status == SessionStatus.Refused) return receipt with { Summary = summary + "skipped (launch refused)." };
+        try
+        {
+            if (analyzer is FoundryLocalAnalyzer)
+            {
+                var selection = FoundryLocalAnalyzer.DescribeSelection(receipt);
+                if (selection is null)
+                    return receipt with { Summary = summary + "skipped (no recorded file changes or native MXC denials to review)." };
+                receipt = receipt with { Limitations = receipt.Limitations.Append(selection).ToArray() };
+            }
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var suggestions = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
+            var findings = suggestions.Select(f => f with { Verified = false, EvidenceIds = f.EvidenceIds.ToArray() }).ToArray();
+            if (findings.Any(f => f.EvidenceIds.Count == 0))
+                throw new InvalidOperationException("Local analysis returned a finding without evidence references.");
+            ValidateEvidenceIds(receipt, findings.SelectMany(f => f.EvidenceIds));
+            return receipt with
+            {
+                Findings = receipt.Findings.Concat(findings).ToArray(),
+                Summary = summary + (findings.Length == 0 ? "no suggestions returned." : $"unverified suggestions included: {findings.Length}.")
+            };
+        }
+        catch (Exception ex)
+        {
+            return receipt with
+            {
+                Summary = summary + "unavailable (see limitations).",
+                Limitations = receipt.Limitations.Append($"Local analysis unavailable: {Redactor.Redact(ex.Message)}").ToArray()
+            };
+        }
+    }
+
+    internal static bool IsNativeDenial(EvidenceEvent item) =>
+        item is { Kind: "policy.denied", Source: "MXC native captureDenials/block" };
+
+    internal static void ValidateEvidenceIds(SessionReceipt receipt, IEnumerable<string> references)
+    {
+        var ids = references.ToHashSet(StringComparer.Ordinal);
+        if (ids.Count == 0) return;
+        // Check the full receipt: an omitted row can still make a citation ambiguous.
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in receipt.Changes.Select(c => c.Id).Concat(receipt.Events.Select(e => e.Id)))
+            if (ids.Contains(id) && !seen.Add(id))
+                throw new InvalidOperationException("Local analysis referenced an ambiguous evidence ID.");
+        if (ids.Any(string.IsNullOrWhiteSpace) || seen.Count != ids.Count)
+            throw new InvalidOperationException("Local analysis referenced a missing or unknown evidence ID.");
+    }
+
+    private static string Summarize(SessionReceipt receipt)
+    {
+        var enforced = receipt.Launch.Policy.Mode == ExecutionMode.Enforced;
+        var requested = enforced ? "enforced" : "observation only";
+        if (receipt.Status == SessionStatus.Refused)
+            return $"{receipt.Summary} Requested: {requested}; containment not applied.";
+
+        var containment = receipt.Contained ? "confirmed by backend" : enforced ? "not confirmed" : "not enforced";
+        var exit = receipt.ExitCode is int code ? $" (exit {code})" : "";
+        var summary = new List<string>
+        {
+            $"Status: {receipt.Status}{exit}. Requested: {requested}; containment: {containment}."
+        };
+        var changes = receipt.Changes;
+        if (receipt.Final is not { } final || !WorkspaceScanner.IsPathComplete(receipt.Baseline, ".") ||
+            !WorkspaceScanner.IsPathComplete(final, "."))
+            summary.Add("Workspace comparison unavailable; changes unknown.");
+        else
+        {
+            summary.Add($"Net changes vs baseline: {changes.Count(c => c.Kind == "created")} created, " +
+                $"{changes.Count(c => c.Kind == "modified")} modified, {changes.Count(c => c.Kind == "deleted")} deleted, " +
+                $"{changes.Count(c => c.Kind == "renamed")} renamed (inferred).");
+            if (receipt.Baseline.IncompletePaths.Count > 0 || final.IncompletePaths.Count > 0)
+                summary.Add("Snapshot coverage incomplete; changes on omitted paths are unknown.");
+            var manifests = changes.Count(c => c.DependencyManifest);
+            var locks = changes.Count(c => c.Lockfile);
+            if (manifests + locks > 0)
+                summary.Add($"Review dependency changes (manifests: {manifests}, lockfiles: {locks}); installation not established.");
+        }
+
+        var denials = receipt.Events.Count(IsNativeDenial);
+        summary.Add(denials == 0 ? "No native MXC denials recorded; attempts unknown."
+            : $"Native MXC denial records: {denials}; review policy.denied events.");
+        if (receipt.Events.Any(e => e.Kind is "collector.failure" or "collectorError" or "collectorWarning"))
+            summary.Add("Capture incomplete; review collector diagnostics.");
+        if (receipt.Events.Any(e => e.Kind == "backend.warning"))
+            summary.Add("Backend warnings may limit coverage.");
+        if (receipt.Events.Any(e => e.Kind == "agent.error"))
+            summary.Add("Agent protocol reported an error.");
+        summary.Add("Evidence does not prove authorship or task success.");
+        return string.Join(" ", summary);
     }
 }

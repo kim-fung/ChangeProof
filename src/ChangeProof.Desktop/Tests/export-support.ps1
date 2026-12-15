@@ -24,3 +24,45 @@ function Read-CompletedReceiptExport {
     }
     throw "Receipt export did not finish writing: $readError"
 }
+
+function Get-PostRunAnalysisResult {
+    param([Parameter(Mandatory)]$Receipt)
+    $result = @{ name = 'Optional post-run local analysis'; status = 'FAIL' }
+    if ($Receipt.limitations -clike 'Local analysis unavailable:*') {
+        $result.detail = 'Analysis unavailable. Inspect the receipt limitation separately from the agent conversation.'
+        return $result
+    }
+    # Deterministic task-alignment findings can also be unverified. Require the adapter's own finding and citation.
+    $suggestions = @($Receipt.findings | Where-Object {
+        $_.detail -clike 'Unverified model interpretation; independently review the referenced evidence. ?*'
+    })
+    if (!$suggestions.Count -and $Receipt.summary -clike '*ChangeProof local analysis: skipped (*).') {
+        $result.status = 'SKIP'
+        $result.detail = 'Inference was skipped; no model finding observed.'
+        return $result
+    }
+    if (!$suggestions.Count -and $Receipt.summary -clike '*ChangeProof local analysis: no suggestions returned.') {
+        $result.status = 'EMPTY'
+        $result.detail = 'Analysis returned no suggestions; no model finding observed.'
+        return $result
+    }
+    $result.detail = 'Missing or inconsistent post-run analysis evidence.'
+    if ($Receipt.summary -cnotmatch 'ChangeProof local analysis: unverified suggestions included: ([1-3])\.$' -or
+        $suggestions.Count -ne [int]$Matches[1]) { return $result }
+    $cited = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($finding in $suggestions) {
+        if ($finding.verified -isnot [bool] -or $finding.verified -or
+            $finding.evidenceIds -isnot [array] -or $finding.evidenceIds.Count -ne 1) { return $result }
+        $id = $finding.evidenceIds[0]
+        if ($id -isnot [string] -or [string]::IsNullOrWhiteSpace($id) -or !$cited.Add($id)) { return $result }
+        $changes = @($Receipt.changes | Where-Object id -CEQ $id)
+        $events = @($Receipt.events | Where-Object id -CEQ $id)
+        if ($changes.Count + $events.Count -ne 1) { return $result }
+        if ($changes.Count -and $finding.title -cne 'Observed file change') { return $result }
+        if ($events.Count -and ($finding.title -cne 'Recorded policy denial' -or $events[0].kind -cne 'policy.denied' -or
+                $events[0].source -cne 'MXC native captureDenials/block')) { return $result }
+    }
+    $result.status = 'PASS'
+    $result.detail = "Observed $($suggestions.Count) cited, unverified model suggestion(s). Accuracy and task success are not established."
+    return $result
+}

@@ -8,6 +8,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot 'export-support.ps1')
+if ([string]::IsNullOrWhiteSpace($AnalysisEndpoint) -xor [string]::IsNullOrWhiteSpace($AnalysisModel)) {
+    throw 'Supply both AnalysisEndpoint and AnalysisModel for optional post-run analysis.'
+}
+$analysisRequested = ![string]::IsNullOrWhiteSpace($AnalysisEndpoint)
 $previousWorkflow = $env:WINAPP_UI_WORKFLOW_ID
 $env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
 $results = [Collections.Generic.List[object]]::new()
@@ -31,10 +35,10 @@ try {
     $windows = @(UI @('list-windows', '--json') | ConvertFrom-Json)
     $main = $windows | Where-Object title -eq 'ChangeProof' | Select-Object -First 1
     if (-not $main) { throw 'No packaged ChangeProof window in the local target.' }
-    Step 'Configure explicit optional post-run analysis' {
+    Step 'Apply post-run analysis settings (configuration only)' {
         UI @('invoke', 'SettingsItem')
         UI @('wait-for', 'ModelEnabled', '-t', '3000')
-        if ($AnalysisEndpoint -and $AnalysisModel) {
+        if ($analysisRequested) {
             UI @('set-value', 'ModelEndpoint', $AnalysisEndpoint)
             UI @('set-value', 'ModelName', $AnalysisModel)
             UI @('invoke', 'ModelEnabled', '--action', 'toggle-on')
@@ -81,7 +85,7 @@ try {
         if (-not $picker) { throw 'The owned Save As picker did not become available.' }
         Checked @('ui', 'set-value', 'FileNameControlHost', $exportPath, '-w', "$($picker.hwnd)")
         Checked @('ui', 'invoke', 'Save', '-w', "$($picker.hwnd)")
-        $receipt = Read-CompletedReceiptExport $exportPath
+        $script:receipt = Read-CompletedReceiptExport $exportPath
         if ($receipt.contained -or $receipt.status -ne 'completed') { throw 'Receipt misrepresented the observation-only execution.' }
         if (-not @($receipt.events | Where-Object kind -eq 'agent.protocol').Count) { throw 'Underlying ACP evidence missing.' }
         if (@($receipt.events | Where-Object kind -eq 'agent.error').Count) { throw 'Agent reported an error; inspect the saved receipt.' }
@@ -89,13 +93,8 @@ try {
             throw 'Both real conversation turns must complete.'
         }
     }
-    if ($AnalysisEndpoint -and $AnalysisModel) {
-        Step 'Optional local review succeeds independently of agent conversation' {
-            $receipt = Get-Content -LiteralPath $exportPath -Raw | ConvertFrom-Json
-            if (@($receipt.limitations | Where-Object { $_ -like 'Local analysis unavailable:*' }).Count) {
-                throw 'Optional local review failed; inspect the saved receipt limitation.'
-            }
-        }
+    if ($analysisRequested) {
+        $results.Add((Get-PostRunAnalysisResult -Receipt $receipt))
     }
 } catch {
     $results.Add(@{ name = 'Named-agent acceptance'; status = 'FAIL'; detail = "$_" })
@@ -106,7 +105,9 @@ try {
     $failed = @($results | Where-Object status -eq 'FAIL').Count
     [ordered]@{
         target = 'local'; appPid = $AppPid; export = $exportPath
-        passed = $results.Count - $failed; failed = $failed
+        passed = @($results | Where-Object status -eq 'PASS').Count; failed = $failed
+        skipped = @($results | Where-Object status -eq 'SKIP').Count
+        empty = @($results | Where-Object status -eq 'EMPTY').Count
         results = @($results.ToArray())
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ArtifactDirectory 'test-results.json')
 }
