@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Text;
 using ChangeProof.Core;
 using Xunit;
 
@@ -19,30 +20,104 @@ public sealed class GitMetadataTests : IDisposable
         Assert.Null(await GitMetadataReader.CaptureAsync(root, new()));
     }
 
-    [Fact]
-    public async Task CapturesStagedUnstagedAndUntrackedBaselineSeparatelyFromSessionChanges()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task CapturesStagedUnstagedAndUntrackedBaselineSeparatelyFromSessionChanges(int version)
     {
         await InitAsync();
+        // The long name requires a multi-byte v4 removal; the last pair shares only
+        // the first byte of a two-byte UTF-8 character after the directory prefix.
+        var longName = "nested/long-" + new string('\u4e00', 46);
         await WriteAsync("tracked.txt", "committed\n");
+        await WriteAsync(longName, "long\n");
         await WriteAsync("nested/unchanged.txt", "unchanged\n");
+        await WriteAsync("nested/\u00e8.txt", "one\n");
+        await WriteAsync("nested/\u00e9.txt", "two\n");
         await CommitAsync();
+        await UseIndexVersionAsync(version);
+        Assert.Empty(await GitStatusAsync());
+        var clean = await CaptureAsync();
+        Assert.Equal(5, clean.Paths.Count);
+        Assert.All(clean.Paths, p => AssertState(clean, p.Path, "unchanged", "unchanged"));
+
         await WriteAsync("tracked.txt", "staged\n");
-        await GitAsync("add", "tracked.txt");
+        await WriteAsync("nested/\u00e8.txt", "staged only\n");
+        await GitAsync("add", "tracked.txt", "nested/\u00e8.txt");
+        await WriteAsync("nested/\u00e9.txt", "unstaged only\n");
         await WriteAsync("tracked.txt", "pre-existing user edit\n");
         await WriteAsync("untracked.txt", "pre-existing untracked\n");
+        await UseIndexVersionAsync(version);
+        Assert.Equal([" M nested/\u00e9.txt", "?? untracked.txt", "M  nested/\u00e8.txt", "MM tracked.txt"],
+            (await GitStatusAsync()).Order(StringComparer.Ordinal));
+        var index = await File.ReadAllBytesAsync(IndexPath);
+        Assert.Equal(version, BinaryPrimitives.ReadInt32BigEndian(index.AsSpan(4)));
 
         var scanner = new WorkspaceScanner();
         var baseline = await scanner.CaptureAsync(root);
         var state = await CaptureAsync(baseline);
+        Assert.Equal(6, state.Paths.Count);
+        AssertState(state, longName, "unchanged", "unchanged");
+        AssertState(state, "nested/\u00e8.txt", "modified", "unchanged");
+        AssertState(state, "nested/\u00e9.txt", "unchanged", "modified");
         AssertState(state, "tracked.txt", "modified", "modified");
         AssertState(state, "untracked.txt", "untracked", "untracked");
         AssertState(state, "nested/unchanged.txt", "unchanged", "unchanged");
+        Assert.Equal(index, await File.ReadAllBytesAsync(IndexPath));
         await WriteAsync("tracked.txt", "session edit\n");
         var changes = WorkspaceScanner.Compare(baseline, await scanner.CaptureAsync(root));
         var change = Assert.Single(changes);
         Assert.Equal("tracked.txt", change.Path);
         Assert.Contains("pre-existing user edit", change.Diff);
         AssertState(state, "tracked.txt", "modified", "modified");
+    }
+
+    [Fact]
+    public async Task PackedBranchWithLooseObjectsUsesExactNameAndYieldsToLooseUpdates()
+    {
+        await InitAsync();
+        await WriteAsync("tracked.txt", "first\n");
+        await CommitAsync();
+        await GitAsync("branch", "main-backup");
+        await GitAsync("tag", "-a", "v1", "-m", "Annotated fixture");
+        await WriteAsync("tracked.txt", "second\n");
+        await CommitAsync();
+        await GitAsync("pack-refs", "--all");
+        Assert.False(File.Exists(Path.Combine(root, ".git", "refs", "heads", "main")));
+        AssertState(await CaptureAsync(), "tracked.txt", "unchanged", "unchanged");
+
+        await GitAsync("symbolic-ref", "HEAD", "refs/heads/mai");
+        var unborn = await CaptureAsync();
+        AssertState(unborn, "tracked.txt", "added", "unchanged");
+        Assert.Contains(unborn.Limitations, l => l.Contains("unborn", StringComparison.Ordinal));
+
+        await GitAsync("symbolic-ref", "HEAD", "refs/heads/main");
+        await WriteAsync("tracked.txt", "third\n");
+        await GitAsync("add", "tracked.txt");
+        AssertState(await CaptureAsync(), "tracked.txt", "modified", "unchanged");
+        await GitAsync("commit", "--quiet", "-m", "Loose update");
+        AssertState(await CaptureAsync(), "tracked.txt", "unchanged", "unchanged");
+    }
+
+    [Fact]
+    public async Task AmbiguousTruncatedOrLockedPackedReferencesCannotSupplyHead()
+    {
+        await InitAsync();
+        await WriteAsync("tracked.txt", "committed\n");
+        await CommitAsync();
+        await GitAsync("pack-refs", "--all");
+        var packed = await File.ReadAllTextAsync(Path.Combine(root, ".git", "packed-refs"));
+        var entry = packed.Split('\n').Single(line => line.EndsWith(" refs/heads/main", StringComparison.Ordinal));
+        foreach (var invalid in new[] { packed + entry + "\n", packed.TrimEnd(), packed + "not a reference\n",
+                     packed + "^" + entry[..40] + "\n", entry[..40] + " refs/heads/../main\n", "bad refs/heads/main\n" })
+        {
+            await WriteAsync(".git/packed-refs", invalid);
+            await AssertUnavailableAsync();
+        }
+        await WriteAsync(".git/packed-refs", packed);
+        await WriteAsync(".git/packed-refs.lock", "");
+        await AssertUnavailableAsync();
     }
 
     [Fact]
@@ -74,7 +149,7 @@ public sealed class GitMetadataTests : IDisposable
     }
 
     [Fact]
-    public async Task PackedHeadIsExplicitlyUnavailable()
+    public async Task PackedTreeObjectsAreExplicitlyUnavailable()
     {
         await InitAsync();
         await WriteAsync("tracked.txt", "committed\n");
@@ -155,33 +230,112 @@ public sealed class GitMetadataTests : IDisposable
         await InitAsync();
         await WriteAsync("tracked.txt", "committed\n");
         await CommitAsync();
-        var indexPath = Path.Combine(root, ".git", "index");
-        var index = await File.ReadAllBytesAsync(indexPath);
+        var index = await File.ReadAllBytesAsync(IndexPath);
         index[20] ^= 1;
-        await File.WriteAllBytesAsync(indexPath, index);
-        var state = await GitMetadataReader.CaptureAsync(root, new());
-        Assert.NotNull(state);
-        Assert.False(state.Available);
+        await File.WriteAllBytesAsync(IndexPath, index);
+        var state = await AssertUnavailableAsync();
         Assert.Contains(state.Limitations, l => l.Contains("checksum", StringComparison.Ordinal));
     }
 
     [Theory]
-    [InlineData(3)]
-    [InlineData(4)]
+    [InlineData(1)]
+    [InlineData(5)]
     public async Task UnsupportedIndexVersionsAreUnavailable(int version)
     {
         await InitAsync();
         await WriteAsync("tracked.txt", "committed\n");
         await CommitAsync();
-        var indexPath = Path.Combine(root, ".git", "index");
-        var index = await File.ReadAllBytesAsync(indexPath);
+        var index = await File.ReadAllBytesAsync(IndexPath);
         BinaryPrimitives.WriteInt32BigEndian(index.AsSpan(4, 4), version);
-        SHA1.HashData(index.AsSpan(0, index.Length - 20)).CopyTo(index, index.Length - 20);
-        await File.WriteAllBytesAsync(indexPath, index);
-        var state = await GitMetadataReader.CaptureAsync(root, new());
-        Assert.NotNull(state);
-        Assert.False(state.Available);
-        Assert.Contains(state.Limitations, l => l.Contains("version 2", StringComparison.Ordinal));
+        await WriteIndexAsync(index[..^20]);
+        var state = await AssertUnavailableAsync();
+        Assert.Contains(state.Limitations, l => l.Contains("index version", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task NativeExtendedEntriesRemainUnsupportedInV3AndV4()
+    {
+        await InitAsync();
+        await WriteAsync("tracked.txt", "committed\n");
+        await CommitAsync();
+        await GitAsync("update-index", "--skip-worktree", "tracked.txt");
+        foreach (int version in new[] { 3, 4 })
+        {
+            await GitAsync("update-index", $"--index-version={version}");
+            var index = await File.ReadAllBytesAsync(IndexPath);
+            Assert.Equal(version, BinaryPrimitives.ReadInt32BigEndian(index.AsSpan(4)));
+            var state = await AssertUnavailableAsync();
+            Assert.Contains(state.Limitations, l => l.Contains("extended", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task MalformedV4EntriesFailEvenWithValidChecksums()
+    {
+        await InitAsync();
+        await WriteAsync("a", "one");
+        await WriteAsync("b", "two");
+        await GitAsync("add", ".");
+        await UseIndexVersionAsync(4);
+        var index = await File.ReadAllBytesAsync(IndexPath);
+        const int firstName = 12 + 62;
+        const int secondName = firstName + 3 + 62; // removal count, 'a', NUL, fixed entry
+        var header = index[..secondName];
+        foreach (byte[] invalid in new byte[][]
+        {
+            [.. header, 0x80],                         // unterminated removal
+            [.. header, 0xff, 0xff, 0xff, 0xff, 0],     // excessive removal
+            [.. header, 2, (byte)'b', 0],              // longer than previous name
+            [.. header, 1, (byte)'b'],                 // no terminator before checksum
+            [.. header, 0, (byte)'b', 0],              // length flags describe suffix, not full name
+            [.. header, 1, 0xff, 0],                   // invalid UTF-8
+            [.. header, 0, 0],                         // duplicate path
+            [.. header, 1, (byte)'A', 0],              // out of order
+            [.. header, 1, (byte)'b', 0, 0]            // v4 has no padding
+        })
+        {
+            await WriteIndexAsync(invalid);
+            await AssertUnavailableAsync();
+        }
+        header[^1] = 4;
+        await WriteIndexAsync([.. header, 0, .. "/.."u8, 0]); // reconstructed a/..
+        var unsafePath = await AssertUnavailableAsync();
+        Assert.Contains(unsafePath.Limitations, l => l.Contains("Unsafe", StringComparison.Ordinal));
+        var conflicted = index[..^20];
+        conflicted[firstName - 2] |= 0x10;
+        await WriteIndexAsync(conflicted);
+        await AssertUnavailableAsync();
+        var sparse = index[..^20];
+        BinaryPrimitives.WriteInt32BigEndian(sparse.AsSpan(12 + 24), 0x4000);
+        await WriteIndexAsync(sparse);
+        await AssertUnavailableAsync();
+    }
+
+    [Fact]
+    public async Task CompressedPathsStillRespectTheExpandedIndexBudget()
+    {
+        await InitAsync();
+        await WriteAsync("a", "one");
+        await GitAsync("add", ".");
+        await UseIndexVersionAsync(4);
+        var index = await File.ReadAllBytesAsync(IndexPath);
+        const int entries = 4100;
+        BinaryPrimitives.WriteInt32BigEndian(index.AsSpan(8), entries);
+        var entry = index[12..(12 + 62)];
+        BinaryPrimitives.WriteUInt16BigEndian(entry.AsSpan(60), 0xfff);
+        using var body = new MemoryStream();
+        body.Write(index, 0, 12);
+        for (int i = 0; i < entries; i++)
+        {
+            body.Write(entry);
+            body.WriteByte(i == 0 ? (byte)0 : (byte)4);
+            if (i == 0) body.Write(Encoding.ASCII.GetBytes(new string('a', 4092)));
+            body.Write(Encoding.ASCII.GetBytes($"{i:D4}"));
+            body.WriteByte(0);
+        }
+        await WriteIndexAsync(body.ToArray());
+        var state = await AssertUnavailableAsync();
+        Assert.Contains(state.Limitations, l => l.Contains("Expanded index", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -210,6 +364,37 @@ public sealed class GitMetadataTests : IDisposable
         source.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             GitMetadataReader.CaptureAsync(root, new(), source.Token));
+    }
+
+    private string IndexPath => Path.Combine(root, ".git", "index");
+
+    private async Task UseIndexVersionAsync(int version)
+    {
+        await GitAsync("update-index", $"--index-version={version}");
+        var index = await File.ReadAllBytesAsync(IndexPath);
+        // Git writes v2 when v3 needs no extended flags. Their ordinary entries
+        // are identical; promote only the header and checksum, then verify with Git.
+        if (version == 3 && BinaryPrimitives.ReadInt32BigEndian(index.AsSpan(4)) == 2)
+        {
+            BinaryPrimitives.WriteInt32BigEndian(index.AsSpan(4), version);
+            await WriteIndexAsync(index[..^20]);
+        }
+    }
+
+    private Task WriteIndexAsync(byte[] body) =>
+        File.WriteAllBytesAsync(IndexPath, [.. body, .. SHA1.HashData(body)]);
+
+    private async Task<string[]> GitStatusAsync() =>
+        (await GitAsync("--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"))
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+    private async Task<GitWorkspaceState> AssertUnavailableAsync()
+    {
+        var state = Assert.IsType<GitWorkspaceState>(await GitMetadataReader.CaptureAsync(root, new()));
+        Assert.False(state.Available);
+        Assert.Empty(state.Paths);
+        Assert.Contains(state.Limitations, l => l.Contains("no clean state inferred", StringComparison.OrdinalIgnoreCase));
+        return state;
     }
 
     private async Task<GitWorkspaceState> CaptureAsync(WorkspaceSnapshot? snapshot = null)
@@ -255,13 +440,14 @@ public sealed class GitMetadataTests : IDisposable
     }
 
     // Git is used only to construct disposable fixtures, never by production capture.
-    private async Task GitAsync(params string[] arguments)
+    private async Task<string> GitAsync(params string[] arguments)
     {
         var start = new ProcessStartInfo("git")
         {
             WorkingDirectory = root,
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            StandardOutputEncoding = Encoding.UTF8,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
@@ -279,7 +465,9 @@ public sealed class GitMetadataTests : IDisposable
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try { await process.WaitForExitAsync(timeout.Token); }
         catch (OperationCanceledException) { process.Kill(entireProcessTree: true); throw; }
-        Assert.True(process.ExitCode == 0, (await output) + (await error));
+        var stdout = await output;
+        Assert.True(process.ExitCode == 0, stdout + (await error));
+        return stdout;
     }
 
     public void Dispose()

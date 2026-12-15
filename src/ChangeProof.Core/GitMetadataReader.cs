@@ -8,12 +8,15 @@ namespace ChangeProof.Core;
 
 /// <summary>
 /// Reads bounded, in-root Git metadata without starting Git or evaluating configuration,
-/// hooks, filters, includes, or helpers. Status values are unchanged, added, modified,
+/// hooks, filters, includes, or helpers. Supports ordinary SHA-1 indexes v2-v4,
+/// loose or packed local branch refs, and loose commit and tree objects only.
+/// Status values are unchanged, added, modified,
 /// deleted, untracked, and unknown; these are separate from session file deltas.
 /// </summary>
 public static class GitMetadataReader
 {
     private const int MaxMetadataBytes = 16 * 1024 * 1024;
+    private const int MaxPathBytes = 4096;
     private const int MaxPaths = 100_000;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
@@ -214,7 +217,7 @@ public static class GitMetadataReader
                 }
                 foreach (var pair in observedPresence)
                     if (Exists(pair.Key) != pair.Value)
-                        throw Unsupported("Git attributes or ignore metadata changed during capture.");
+                        throw Unsupported("Git metadata presence changed during capture.");
                 if (Exists(".git/index.lock")) throw Unsupported("Index became locked during capture.");
                 return new(true, states, limitations);
             }
@@ -264,20 +267,24 @@ public static class GitMetadataReader
                 if (path[i] == '/') yield return path[..(i + 1)];
         }
 
-        private static Dictionary<string, Entry> ReadIndex(byte[]? data)
+        private Dictionary<string, Entry> ReadIndex(byte[]? data)
         {
             var result = new Dictionary<string, Entry>(StringComparer.Ordinal);
             if (data is null) return result;
-            if (data.Length < 32 || !data.AsSpan(0, 4).SequenceEqual("DIRC"u8) ||
-                BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(4, 4)) != 2)
-                throw Unsupported("Only index version 2 is supported.");
+            if (data.Length < 32 || !data.AsSpan(0, 4).SequenceEqual("DIRC"u8))
+                throw Unsupported("Invalid index header.");
+            var version = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(4, 4));
+            if (version is not (2 or 3 or 4)) throw Unsupported("Only index versions 2, 3 and 4 are supported.");
             if (!SHA1.HashData(data.AsSpan(0, data.Length - 20)).AsSpan().SequenceEqual(data.AsSpan(data.Length - 20)))
                 throw Unsupported("Index checksum mismatch.");
             uint count = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(8, 4));
             if (count > MaxPaths) throw Unsupported("Index entry count exceeds limit.");
-            int offset = 12, end = data.Length - 20;
+            int offset = 12, end = data.Length - 20, expandedSize = data.Length;
+            var pathBytes = new byte[MaxPathBytes];
+            int previousLength = 0;
             for (int i = 0; i < count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (end - offset < 63) throw Unsupported("Truncated index entry.");
                 var start = offset;
                 int mode = checked((int)BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(start + 24, 4)));
@@ -286,20 +293,30 @@ public static class GitMetadataReader
                 ushort flags = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(start + 60, 2));
                 if ((flags & 0x7000) != 0) throw Unsupported("Conflicted or extended index entries are unsupported.");
                 offset += 62;
-                var nul = Array.IndexOf(data, (byte)0, offset, Math.Min(end - offset, 4097));
+                // Git can share part of a UTF-8 character. Reconstruct bytes before decoding.
+                var prefix = version == 4 ? ReadPrefixLength(data.AsSpan(0, end), ref offset, previousLength) : 0;
+                expandedSize += prefix;
+                if (expandedSize > MaxMetadataBytes) throw Unsupported("Expanded index exceeds read limit.");
+                var nul = Array.IndexOf(data, (byte)0, offset, Math.Min(end - offset, MaxPathBytes - prefix + 1));
                 if (nul < 0) throw Unsupported("Invalid index path.");
-                var length = nul - offset;
+                var suffix = data.AsSpan(offset, nul - offset);
+                var length = prefix + suffix.Length;
                 if ((flags & 0xfff) != Math.Min(length, 0xfff)) throw Unsupported("Index path length mismatch.");
-                var path = Utf8.GetString(data, offset, length);
+                if (i > 0 && suffix.SequenceCompareTo(pathBytes.AsSpan(prefix, previousLength - prefix)) <= 0)
+                    throw Unsupported("Duplicate or out-of-order index path.");
+                suffix.CopyTo(pathBytes.AsSpan(prefix));
+                previousLength = length;
+                var path = Utf8.GetString(pathBytes, 0, length);
                 ValidatePath(path);
                 if (!result.TryAdd(path, new(id, mode, (flags & 0x8000) != 0)))
                     throw Unsupported("Duplicate index path.");
-                offset = checked(start + ((nul - start + 8) / 8 * 8));
+                offset = version == 4 ? nul + 1 : start + ((nul - start + 8) / 8 * 8);
                 if (offset > end || data.AsSpan(nul, offset - nul).ContainsAnyExcept((byte)0))
                     throw Unsupported("Invalid index padding.");
             }
             while (offset < end)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (end - offset < 8) throw Unsupported("Invalid index extension.");
                 var name = Encoding.ASCII.GetString(data, offset, 4);
                 int size = checked((int)BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(offset + 4, 4)));
@@ -310,25 +327,48 @@ public static class GitMetadataReader
             return result;
         }
 
+        private static int ReadPrefixLength(ReadOnlySpan<byte> data, ref int offset, int previousLength)
+        {
+            // v4 uses Git's OFS_DELTA encoding: increment before each subsequent 7-bit group.
+            int remove = 0;
+            while (offset < data.Length)
+            {
+                var value = data[offset++];
+                remove = (remove << 7) | (value & 0x7f);
+                if (remove > previousLength) throw Unsupported("Invalid index prefix length.");
+                if ((value & 0x80) == 0) return previousLength - remove;
+                remove++;
+            }
+            throw Unsupported("Truncated index prefix length.");
+        }
+
         private async Task<Dictionary<string, Entry>> ReadHeadAsync()
         {
+            if (ObserveExists(".git/HEAD.lock")) throw Unsupported("HEAD is locked.");
             var headBytes = await ReadAsync(".git/HEAD", 4096, true)
                 ?? throw Unsupported("HEAD is missing.");
-            var head = Utf8.GetString(headBytes).Trim();
+            var head = Utf8.GetString(headBytes).TrimEnd('\r', '\n');
             if (head.StartsWith("ref: ", StringComparison.Ordinal))
             {
                 var reference = head[5..];
                 if (!reference.StartsWith("refs/heads/", StringComparison.Ordinal))
                     throw Unsupported("Only local branch HEAD references are supported.");
-                ValidatePath(reference);
+                ValidateReference(reference);
+                if (ObserveExists(".git/" + reference + ".lock")) throw Unsupported("Branch reference is locked.");
                 var refBytes = await ReadAsync(".git/" + reference, 4096, true);
                 if (refBytes is null)
                 {
-                    if (await ReadAsync(".git/packed-refs", MaxMetadataBytes, true) is not null)
-                        throw Unsupported("Packed HEAD references are unsupported.");
-                    return new(StringComparer.Ordinal); // An unborn branch has no committed tree.
+                    if (ObserveExists(".git/packed-refs.lock")) throw Unsupported("Packed references are locked.");
+                    var packed = await ReadAsync(".git/packed-refs", MaxMetadataBytes, true);
+                    var id = packed is null ? null : FindPackedHead(packed, reference);
+                    if (id is null)
+                    {
+                        limitations.Add("Current branch has no loose or packed reference; comparing the index to an empty tree (unborn branch).");
+                        return new(StringComparer.Ordinal);
+                    }
+                    head = id;
                 }
-                head = Utf8.GetString(refBytes).Trim();
+                else head = Utf8.GetString(refBytes).TrimEnd('\r', '\n');
             }
             ValidateId(head);
             var commit = await ObjectAsync(head.ToLowerInvariant(), "commit");
@@ -340,6 +380,62 @@ public static class GitMetadataReader
             var result = new Dictionary<string, Entry>(StringComparer.Ordinal);
             await TreeAsync(tree, "", result, 0);
             return result;
+        }
+
+        private string? FindPackedHead(ReadOnlySpan<byte> data, string reference)
+        {
+            if (data.IsEmpty) throw Unsupported("Empty packed references file.");
+            var header = "# pack-refs with:"u8;
+            if (data.StartsWith(header))
+            {
+                int end = data.IndexOf((byte)'\n');
+                if (end is < 0 or > 4096) throw Unsupported("Invalid packed reference header.");
+                foreach (var trait in Utf8.GetString(data[header.Length..end]).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    if (trait is not ("peeled" or "fully-peeled" or "sorted"))
+                        throw Unsupported("Unsupported packed reference header.");
+                data = data[(end + 1)..];
+            }
+            string? head = null;
+            ReadOnlySpan<byte> previous = default;
+            bool canPeel = false;
+            int count = 0;
+            while (!data.IsEmpty)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int newline = data.IndexOf((byte)'\n');
+                if (newline is < 1 or > MaxPathBytes + 41) throw Unsupported("Malformed or truncated packed reference.");
+                var line = data[..newline];
+                data = data[(newline + 1)..];
+                if (line[0] == '^')
+                {
+                    if (!canPeel) throw Unsupported("Unexpected peeled reference.");
+                    ValidateId(Encoding.ASCII.GetString(line[1..]));
+                    canPeel = false;
+                    continue;
+                }
+                if (++count > MaxPaths || line.Length <= 41 || line[40] != ' ')
+                    throw Unsupported("Invalid or excessive packed references.");
+                var id = Encoding.ASCII.GetString(line[..40]);
+                ValidateId(id);
+                var name = line[41..];
+                if (name.SequenceCompareTo(previous) <= 0) throw Unsupported("Duplicate or unsorted packed references.");
+                previous = name;
+                var path = Utf8.GetString(name);
+                ValidateReference(path);
+                canPeel = path.StartsWith("refs/tags/", StringComparison.Ordinal);
+                // Scan through EOF even after a match so corruption cannot hide a second definition.
+                if (path == reference) head = id;
+            }
+            return head;
+        }
+
+        private static void ValidateReference(string reference)
+        {
+            ValidatePath(reference);
+            if (!reference.StartsWith("refs/", StringComparison.Ordinal) || reference.Contains("..", StringComparison.Ordinal) ||
+                reference.Contains("@{", StringComparison.Ordinal) || reference.Any(c => c is ' ' or '~' or '^' or '[' or '\x7f') ||
+                reference.Split('/').Any(p => p.StartsWith('.') || p.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)))
+                throw Unsupported("Invalid Git reference name.");
         }
 
         private async Task TreeAsync(string id, string prefix, Dictionary<string, Entry> entries, int depth)
@@ -448,7 +544,7 @@ public static class GitMetadataReader
 
         private static void ValidateId(string id)
         {
-            if (id.Length != 40 || id.Any(c => !char.IsAsciiHexDigit(c)))
+            if (id.Length != 40 || id.All(c => c == '0') || id.Any(c => !char.IsAsciiHexDigit(c)))
                 throw Unsupported("Only SHA-1 object identifiers are supported.");
         }
 
