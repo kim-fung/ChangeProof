@@ -96,8 +96,10 @@ remain separate, and a completed observation-only conversation is not evidence
 of contained model access. Other agents' full-screen terminal UIs are not validated.
 
 CLI output is receipt JSON on stdout and live redacted events on stderr. Exit codes
-are 0 for completed sessions, 1 for failed/interrupted/cancelled workloads, 2 for invalid
-requests, 3 for refused launch, and 130 for cancellation before receipt capture.
+are 0 for completed sessions, 1 for failed/interrupted/cancelled workloads or a
+session receipt save failure, 2 for invalid requests, 3 for refused launch, and
+130 for cancellation before receipt capture. A save failure reports the session
+ID and recovery guidance on stderr, not a successful receipt on stdout.
 `--storage PATH` selects local storage (default `%LOCALAPPDATA%\ChangeProof`);
 storage and monitored workspace must not overlap. `sessions delete ID` and
 `sessions prune --days 30` explicitly remove local records. Exporting to `--output`
@@ -123,10 +125,16 @@ this is not a CPU or memory quota.
 * SHA-256 snapshots identify created, modified, deleted, and uniquely inferable
   renamed files. The baseline captures existing workspace content, including uncommitted edits;
   final changes are compared with that baseline, never automatically reverted.
-  Staged, unstaged and untracked states are separately captured using bounded
-  managed Git index-v2/loose-object reads. No Git hooks, filters, config includes
-  or helpers are executed. Unsupported formats, external gitdirs/worktrees,
-  packed HEAD objects and normalization are explicitly unknown, not assumed clean.
+  A rename requires exactly one removed and one added file with the same hash
+  among covered paths. Dependency flags check both names, including
+  `requirements-*.txt`, `.csproj`, `.fsproj` and `.vbproj` files.
+* Bounded Git metadata reads distinguish staged, unstaged and untracked paths
+  in ordinary SHA-1 repositories with index versions 2, 3 or 4. Local branch
+  refs may be loose or in a sorted `packed-refs` file. The referenced commit
+  and trees still need loose objects. No Git hooks, filters, config includes
+  or helpers are executed. Sparse checkouts, extended or conflicted entries,
+  ambiguous paths, external gitdirs and unsupported normalization leave Git
+  state unknown, not clean. Workspace snapshot comparison is independent of Git.
 * Every workspace delta is marked potentially unattributed: concurrent external
   changes cannot be proven to originate from the workload.
 * UTF-8 diffs are bounded to 128 KiB files, 4000 combined lines, and a 16 MiB
@@ -151,8 +159,26 @@ this is not a CPU or memory quota.
   Microsoft; local receipt storage does not disable that SDK telemetry. Review
   [the backend privacy disclosure](docs/windows-execution.md) before enabling MXC
   where zero third-party telemetry is required.
-* A running receipt with no end timestamp may represent an interrupted application;
-  it is not evidence that a workload is still alive or capture completed.
+
+## Recovering a session
+
+After an interruption or save error, reopen **Session history** or use
+`inspect SESSION_ID` with the original `--storage` directory. For `SQLITE_FULL`,
+free space or check the quota; for other write errors, check storage access.
+Check whether the workload is still running before starting another session.
+
+* If the initial receipt, baseline or a required pre-launch checkpoint cannot
+  be saved, ChangeProof does not start the workload. The initial record alone
+  has unknown workspace coverage; it is not an empty baseline.
+* After launch, a failed checkpoint stops further saves, not the workload.
+  The last saved evidence can be incomplete. A `Running` record may still be
+  active or may have been interrupted. Reopening history never resumes a
+  workload or marks it complete. The latest throttled output may be missing.
+* ChangeProof saves the workspace comparison before deterministic review and
+  the deterministic receipt before optional model analysis. A pending or
+  interrupted review has no saved result for that step. Pruning skips running
+  records and records without an end time. Later session updates do not
+  recreate a receipt that was deleted or pruned.
 
 ## Optional local analysis
 

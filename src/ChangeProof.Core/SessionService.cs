@@ -25,7 +25,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             "Snapshots exclude .git, node_modules, bin, obj, .vs, .venv, venv and target directories and all links.",
             "Text diffs are bounded to UTF-8 files of 128 KiB, 4000 total lines and a 16 MiB snapshot text budget.",
             "Concurrent external filesystem changes are potentially unattributed, not proof of agent action.",
-            "Git baseline uses bounded managed index-v2/loose-object reads only; repository hooks, filters and helpers are never executed. Unsupported metadata and normalization remain unknown.",
+            "Git baseline supports ordinary SHA-1 indexes v2-v4, loose or sorted packed branch refs and loose commit/tree objects. Bounded reads never execute hooks, filters or helpers. Sparse, extended or ambiguous entries and unsupported normalization remain unknown.",
             "Sensitive-pattern files and text matching redaction rules have hash evidence only; aggregate diff text is capped at 2 Mi characters.",
             "Unreadable or unstable paths/subtrees are excluded from definitive change classification.",
             "Live output checkpoints are throttled to two seconds; abrupt termination can lose the latest output interval.",

@@ -75,13 +75,13 @@ dependency provenance gap](#distribution-notice-boundary).
 | --- | --- | --- |
 | FR-01 P0 · Launcher | [Presets](../src/ChangeProof.Execution.Windows/ExecutableDiscovery.cs) for Claude Code, Codex, Copilot CLI and OpenCode, custom commands, line input and [Copilot ACP](../src/ChangeProof.Execution.Windows/CopilotAcpBackend.cs). | Document terminal, authentication, cancellation and mode support per agent/version. Validate one real desktop coding integration for MVP; discovery or an observation-only conversation is not enough. |
 | FR-02 P0 · Policy | [MXC](windows-execution.md) defaults to enforced filesystem grants and network denial. Observation-only is explicit and unenforced. [Doctor](windows-execution.md#discovery) reports client/server, build, architectures and nullable prerequisites. | Exercise each grant, denial, network choice and unavailable-host refusal. Verify requested vs effective policy in installed receipts; a host probe is not approval or enforcement. |
-| FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs) cover create/modify/delete, inferred renames, diffs and manifest/lockfile flags. [Git state](../src/ChangeProof.Core/GitMetadataReader.cs) requires an ordinary index v2 and loose objects; unknown is not clean. | Expand configuration classification and test dirty, staged, untracked, excluded and concurrent edits against known before-images. Report ambiguous attribution and unreadable paths as unknown. |
+| FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs) compare covered paths, infer unique-hash renames and bound diffs. [Git state](../src/ChangeProof.Core/GitMetadataReader.cs) supports ordinary SHA-1 indexes v2/v3/v4 and loose or sorted packed branch refs. Commit and tree objects must still be loose. | Sparse, extended, conflicted or ambiguous metadata remains unknown, not clean. Extend [Git fixtures](../tests/ChangeProof.Core.Tests/GitMetadataTests.cs) to more repository layouts and compare concurrent edits against known before-images without inferring authorship. |
 | FR-04 P0 · Process evidence | [Launch and events](../src/ChangeProof.Core/Contracts.cs) retain executable, redacted arguments, root PID, exit, time and source. Parent PID is optional. | Correlate parent/child records where supported and test redaction and exit ordering. Label unobserved commands and shell builtins; never infer a complete trace from output. |
 | FR-05 P0 · Denials | [Probe fixtures](../tests/ChangeProof.Execution.Tests/HostProbeFixtures.cs) distinguish path denial from capture. [Native reports](../src/ChangeProof.Execution.Windows/DenialReportReader.cs) retain resource, access, time and available PID. Summaries distinguish native records from agent claims and warn about capture gaps. | Exercise each category, malformed, truncated and missing reports. Verify known attempts, warnings and unknown coverage in installed live and saved views. |
 | FR-06 P0 · Local summary | [Deterministic summaries](../src/ChangeProof.Core/SessionService.cs) cover policy outcome, changes, dependencies, native denials and gaps. [Optional analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) selects up to 12 changes (dependency files first) and the last 8 native denials for up to 3 cited, unverified suggestions. | Evaluate factual accuracy and useful follow-up on labeled real sessions, including unexpected actions. Keep missing, empty and failed inference distinct; never use model output to enforce policy or declare task success. |
 | FR-07 P0 · Receipts | [JSON v0.1](../schemas/receipt-0.1.schema.json) and [Markdown](../src/ChangeProof.Core/ReceiptExporter.cs) preserve policy, status, findings, gaps, version evidence and file hashes when recorded. [Schema and reopening fixtures](../tests/ChangeProof.Core.Tests/ReceiptExportTests.cs) cover completed, refused and interrupted sessions. | Confirm readable parity and resolvable evidence in both installed-app exports after restart and upgrade. A valid schema does not establish completeness or authenticity. |
-| FR-08 P0 · History | [Local SQLite](../src/ChangeProof.Core/SessionStore.cs) supports search, deletion and pruning; desktop retention is configurable and explicitly applied. | Verify restart, upgrade and retention cutoffs with old, active and interrupted receipts; confirm only selected or eligible records disappear. |
-| FR-09 P1 · Dependencies | [Declaration comparisons](review-integrity.md#what-changed-and-what-can-be-verified) cover supported npm, Python, NuGet and Cargo syntax. | Extend fixtures for unsupported syntax and lockfiles; show exact declaration deltas or limitations, never installation without independent evidence. |
+| FR-08 P0 · History | [Local SQLite](../src/ChangeProof.Core/SessionStore.cs) supports search, explicit deletion and pruning. [Recovery fixtures](../tests/ChangeProof.Core.Tests/SessionRecoveryTests.cs) cover failed writes, concurrent reopening, review checkpoints and deletion during analysis. | Repeat restart, upgrade and retention checks on the installed app. Verify actual volume exhaustion, interruption and readback without treating a `Running` checkpoint as inactive. |
+| FR-09 P1 · Dependencies | [File flags](../tests/ChangeProof.Core.Tests/WorkspaceScannerTests.cs) check both rename paths and include `requirements-*.txt`, `.fsproj` and `.vbproj`. [Declaration comparisons](review-integrity.md#what-changed-and-what-can-be-verified) cover supported npm, Python, NuGet and Cargo syntax. | A flag is not a parsed declaration or evidence of installation. Extend unsupported syntax and lockfile fixtures; show exact deltas only when supported by the evidence. |
 | FR-10 P1 · Intent | [Review](../src/ChangeProof.Review/ReceiptReview.cs) compares task path hints and explicit CLI `--expected-path` values. [Desktop review](../src/ChangeProof.Desktop/README.md#check-a-receipt-against-a-task-or-claim) compares optional literal paths against expected, additional and unreported changes on the selected receipt. | Test the installed workflow with partial coverage and reopened receipts. Keep suggestions separate from permissions and completion verdicts. |
 | FR-11 P1 · Claims | Manual CLI and [desktop checks](../src/ChangeProof.Desktop/ViewModels/ReceiptChecks.cs) return supported, contradicted, insufficient evidence or not independently verifiable, with reasons and available IDs. [View-model fixtures](../src/ChangeProof.Desktop/Tests/Program.cs) cover reopened history and input isolation. | Validate installed keyboard and screen-reader review. Automatic decomposition of agent prose into reviewable claims remains proposed; preserve the source text and verify each claim independently. |
 | FR-12 P1 · CLI | [Standalone CLI](../src/ChangeProof.Cli/Program.cs) implements run, sessions list, inspect, export and doctor. | Keep [black-box acceptance](../eng/acceptance/smoke.py) green against the distributed CLI, including documented exits and fresh-process reads. |
@@ -121,10 +121,11 @@ and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as startin
 - **Local models:** Explain acquisition, consent, storage, removal and provider
   failures in settings. Evaluate Windows ML acceleration and alternative local
   providers against the same privacy and evidence contract.
-- **Reliability and privacy:** Test redaction through logs, storage and export,
-  recovery from interruption and disk-full errors, cancellation and resource
-  limits. Benchmark large repositories and history; expose exclusions and
-  validate incremental processing against full scans before relying on it.
+- **Reliability and privacy:** Repeat [checkpoint recovery](#session-recovery-controls)
+  under real storage constraints. Check redaction through logs, storage and
+  export, cancellation and resource limits. Extend the [synthetic comparison](#snapshot-comparison-benchmark)
+  to end-to-end measurements of capture, Git reads and large histories. Validate
+  incremental processing against full scans before relying on it.
 - **Compatibility and handoff:** Test supported Windows 11 x64 builds and
   upgrades first. Qualify ARM64 and portable backends separately. Keep a
   reproducible demo, schema compatibility tests, troubleshooting and
@@ -246,6 +247,67 @@ a signed attestation. Take its values from a real successful run. Omit machine
 paths, environment, arguments, terminal streams, usernames, and identifiers
 that encode host information. Never hand-author a plausible-looking receipt
 or silently replace unsupported coverage with an inferred result.
+
+### Session recovery controls
+
+Run `dotnet test .\tests\ChangeProof.Core.Tests --configuration Release --filter FullyQualifiedName~SessionRecoveryTests`
+against disposable stores. The fixtures exhaust a private SQLite `AUTOINCREMENT`
+sequence to produce `SQLITE_FULL` without filling the drive. This tests how the
+application handles SQLite's error, not filesystem or power-loss behavior.
+
+1. Require no launch when saving the initial record, baseline, coverage or a
+   pre-start warning fails. The initial checkpoint marks the entire workspace
+   unknown until the baseline is saved. A CLI save failure must exit 1, not
+   invalid-input exit 2, with a session ID and no success receipt on stdout.
+2. After process start, require the backend to keep draining output but stop
+   further saves on checkpoint failure. Reopen the last redacted checkpoint
+   from a fresh store. Do not automatically resume, terminate or finalize a
+   workload based on a `Running` record. Pruning must skip running and undated
+   records. An abrupt stop can lose output since the last checkpoint.
+3. Before deterministic review, require the captured final comparison to be
+   readable with review marked pending and no end time. Before local inference,
+   require the deterministic receipt to be readable even if analysis never
+   returns. Explicit deletion or eligible pruning during analysis must not be
+   undone by a later update. See [recovery steps](../README.md#recovering-a-session).
+
+### Snapshot comparison benchmark
+
+The [opt-in PowerShell 7.6 script](../eng/acceptance/CompareSnapshots.ps1)
+constructs two 6,131-row snapshots in memory. It times only
+`WorkspaceScanner.Compare`, with two warm-ups and five measured calls per
+case. Run in a fresh PowerShell process for each trusted Release build:
+
+```powershell
+dotnet build .\src\ChangeProof.Core\ChangeProof.Core.csproj -c Release
+if ($LASTEXITCODE -ne 0) { throw "Core build failed" }
+$env:DOTNET_TieredCompilation = '0'
+pwsh -NoProfile -NonInteractive -File .\eng\acceptance\CompareSnapshots.ps1 -CoreAssembly .\src\ChangeProof.Core\bin\Release\net10.0\ChangeProof.Core.dll
+```
+
+Standalone Windows 11 build 26200 ARM64 measurement (SDK 11.0.101,
+PowerShell 7.6.11, .NET 10.0.16, tiered compilation off): baseline
+`c9fe658d5807f6afde615ee25dd35de7884beacb` versus that same base with only
+scanner blob `b0f6e6cc310e3188766ece8993963e2dbfd5a68b`. The indexed version
+groups added and removed files by hash and checks omitted path prefixes.
+Capture also reuses a bounded read for eligible file text and SHA-256, but
+capture itself is not timed.
+
+| Omitted subtrees per side | Changes | Baseline median | Indexed median |
+| ---: | ---: | ---: | ---: |
+| 0 | 7,662 | 209.937 ms | 16.038 ms |
+| 128 | 7,406 | 245.978 ms | 14.431 ms |
+
+Both versions returned 3,000 inferred renames, 400 edits, 2,041,412 retained
+diff characters and four aggregate-limit notices in each case. Ordered output
+SHA-256 matched after excluding only the random evidence IDs, which were
+checked for uniqueness:
+
+* Complete: `E86AF400E598C14287846FAA8A2A6BC00571669F52E5172DEAB1C1193458F807`
+* Partial: `100CCDB8C5440910B3CBB4BC7787F68656B2D2935CDEA78A873B4CD0A575BECB`
+
+The fixture excludes intentionally reclassified dependency names. These local
+medians are not a CI threshold, a detection rate or an end-to-end performance
+claim. They do not measure disk I/O, Git reads, storage, the UI or inference.
 
 ## Opt-in: real Windows 11 x64 host
 
