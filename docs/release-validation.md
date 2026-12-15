@@ -123,9 +123,11 @@ and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as startin
   providers against the same privacy and evidence contract.
 - **Reliability and privacy:** Repeat [checkpoint recovery](#session-recovery-controls)
   under real storage constraints. Check redaction through logs, storage and
-  export, cancellation and resource limits. Extend the [synthetic comparison](#snapshot-comparison-benchmark)
-  to end-to-end measurements of capture, Git reads and large histories. Validate
-  incremental processing against full scans before relying on it.
+  export, cancellation and resource limits. The [snapshot comparison](#snapshot-comparison-benchmark)
+  isolates in-memory work; the [disk and history benchmark](performance.md)
+  measures fresh CLI processes on synthetic data. Repeat with larger repositories,
+  varied receipt sizes and real desktop navigation. Validate incremental
+  processing against full scans before relying on it.
 - **Compatibility and handoff:** Test supported Windows 11 x64 builds and
   upgrades first. Qualify ARM64 and portable backends separately. Keep a
   reproducible demo, schema compatibility tests, troubleshooting and
