@@ -88,6 +88,27 @@ public sealed class ReceiptExportTests : IDisposable
     }
 
     [Fact]
+    public void WorkspacePolicyDoesNotResolveConflictsOrInferAccessFromRedactedPaths()
+    {
+        const string workspace = @"C:\Users\Fixture One\work";
+        var policy = new ExecutionPolicy { WritablePaths = [workspace], DeniedPaths = [workspace] };
+        string Export(ExecutionPolicy requested) => WebUtility.HtmlDecode(ReceiptExporter.ToMarkdown(new()
+        {
+            Launch = new() { WorkingDirectory = workspace, Policy = requested }
+        }));
+
+        var conflict = Export(policy);
+        Assert.Contains("Review requested grants and denials together", conflict);
+        Assert.Contains("does not establish effective workspace access", conflict);
+        Assert.DoesNotContain("requested writable", conflict);
+        var different = Export(policy with { DeniedPaths = [@"C:\Users\Fixture Two\work"] });
+        Assert.Contains(@"**Denied paths:** ~\work", different);
+        Assert.DoesNotContain("Workspace root explicitly denied", different);
+        Assert.Contains("look identical after redaction", different);
+        Assert.Contains("Observation only: no workspace policy is enforced", Export(policy with { Mode = ExecutionMode.ObservationOnly }));
+    }
+
+    [Fact]
     public async Task MarkdownLinksVersionChangesAndFindingsToRecordedEvidence()
     {
         var receipt = await RunSession(SessionStatus.Completed);

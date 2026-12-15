@@ -42,7 +42,9 @@ public static class ReceiptExporter
         Field("Network access", safe.Launch.Policy.AllowNetwork ? "Requested allow" : "Requested deny");
         Field("Isolated GUI initialization", safe.Launch.Policy.AllowIsolatedGui ? "Explicitly requested" : "Disabled");
         Field("Denial capture required", safe.Launch.Policy.RequireDenialCapture.ToString());
-        Field("Workspace grant", "Selected workspace requested writable; see working directory and containment result.");
+        Field("Workspace grant", safe.Launch.Policy.Mode == ExecutionMode.ObservationOnly
+            ? "Observation only: no workspace policy is enforced."
+            : "Review requested grants and denials together. Paths may overlap or look identical after redaction; the request does not establish effective workspace access.");
         Field("Read-only paths", safe.Launch.Policy.ReadOnlyPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.ReadOnlyPaths));
         Field("Additional writable paths", safe.Launch.Policy.WritablePaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.WritablePaths));
         Field("Denied paths", safe.Launch.Policy.DeniedPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.DeniedPaths));
