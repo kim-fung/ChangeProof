@@ -29,6 +29,11 @@ conditions for every preview build.
    `256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18`;
    do not replace the pin or install a partial match. In a specifically approved
    Windows 11 x64 guest, follow the [missing-companion control and edit procedure][guest].
+   **Fixture correction:** Immediately after `git init -q $ws`, before staging
+   the baseline, run `git -C $ws config --local core.autocrlf false` **only in
+   that new disposable repository**. The linked example's per-command `-c`
+   does not persist the setting that the Git reader checks during capture.
+   Do not change global settings or an existing workspace.
    Require refusal before launch when missing, then, after separately approved
    guest provisioning, a real agent edit under containment, preserved earlier
    work, native denial evidence, both exports and the reopened receipt.
@@ -65,10 +70,10 @@ dependency provenance gap](#distribution-notice-boundary).
 | --- | --- | --- |
 | FR-01 P0 · Launcher | [Presets](../src/ChangeProof.Execution.Windows/ExecutableDiscovery.cs) for Claude Code, Codex, Copilot CLI and OpenCode, custom commands, line input and [Copilot ACP](../src/ChangeProof.Execution.Windows/CopilotAcpBackend.cs). | Document terminal, authentication, cancellation and mode support per agent/version. Validate one real desktop coding integration for MVP; discovery or an observation-only conversation is not enough. |
 | FR-02 P0 · Policy | [MXC](windows-execution.md) requests filesystem grants, network deny by default and refusal on unsupported policy. Observation-only is explicit and unenforced. | Exercise every supported grant, denial, network choice and unavailable-host case. Compare requested and effective policy; reject unsupported combinations without launching. |
-| FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs), [bounded Git state](../src/ChangeProof.Core/GitMetadataReader.cs), create/modify/delete, inferred renames, diffs and manifest/lockfile flags. | Expand configuration classification and test dirty, staged, untracked, excluded and concurrent edits against known before-images. Report ambiguous attribution and unreadable paths as unknown. |
+| FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs) cover create/modify/delete, inferred renames, diffs and manifest/lockfile flags. [Git state](../src/ChangeProof.Core/GitMetadataReader.cs) requires an ordinary index v2 and loose objects; unknown is not clean. | Expand configuration classification and test dirty, staged, untracked, excluded and concurrent edits against known before-images. Report ambiguous attribution and unreadable paths as unknown. |
 | FR-04 P0 · Process evidence | [Launch and events](../src/ChangeProof.Core/Contracts.cs) retain executable, redacted arguments, root PID, exit, time and source. Parent PID is optional. | Correlate parent/child records where supported and test redaction and exit ordering. Label unobserved commands and shell builtins; never infer a complete trace from output. |
 | FR-05 P0 · Denials | [Native reports](../src/ChangeProof.Execution.Windows/DenialReportReader.cs) identify resource type, access, time and available PID; malformed or truncated capture raises warnings. | Test each supported category with known attempts and a missing-report control. Distinguish confirmed blocks, warnings and unknown coverage in live and saved views. |
-| FR-06 P0 · Local summary | [Optional loopback analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) checks references to selected changes and denials; model prose remains unverified. | Extend review to dependencies, unexpected actions and follow-up checks. Score facts against labeled evidence, reject invented references and retain deterministic results on failure. Never use model output to enforce policy. |
+| FR-06 P0 · Local summary | [Optional loopback analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) uses the first 12 changes and last 8 denials for up to 3 unverified suggestions with checked references, not a full narrative. | Extend review to dependencies, unexpected actions and follow-up checks. Score facts against labeled evidence, reject invented references and retain deterministic results on failure. Never use model output to enforce policy. |
 | FR-07 P0 · Receipts | [JSON v0.1](../schemas/receipt-0.1.schema.json) and [Markdown](../src/ChangeProof.Core/ReceiptExporter.cs) cover policy, status, events, changes, findings and gaps. Agent version depends on available evidence. | Validate schema and readable export parity on the same session, including agent/version provenance or explicit absence, partial capture and history reopening. |
 | FR-08 P0 · History | [Local SQLite](../src/ChangeProof.Core/SessionStore.cs) supports search, deletion and pruning; desktop retention is configurable and explicitly applied. | Verify restart, upgrade and retention cutoffs with old, active and interrupted receipts; confirm only selected or eligible records disappear. |
 | FR-09 P1 · Dependencies | [Declaration comparisons](review-integrity.md#what-changed-and-what-can-be-verified) cover supported npm, Python, NuGet and Cargo syntax. | Extend fixtures for unsupported syntax and lockfiles; show exact declaration deltas or limitations, never installation without independent evidence. |
@@ -105,6 +110,9 @@ and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as startin
   together. Add policy templates and advanced grant review, improve interactive
   terminal support and live policy feedback, and distinguish network policy from
   observed network evidence. Make claim review and settings keyboard accessible.
+- **Settings:** The desktop shows the receipt storage path read-only and accepts
+  a local model endpoint and name. Add a storage location picker, runtime and
+  provider management, and saved agent configuration beyond launch presets.
 - **Local models:** Explain acquisition, consent, storage, removal and provider
   failures in settings. Evaluate Windows ML acceleration and alternative local
   providers against the same privacy and evidence contract.

@@ -1,6 +1,6 @@
 # ChangeProof
 
-**Review what ran, what changed and what still needs your attention.**
+**Know exactly what your AI agent did.**
 
 ChangeProof is a free, [MIT-licensed](LICENSE), agent-independent development
 preview for **Windows 11 x64**. Its WinUI desktop and standalone CLI share a
