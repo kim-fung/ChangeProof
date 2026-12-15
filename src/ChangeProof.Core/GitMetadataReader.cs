@@ -137,12 +137,16 @@ public static class GitMetadataReader
                     config.ContainsKey("extensions.objectformat") || config.ContainsKey("extensions.worktreeconfig") ||
                     config.GetValueOrDefault("core.bare", "false") != "false")
                     throw Unsupported("Only ordinary non-bare SHA-1 repositories are supported.");
+                if (config.GetValueOrDefault("core.sparsecheckout", "false") != "false" ||
+                    config.GetValueOrDefault("index.sparse", "false") != "false")
+                    throw Unsupported("Sparse checkout and sparse indexes are unsupported.");
 
                 var index = ReadIndex(await ReadAsync(".git/index", MaxMetadataBytes, true));
                 var head = await ReadHeadAsync();
                 var files = new Dictionary<string, FileState>(StringComparer.Ordinal);
                 foreach (var file in snapshot.Files)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     ValidatePath(file.Path);
                     if (!files.TryAdd(file.Path, file)) throw Unsupported("Duplicate snapshot path.");
                 }
@@ -289,7 +293,9 @@ public static class GitMetadataReader
                 var start = offset;
                 int mode = checked((int)BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(start + 24, 4)));
                 if (mode is not 0x81a4 and not 0x81ed) throw Unsupported("Symlinks, submodules, and sparse index entries are unsupported.");
-                var id = Convert.ToHexString(data.AsSpan(start + 40, 20)).ToLowerInvariant();
+                var objectId = data.AsSpan(start + 40, 20);
+                if (!objectId.ContainsAnyExcept((byte)0)) throw Unsupported("Null index object identifier.");
+                var id = Convert.ToHexStringLower(objectId);
                 ushort flags = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(start + 60, 2));
                 if ((flags & 0x7000) != 0) throw Unsupported("Conflicted or extended index entries are unsupported.");
                 offset += 62;

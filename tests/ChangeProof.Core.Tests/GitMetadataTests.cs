@@ -309,6 +309,11 @@ public sealed class GitMetadataTests : IDisposable
         BinaryPrimitives.WriteInt32BigEndian(sparse.AsSpan(12 + 24), 0x4000);
         await WriteIndexAsync(sparse);
         await AssertUnavailableAsync();
+        var nullId = index[..^20];
+        nullId.AsSpan(12 + 40, 20).Clear();
+        await WriteIndexAsync(nullId);
+        var invalidId = await AssertUnavailableAsync();
+        Assert.Contains(invalidId.Limitations, l => l.Contains("Null index object", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -366,6 +371,111 @@ public sealed class GitMetadataTests : IDisposable
             GitMetadataReader.CaptureAsync(root, new(), source.Token));
     }
 
+    [Fact]
+    public async Task V4UsesUnsignedUtf8OrderRatherThanUtf16Order()
+    {
+        await InitAsync();
+        // U+10000 follows U+E000 in UTF-8 but starts with a lower UTF-16 surrogate.
+        string[] names = ["a", "\ue000", "\U00010000"];
+        foreach (var name in names) await WriteAsync(name, "tracked");
+        await GitAsync("add", ".");
+        await UseIndexVersionAsync(4);
+
+        var state = await CaptureAsync();
+        foreach (var name in names) AssertState(state, name, "added", "unchanged");
+    }
+
+    [Theory]
+    [InlineData("core.sparseCheckout")]
+    [InlineData("index.sparse")]
+    public async Task SparseSettingsAreUnknownEvenWhenAllEntriesAreOrdinary(string setting)
+    {
+        await InitAsync();
+        await WriteAsync("a", "tracked");
+        await GitAsync("add", ".");
+        await UseIndexVersionAsync(4);
+        AssertState(await CaptureAsync(), "a", "added", "unchanged");
+        await WriteAsync(".git/info/sparse-checkout", "/*\n");
+        await GitAsync("config", setting, "true");
+        var state = await AssertUnavailableAsync();
+        Assert.Contains(state.Limitations, l => l.Contains("sparse", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task V4PathLimitIncludesRetainedBytesBeforeUtf8Decoding()
+    {
+        await InitAsync();
+        await WriteAsync("a", "first");
+        await WriteAsync("ab", "second");
+        await GitAsync("add", ".");
+        await UseIndexVersionAsync(4);
+        var index = await File.ReadAllBytesAsync(IndexPath);
+        Assert.Equal(4, BinaryPrimitives.ReadInt32BigEndian(index.AsSpan(4)));
+
+        // Git retained "a" and wrote a zero strip count followed by "b" for entry two.
+        const int secondEntry = 12 + 62 + 3;
+        const int suffixOffset = secondEntry + 62 + 1;
+        Assert.Equal(new byte[] { 0, (byte)'b', 0 }, index[(suffixOffset - 1)..(suffixOffset + 2)]);
+        var suffix = Encoding.UTF8.GetBytes(string.Concat(
+            Enumerable.Repeat(new string('\u00e9', 127) + "/b", 16)));
+        Assert.Equal(4096, suffix.Length);
+        BinaryPrimitives.WriteUInt16BigEndian(index.AsSpan(secondEntry + 60), 0xfff);
+        await WriteIndexAsync([.. index[..suffixOffset], .. suffix, 0]);
+
+        var state = await AssertUnavailableAsync();
+        Assert.Contains(state.Limitations, l => l.Contains("Invalid index path", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task LinkedLooseRefAncestorPreventsPackedFallback()
+    {
+        await PackedSnapshotAsync();
+        var gitDirectory = Path.Combine(root, ".git");
+        var refs = Path.Combine(gitDirectory, "refs");
+        Directory.Move(refs, Path.Combine(gitDirectory, "saved-refs"));
+        if (OperatingSystem.IsWindows())
+            await RunAsync(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d", "/c", "mklink", "/J", @".git\refs", @".git\saved-refs");
+        else Directory.CreateSymbolicLink(refs, "saved-refs");
+        try
+        {
+            var state = await AssertUnavailableAsync();
+            Assert.Contains(state.Limitations, l => l.Contains("Linked repository path", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(refs); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PackedHeadIsRecheckedWhenRefChangesDuringCapture(bool looseRefAppears)
+    {
+        var (snapshot, id) = await PackedSnapshotAsync();
+        var files = new FilesDuringCapture(snapshot.Files, () =>
+        {
+            if (looseRefAppears)
+            {
+                var heads = Directory.CreateDirectory(Path.Combine(root, ".git", "refs", "heads"));
+                File.WriteAllText(Path.Combine(heads.FullName, "main"), id + "\n");
+            }
+            else
+                File.WriteAllText(Path.Combine(root, ".git", "packed-refs"), id + " refs/heads/other\n");
+        });
+
+        var state = await AssertUnavailableAsync(snapshot with { Files = files });
+        Assert.Contains(state.Limitations, l => l.Contains("changed during capture", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CancellationAfterPackedHeadReadPropagates()
+    {
+        var (snapshot, _) = await PackedSnapshotAsync();
+        using var source = new CancellationTokenSource();
+        var files = new FilesDuringCapture(snapshot.Files, source.Cancel);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            GitMetadataReader.CaptureAsync(root, snapshot with { Files = files }, source.Token));
+    }
+
     private string IndexPath => Path.Combine(root, ".git", "index");
 
     private async Task UseIndexVersionAsync(int version)
@@ -388,9 +498,9 @@ public sealed class GitMetadataTests : IDisposable
         (await GitAsync("--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"))
             .Split('\0', StringSplitOptions.RemoveEmptyEntries);
 
-    private async Task<GitWorkspaceState> AssertUnavailableAsync()
+    private async Task<GitWorkspaceState> AssertUnavailableAsync(WorkspaceSnapshot? snapshot = null)
     {
-        var state = Assert.IsType<GitWorkspaceState>(await GitMetadataReader.CaptureAsync(root, new()));
+        var state = Assert.IsType<GitWorkspaceState>(await GitMetadataReader.CaptureAsync(root, snapshot ?? new()));
         Assert.False(state.Available);
         Assert.Empty(state.Paths);
         Assert.Contains(state.Limitations, l => l.Contains("no clean state inferred", StringComparison.OrdinalIgnoreCase));
@@ -411,6 +521,35 @@ public sealed class GitMetadataTests : IDisposable
         var entry = Assert.Single(state.Paths, p => p.Path == path);
         Assert.Equal(index, entry.IndexStatus);
         Assert.Equal(worktree, entry.WorktreeStatus);
+    }
+
+    private async Task<(WorkspaceSnapshot Snapshot, string Id)> PackedSnapshotAsync()
+    {
+        await InitAsync();
+        await WriteAsync("tracked.txt", "committed\n");
+        await CommitAsync();
+        await UseIndexVersionAsync(4);
+        var loosePath = Path.Combine(root, ".git", "refs", "heads", "main");
+        var id = (await File.ReadAllTextAsync(loosePath)).Trim();
+        await GitAsync("pack-refs", "--all");
+        Assert.False(File.Exists(loosePath));
+        var snapshot = await new WorkspaceScanner().CaptureAsync(root);
+        Assert.NotNull(snapshot.GitState);
+        AssertState(snapshot.GitState, "tracked.txt", "unchanged", "unchanged");
+        return (snapshot, id);
+    }
+
+    // Capture enumerates the snapshot after reading HEAD and before rechecking mutable metadata.
+    private sealed class FilesDuringCapture(IReadOnlyList<FileState> files, Action onRead) : IReadOnlyList<FileState>
+    {
+        public FileState this[int index] => files[index];
+        public int Count => files.Count;
+        public IEnumerator<FileState> GetEnumerator()
+        {
+            onRead();
+            return files.GetEnumerator();
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private async Task InitAsync()
@@ -439,10 +578,13 @@ public sealed class GitMetadataTests : IDisposable
         await File.WriteAllTextAsync(fullPath, content);
     }
 
-    // Git is used only to construct disposable fixtures, never by production capture.
-    private async Task<string> GitAsync(params string[] arguments)
+    // External commands are used only for disposable fixtures, never by production capture.
+    private Task<string> GitAsync(params string[] arguments) =>
+        RunAsync("git", ["-c", "core.longpaths=true", .. arguments]);
+
+    private async Task<string> RunAsync(string executable, params string[] arguments)
     {
-        var start = new ProcessStartInfo("git")
+        var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = root,
             UseShellExecute = false,
@@ -456,8 +598,6 @@ public sealed class GitMetadataTests : IDisposable
         start.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
         start.Environment["GIT_CONFIG_GLOBAL"] = Path.Combine(root, "nonexistent-global-config");
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        start.ArgumentList.Add("-c");
-        start.ArgumentList.Add("core.longpaths=true");
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
