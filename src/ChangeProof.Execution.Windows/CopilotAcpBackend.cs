@@ -94,6 +94,18 @@ public sealed class CopilotAcpBackend(IExecutionBackend inner) : IExecutionBacke
                                     "Agent reported an error (unverified agent output): " + text));
                         }
                     }
+                    else if (message.TryGetProperty("id", out var unsupportedId))
+                    {
+                        await SendAsync(new
+                        {
+                            jsonrpc = "2.0", id = unsupportedId.Clone(),
+                            error = new { code = -32601, message = "Client method not supported. No host operation was performed." }
+                        });
+                        await onEvent(ExecutionSupport.Event("agent.requestRejected", Source,
+                            "An unsupported ACP client request was rejected. Host filesystem and terminal operations are not provided."));
+                    }
+                    // Peer requests may reuse an outstanding prompt's numeric ID.
+                    return;
                 }
                 if (!message.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.Number) return;
                 var requestId = id.GetInt32();
