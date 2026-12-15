@@ -49,7 +49,7 @@ try
     {
         if (args.Length != 2) throw new ArgumentException("Supply the exact pinned Copilot executable.");
         CopilotEditScopeFixtures.RunPathControls(Check);
-        CopilotEditScopeFixtures.RunPinnedControls(args[1], workspace, Check);
+        await CopilotEditScopeFixtures.RunPinnedControlsAsync(args[1], workspace, Check);
         Console.WriteLine($"{checks} scoped launch controls passed; no model or agent process was executed.");
         return 0;
     }
@@ -79,6 +79,11 @@ try
     CopilotEditScopeFixtures.RunPathControls(Check);
     await LocalModelBridgeFixtures.RunAsync(Check);
     await CopilotEditDataFixtures.RunAsync(Check);
+    if (args is ["--copilot-component-controls"])
+    {
+        Console.WriteLine($"{checks} synthetic component checks passed; no native workload or model was run.");
+        return 0;
+    }
     checks += ProtectedInstallationTests.Run();
     using (var pins = new CliCompanion.Pins())
     {

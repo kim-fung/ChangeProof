@@ -23,6 +23,15 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         InitializeComponent();
+#if CONTAINED_COPILOT_QUALIFICATION
+        SelectedEditPanel.Visibility = Visibility.Visible;
+        SelectedEditPanel.IsEnabled = true;
+        ViewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(ViewModel.SelectedEditFile) or nameof(ViewModel.UseSelectedCopilotEdit))
+                UpdateBoundary();
+        };
+#endif
         Loaded += async (_, _) => await GuardAsync(async () =>
         {
             if (initialized) return;
@@ -86,17 +95,52 @@ public sealed partial class MainPage : Page
 
     private void ClearSelectedEditFile(object sender, RoutedEventArgs e) => ViewModel.ClearSelectedEditFile();
 
-    private async void ReviewSelectedEdit(object sender, RoutedEventArgs e) => await GuardAsync(async () =>
+    private async void ReviewCompanionControl(object sender, RoutedEventArgs e) =>
+        await GuardAsync(() => StartQualificationAsync(control: true));
+
+    private async Task StartQualificationAsync(bool control)
     {
         ViewModel.RequireSelectedEditAvailable();
-        await new ContentDialog
+#if CONTAINED_COPILOT_QUALIFICATION
+        if (ViewModel.IsRunning) return;
+        var endpoint = QualificationSession.Endpoint(QualificationPort.Text);
+        var temp = Windows.Storage.ApplicationData.Current.TemporaryFolder.Path;
+        var disclosure = $"Approved disposable guest only. Local model: {QualificationSession.Model} at {endpoint}. " +
+            "Requires the pinned machine companion and native MXC denial capture. Isolated GUI only. " +
+            "The proxy requires bidirectional privateNetworkClientServer capability; general network and host loopback remain denied. " +
+            "MXC may send diagnostic data. No post-run AI analysis. Five-minute limit.";
+        (LaunchRequest Draft, string File)? edit = null;
+        if (control)
         {
-            XamlRoot = XamlRoot, Title = "Inactive session-long native write scope",
-            Content = new TextBlock { Text = ViewModel.SelectedEditPolicy, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
-        }.ShowAsync();
-        ViewModel.ClearSelectedEditFile();
-    });
+            if (await ConfirmAsync("Check companion refusal before installation",
+                "Separate control, not a coding task. The fixed Windows command processor would write marker.txt in a new empty package temporary directory if admitted. " +
+                "No selected workspace, agent or custom arguments are used. Do not run this as evidence of an edit.\n\n" + disclosure,
+                "Run marker control") != ContentDialogResult.Primary) return;
+        }
+        else
+        {
+            if (!ViewModel.UseSelectedCopilotEdit || ViewModel.SelectedEditFile.Length == 0)
+                throw new ExecutionRefusedException("Choose an existing file and turn on selected-file mode, or clear both before an ordinary session.");
+            var reviewed = (ViewModel.SelectedEditPolicy, ViewModel.Executable, ViewModel.TaskDescription);
+            if (await ConfirmAsync("Authorize session-long Copilot write access?",
+                $"{reviewed.SelectedEditPolicy}\n\n{disclosure}\n\nOne prompt, no follow-up input. Task and file content may reach the selected model; do not use secrets.\n" +
+                $"Executable: {reviewed.Executable}\nTask: {reviewed.TaskDescription}",
+                "Authorize and start") != ContentDialogResult.Primary)
+            {
+                ViewModel.ClearSelectedEditFile();
+                return;
+            }
+            if (!ViewModel.UseSelectedCopilotEdit || reviewed != (ViewModel.SelectedEditPolicy, ViewModel.Executable, ViewModel.TaskDescription))
+                throw new ExecutionRefusedException("The proposed session changed during review. Review the scope again.");
+            edit = (ViewModel.CreateSelectedEditDraft(confirmSessionScopedWrite: true), ViewModel.SelectedEditFile);
+            ViewModel.ClearSelectedEditFile();
+        }
+        await BeginRunAsync(token => QualificationSession.RunAsync(store, temp, endpoint, PostEvidenceAsync, token, edit),
+            interactive: false);
+#else
+        await Task.CompletedTask;
+#endif
+    }
 
     private void PolicyChanged(object sender, RoutedEventArgs e)
     {
@@ -125,14 +169,19 @@ public sealed partial class MainPage : Page
         ViewModel.Boundary += ViewModel.UseCopilotAcp
             ? "\nCopilot ACP selected: the task is sent as the initial prompt; later input is sent as plain-language prompts. Tool permissions are denied."
             : "\nRaw redirected process streams selected; the task description is receipt metadata, not automatic process input.";
-        if (ViewModel.UseSelectedCopilotEdit)
-            ViewModel.Boundary = ViewModel.SelectedEditUnavailableReason + "\n" + ViewModel.SelectedEditPolicy;
+        if (ViewModel.UseSelectedCopilotEdit || ViewModel.SelectedEditFile.Length != 0)
+            ViewModel.Boundary = ViewModel.SelectedEditNotice + "\n" + ViewModel.SelectedEditPolicy;
         ViewModel.CapabilityDetails = string.Join("\n\n", capability.Limitations);
     }
 
     private async void StartSession(object sender, RoutedEventArgs e) => await GuardAsync(async () =>
     {
         if (ViewModel.IsRunning) return;
+        if (ViewModel.UseSelectedCopilotEdit || ViewModel.SelectedEditFile.Length != 0)
+        {
+            await StartQualificationAsync(control: false);
+            return;
+        }
         var request = ViewModel.CreateRequest();
         ILocalAnalyzer? analyzer = ModelEnabled.IsOn
             ? new FoundryLocalAnalyzer(new Uri(ModelEndpoint.Text, UriKind.Absolute), ModelName.Text)
@@ -145,30 +194,39 @@ public sealed partial class MainPage : Page
             $"Local analysis: {(analyzer is null ? "disabled; no model required" : $"enabled at {ModelEndpoint.Text}; structured metadata only")}.\n\n" +
             "The agent may communicate externally. Collected source, arguments and output can contain secrets. " +
             "Do not enter credentials through the line-input view.", "Start session") != ContentDialogResult.Primary) return;
-        runCancellation = new();
-        sessionInput = new();
+        var service = new SessionService(store, CreateBackend(), analyzer, ReceiptReview.Analyze);
+        await BeginRunAsync(token => service.RunAsync(request, PostEvidenceAsync, sessionInput, token), interactive: true);
+    });
+
+    private Task PostEvidenceAsync(EvidenceEvent item)
+    {
+        if (!DispatcherQueue.TryEnqueue(() => ViewModel.AddEvent(item)))
+            throw new InvalidOperationException("The UI dispatcher is unavailable.");
+        return Task.CompletedTask;
+    }
+
+    private Task BeginRunAsync(Func<CancellationToken, Task<SessionReceipt>> execute, bool interactive)
+    {
+        if (ViewModel.IsRunning) throw new InvalidOperationException("A session is already running.");
+        runCancellation = interactive ? new() : new(TimeSpan.FromMinutes(5));
+        sessionInput = interactive ? new() : null;
+        ViewModel.InputEnabled = interactive;
         ViewModel.IsRunning = true;
         ViewModel.Output = "";
         ViewModel.AgentStatus = "";
         ViewModel.Timeline.Clear();
         ViewModel.Status = "Capturing baseline and starting execution...";
         GoTo(1);
-        activeRun = RunSessionAsync(request, analyzer, runCancellation.Token);
-        await activeRun;
-    });
+        activeRun = RunSessionAsync(execute, runCancellation.Token);
+        return activeRun;
+    }
 
-    private async Task RunSessionAsync(LaunchRequest request, ILocalAnalyzer? analyzer, CancellationToken token)
+    private async Task RunSessionAsync(Func<CancellationToken, Task<SessionReceipt>> execute, CancellationToken token)
     {
         try
         {
-            var service = new SessionService(store, CreateBackend(), analyzer, ReceiptReview.Analyze);
             // Snapshotting and persistence must not block the XAML dispatcher.
-            var receipt = await Task.Run(() => service.RunAsync(request, item =>
-            {
-                if (!DispatcherQueue.TryEnqueue(() => ViewModel.AddEvent(item)))
-                    throw new InvalidOperationException("The UI dispatcher is unavailable.");
-                return Task.CompletedTask;
-            }, sessionInput, token));
+            var receipt = await Task.Run(() => execute(token));
             ViewModel.SelectReceipt(receipt);
             ViewModel.Status = $"Session {receipt.Status}. {receipt.Changes.Count} workspace changes recorded. " +
                 (receipt.Contained ? "Contained execution." : "Not contained.");
@@ -181,6 +239,7 @@ public sealed partial class MainPage : Page
             sessionInput = null;
             runCancellation?.Dispose();
             runCancellation = null;
+            ViewModel.InputEnabled = false;
             ViewModel.IsRunning = false;
         }
     }

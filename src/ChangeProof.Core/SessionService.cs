@@ -162,7 +162,10 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             AgentVersion = events.FirstOrDefault(e => e.Kind is "agent.version" or "executable.version")?.Message,
             Summary = receipt.Status == SessionStatus.Refused ? receipt.Summary :
                 $"{receipt.Changes.Count} workspace changes observed. Status: {receipt.Status}. " +
-                "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. No AI model was used.",
+                "Changes reflect the session interval, not proven agent attribution or successful completion of the intended task. " +
+                (request.Policy.AllowLocalModel
+                    ? "Local model access was requested. Review bridge usage and independent evidence separately."
+                    : "No AI model was used."),
             Findings = receipt.Changes.Where(c => c.DependencyManifest || c.Lockfile)
                 .Select(c => new ReviewFinding("Dependency file changed",
                     $"{c.Path} changed; a manifest/lockfile change does not establish a successful installation.", [c.Id])).ToArray()

@@ -24,6 +24,7 @@ public partial class MainPageViewModel : ObservableObject
     private string input = "";
     private string agentStatus = "";
     private bool isRunning;
+    private bool inputEnabled;
     private bool observationOnly;
     private bool allowNetwork;
     private bool allowIsolatedGui;
@@ -63,17 +64,23 @@ public partial class MainPageViewModel : ObservableObject
     public bool AllowIsolatedGui { get => allowIsolatedGui; set => SetProperty(ref allowIsolatedGui, value); }
     public bool UseCopilotAcp { get => useCopilotAcp; set => SetProperty(ref useCopilotAcp, value); }
     public bool UseSelectedCopilotEdit { get => useSelectedCopilotEdit; set => SetProperty(ref useSelectedCopilotEdit, value); }
+#if CONTAINED_COPILOT_QUALIFICATION
+    public bool SelectedEditAvailable => true;
+#else
     public bool SelectedEditAvailable => false;
+#endif
+    public bool InputEnabled { get => inputEnabled; set => SetProperty(ref inputEnabled, value); }
     public string SelectedEditFile => selectedEditFile;
-    public string SelectedEditUnavailableReason =>
-        "UNAVAILABLE: protected companion installation and actual packaged Copilot/model compatibility are not qualified. No selected-file access is active.";
+    public string SelectedEditNotice => SelectedEditAvailable
+        ? "QUALIFICATION ONLY. Use an approved disposable Windows 11 x64 guest. Select enforced Copilot ACP, isolated GUI, a pinned executable and an existing file. No extra grants or custom configuration."
+        : "UNAVAILABLE: protected companion installation and actual packaged Copilot/model compatibility are not qualified. No selected-file access is active.";
     public string SelectedEditPolicy =>
         $"INACTIVE policy preview. Existing relative file: {(selectedEditFile.Length == 0 ? "(none selected)" : selectedEditFile)}\n" +
         $"Denied workspace root: {(selectedEditWorkspace.Length == 0 ? "(none selected)" : selectedEditWorkspace)}\n" +
         "The native builder requests write access only to that existing file and a fresh disposable agent profile; the pinned Copilot executable is read-only. " +
         "General network access and host loopback remain denied; only the capability-authenticated selected local-model peer is requested. " +
         "Native denial capture and isolated-GUI compatibility are required; host desktop/clipboard/input remain restricted.\n" +
-        "Consent would authorize native write(file) for the ENTIRE SESSION, including repeated edits, not one call. " +
+        "Consent authorizes native write(file) for the ENTIRE SESSION, including repeated edits, not one call. " +
         "ACP permissions and host filesystem/terminal callbacks stay denied. A preview or selection is not evidence that these protections were applied.";
     public string Search { get => search; set => SetProperty(ref search, value); }
     public string Summary { get => summary; set => SetProperty(ref summary, value); }
@@ -125,9 +132,9 @@ public partial class MainPageViewModel : ObservableObject
 
     public void ClearSelectedEditFile()
     {
+        if (selectedEditFile.Length == 0) return;
         selectedEditFile = "";
         selectedEditWorkspace = "";
-        UseSelectedCopilotEdit = false;
         OnPropertyChanged(nameof(SelectedEditFile));
         OnPropertyChanged(nameof(SelectedEditPolicy));
     }
@@ -161,12 +168,12 @@ public partial class MainPageViewModel : ObservableObject
 
     public void RequireSelectedEditAvailable()
     {
-        if (!SelectedEditAvailable) throw new ExecutionRefusedException(SelectedEditUnavailableReason);
+        if (!SelectedEditAvailable) throw new ExecutionRefusedException(SelectedEditNotice);
     }
 
     public LaunchRequest CreateRequest()
     {
-        if (UseSelectedCopilotEdit)
+        if (UseSelectedCopilotEdit || SelectedEditFile.Length != 0)
         {
             RequireSelectedEditAvailable();
             throw new ExecutionRefusedException("Selected-file sessions must use the dedicated native edit builder, never the ordinary workspace-write launch.");
@@ -258,6 +265,10 @@ public partial class MainPageViewModel : ObservableObject
             "\n\nNo network packet collector or independent shell-command interception is provided by this desktop. " +
             "File differences establish state changes, not exclusive agent attribution. " +
             "Local AI is optional; the deterministic receipt remains usable without a model.";
+        if (receipt.Launch.Policy.AllowLocalModel)
+            Coverage += "\nPackaged local model peer requested. Review localmodel.usage, process and denial evidence separately.\n" +
+                $"Requested writable paths: {string.Join("; ", receipt.Launch.Policy.WritablePaths)}\n" +
+                $"Denied paths: {string.Join("; ", receipt.Launch.Policy.DeniedPaths)}";
         if (incompletePaths.Length > 0)
             Coverage += "\n\nUnreadable or unenumerated snapshot paths:\n" +
                 string.Join("\n", incompletePaths.Select(path => path.Length == 0 ? "(workspace enumeration)" : path));

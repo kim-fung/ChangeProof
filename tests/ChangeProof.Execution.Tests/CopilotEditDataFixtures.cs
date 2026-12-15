@@ -88,6 +88,7 @@ internal static class CopilotEditDataFixtures
             !normalized.GetRawText().Contains(Capability),
             "synthetic DATA reconstructs fixed model, buffered bounded output and one observed native edit definition");
         var text = textBoundary.NormalizeResponse(Element(Response()));
+        check(textBoundary.ProtocolEvidence == (false, false), "text-only response is not a proposal or result");
         check(text.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() == "SYNTHETIC_ONLY",
             "synthetic DATA accepts bounded text response without invoking a tool");
         var textEvents = LocalModelBridge.EncodeEditorEvents(text).Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
@@ -191,10 +192,12 @@ internal static class CopilotEditDataFixtures
         var wrongId = (JsonObject)continuation.DeepClone();
         wrongId["messages"]![2]!["tool_call_id"] = "other";
         Reject(() => Admit(session, wrongId), "tool result must match returned call ID");
+        check(session.ProtocolEvidence == (true, false), "a validated proposal and wrong result do not count as a matching result");
         var tampered = (JsonObject)continuation.DeepClone();
         tampered["messages"]![0]!["content"] = "Changed prefix";
         Reject(() => Admit(session, tampered), "history prefix mutation rejected");
         Admit(session, continuation);
+        check(session.ProtocolEvidence == (true, true), "matching history is recorded separately from proposal validation");
         Reject(() => session.NormalizeResponse(Element(FoundryResponse(id: "call_synthetic_2"))),
             "second edit call in session rejected even with a fresh ID");
         var final = session.NormalizeResponse(Element(FoundryResponse(false)));

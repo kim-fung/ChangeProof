@@ -56,14 +56,16 @@
                                       IsOn="{x:Bind ViewModel.UseCopilotAcp, Mode=TwoWay}" Toggled="PolicyChanged"
                                       AutomationProperties.AutomationId="UseCopilotAcp"/>
                         <TextBlock Text="ACP requires a compatible Copilot CLI. The task above becomes the initial prompt; Send line sends later prompts. Close input finishes after the current turn. Tool permission requests are denied, not automatically approved. This does not change containment or grant authentication." TextWrapping="Wrap"/>
-                        <Expander x:Name="SelectedEditPanel" Header="Selected-file Copilot edit (unavailable, staging only)"
+                        <Expander x:Name="SelectedEditPanel" Header="Selected-file Copilot edit (qualification only)"
                                   Visibility="Collapsed" IsEnabled="False" HorizontalAlignment="Stretch"
                                   HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="SelectedEditPanel">
                             <StackPanel Spacing="12">
                                 <InfoBar IsOpen="True" IsClosable="False" Severity="Warning"
-                                         Message="{x:Bind ViewModel.SelectedEditUnavailableReason, Mode=OneTime}"
-                                         AutomationProperties.Name="{x:Bind ViewModel.SelectedEditUnavailableReason, Mode=OneTime}"
-                                         AutomationProperties.AutomationId="SelectedEditUnavailable"/>
+                                         Message="{x:Bind ViewModel.SelectedEditNotice, Mode=OneTime}"
+                                         AutomationProperties.Name="{x:Bind ViewModel.SelectedEditNotice, Mode=OneTime}"
+                                         AutomationProperties.AutomationId="SelectedEditNotice"/>
+                                <TextBox x:Name="QualificationPort" Header="Local qwen3-1.7b-generic-cpu:2 service port (127.0.0.1 only)"
+                                         MaxLength="5" AutomationProperties.AutomationId="QualificationPort"/>
                                 <TextBox Header="Selected existing workspace-relative file (not a grant)"
                                          Text="{x:Bind ViewModel.SelectedEditFile, Mode=OneWay}" IsReadOnly="True"
                                          AutomationProperties.AutomationId="SelectedEditFile"/>
@@ -75,15 +77,14 @@
                                 </StackPanel>
                                 <TextBlock Text="{x:Bind ViewModel.SelectedEditPolicy, Mode=OneWay}" TextWrapping="Wrap"
                                            IsTextSelectionEnabled="True" AutomationProperties.AutomationId="SelectedEditPolicy"/>
-                                <ToggleSwitch Header="Session-long native write permission"
-                                              OffContent="Not granted" OnContent="Requested for the entire session, not one call"
+                                <ToggleSwitch Header="Selected-file mode (confirm separately for each session)"
+                                              OffContent="Off" OnContent="Requested for the entire session, not one call"
                                               IsOn="{x:Bind ViewModel.UseSelectedCopilotEdit, Mode=TwoWay}"
                                               IsEnabled="{x:Bind ViewModel.SelectedEditAvailable, Mode=OneTime}"
                                               Toggled="PolicyChanged"
                                               AutomationProperties.AutomationId="UseSelectedCopilotEdit"/>
-                                <Button Content="Review session-long permission..." Click="ReviewSelectedEdit"
-                                        IsEnabled="{x:Bind ViewModel.SelectedEditAvailable, Mode=OneTime}"
-                                        AutomationProperties.AutomationId="ReviewSelectedEdit"/>
+                                <Button Content="Review companion refusal control..." Click="ReviewCompanionControl"
+                                        AutomationProperties.AutomationId="CompanionRefusalControl"/>
                             </StackPanel>
                         </Expander>
                         <ToggleSwitch Header="Execution policy" OffContent="Enforced containment (fails closed if unavailable)"
@@ -102,10 +103,10 @@
                                 <TextBox Header="Additional read-only absolute paths (JSON string array)" Text="{x:Bind ViewModel.ReadOnlyPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="ReadOnlyPaths"/>
                                 <TextBox Header="Denied absolute paths (JSON string array)" Text="{x:Bind ViewModel.DeniedPaths, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="DeniedPaths"/>
                                 <TextBox Header="Explicit environment variables (JSON string-to-string object; avoid secrets)" Text="{x:Bind ViewModel.EnvironmentVariables, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="EnvironmentVariables"/>
-                                <TextBlock Text="The workspace is the only requested writable root. Enforced runs require denial capture. Unsupported permission combinations fail closed; these controls cannot constrain observation-only runs." TextWrapping="Wrap"/>
+                                <TextBlock Text="Ordinary runs request workspace write access. Enforced runs require denial capture. Unsupported permission combinations fail closed; these controls cannot constrain observation-only runs." TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
-                        <TextBlock Text="Only the workspace is requested as writable. Observation-only mode does NOT enforce filesystem or network permissions and does NOT protect receipt storage from the workload. Do not run untrusted code in observation-only mode."
+                        <TextBlock Text="Ordinary runs request workspace write access. Observation-only mode does NOT enforce filesystem or network permissions and does NOT protect receipt storage from the workload. Do not run untrusted code in observation-only mode."
                                    TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         <TextBlock Text="Agent presets identify installed commands, not validated integrations. I/O is redirected, line-oriented stdin/stdout/stderr, not a full terminal. Interactive authentication, fullscreen TUIs and ConPTY support are not validated."
                                    TextWrapping="Wrap"/>
@@ -134,9 +135,9 @@
                 <Grid Grid.Row="2" ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBox Header="Standard input - line-oriented; do not enter secrets" Text="{x:Bind ViewModel.Input, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay}" AutomationProperties.AutomationId="StandardInput"/>
-                    <Button Grid.Column="1" Content="Send line" Click="SendInput" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay}" AutomationProperties.AutomationId="SendLine"/>
-                    <Button Grid.Column="2" Content="Close input" Click="CloseInput" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IsRunning, Mode=OneWay}" AutomationProperties.AutomationId="CloseInput"/>
+                             IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}" AutomationProperties.AutomationId="StandardInput"/>
+                    <Button Grid.Column="1" Content="Send line" Click="SendInput" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}" AutomationProperties.AutomationId="SendLine"/>
+                    <Button Grid.Column="2" Content="Close input" Click="CloseInput" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}" AutomationProperties.AutomationId="CloseInput"/>
                 </Grid>
                 <ListView Grid.Row="3" Header="Evidence timeline (latest 1,000 events)" ItemsSource="{x:Bind ViewModel.Timeline, Mode=OneTime}"
                           SelectionMode="None" AutomationProperties.AutomationId="Timeline">

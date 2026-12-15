@@ -18,6 +18,21 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(EnableContainedCopilotQualification)' == 'true'">
+    <DefineConstants>$(DefineConstants);CONTAINED_COPILOT_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EnableContainedCopilotQualification)' == 'true'">
+    <ProjectReference Include="..\ChangeProof.ModelHost\ChangeProof.ModelHost.csproj" />
+  </ItemGroup>
+  <Target Name="VerifyQualificationManifest" BeforeTargets="BeforeBuild"
+          Condition="'$(EnableContainedCopilotQualification)' == 'true'">
+    <GetFileHash Files="Companion\ChangeProof.Companion.json" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="CompanionManifestHash" />
+    </GetFileHash>
+    <Error Condition="'$(CompanionManifestHash)' != '256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18'"
+           Text="Qualification requires the exact staged companion manifest." />
+  </Target>
+
   <ItemGroup>
     <Content Include="Companion\ChangeProof.Companion.json" Link="ChangeProof.Companion.json"
              TargetPath="ChangeProof.Companion.json" ExcludeFromResourceIndex="true"

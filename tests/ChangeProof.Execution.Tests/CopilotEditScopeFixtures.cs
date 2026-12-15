@@ -35,7 +35,7 @@ internal static class CopilotEditScopeFixtures
         }
     }
 
-    internal static void RunPinnedControls(string executable, string workspace, Action<bool, string> check)
+    internal static async Task RunPinnedControlsAsync(string executable, string workspace, Action<bool, string> check)
     {
         var selected = Path.Combine(workspace, "selected-edit.txt");
         File.WriteAllText(selected, "unchanged fixture");
@@ -46,23 +46,32 @@ internal static class CopilotEditScopeFixtures
         };
         using var scope = CopilotEditScope.Create(initial, "selected-edit.txt", confirmSessionScopedWrite: true);
         var profile = Path.Combine(Path.GetDirectoryName(workspace)!, "profile");
+        var store = new SessionStore(Path.Combine(Path.GetDirectoryName(workspace)!, "store"));
         var launch = scope.Apply(initial with
         {
             Arguments = ["--acp", "--stdio", "--available-tools", "view", "--deny-tool", "view", "--deny-tool", "read"],
             Environment = new Dictionary<string, string> { ["SYNTHETIC"] = "value" },
             Policy = initial.Policy with { WritablePaths = [profile] }
-        });
+        }, store);
         scope.ValidateExecution(launch);
         check(launch.Arguments.Contains("write(selected-edit.txt)") &&
             launch.Arguments[3] == "edit" && launch.Policy.RequireDenialCapture &&
-            launch.Policy.DeniedPaths.SequenceEqual([workspace]) &&
+            launch.Policy.DeniedPaths.SequenceEqual([workspace, store.Root]) &&
             launch.Policy.WritablePaths.SequenceEqual([profile, selected]) &&
             launch.Policy.ReadOnlyPaths.SequenceEqual([executable]),
             "actual pinned agent scope constructs explicit selected-file OS grants and session native-write permission");
+        var service = new SessionService(store, new CopilotAcpBackend(new ScopeOnlyBackend(scope)));
+        var receipt = await service.RunAsync(launch);
+        check(receipt.Status == SessionStatus.Refused && receipt.Summary.Contains("fixture stopped after validation") &&
+            receipt.Events.All(item => item.Kind != "process.started") &&
+            receipt.Launch.Policy.DeniedPaths.Count == 2,
+            "SessionService store denial and ACP transport preserve the exact frozen scope before synthetic refusal");
         foreach (var changed in new[]
                  {
                      launch with { Arguments = launch.Arguments.Append("--allow-all").ToArray() },
                      launch with { Policy = launch.Policy with { WritablePaths = [workspace] } },
+                     launch with { Policy = launch.Policy with { DeniedPaths = [workspace] } },
+                     launch with { Policy = launch.Policy with { DeniedPaths = [workspace, profile] } },
                      launch with { Environment = new Dictionary<string, string> { ["SYNTHETIC"] = "changed" } }
                  })
         {
@@ -103,6 +112,18 @@ internal static class CopilotEditScopeFixtures
         catch (ExecutionRefusedException)
         {
             check(true, "scoped edit requires an existing selected file before launch");
+        }
+    }
+
+    private sealed class ScopeOnlyBackend(CopilotEditScope scope) : IExecutionBackend
+    {
+        public BackendCapability GetCapability() => new("scope fixture", true, true, false, []);
+
+        public Task<ExecutionResult> ExecuteAsync(LaunchRequest request, Func<EvidenceEvent, Task> onEvent,
+            TextReader? input = null, CancellationToken cancellationToken = default)
+        {
+            scope.ValidateExecution(request);
+            throw new ExecutionRefusedException("fixture stopped after validation");
         }
     }
 }

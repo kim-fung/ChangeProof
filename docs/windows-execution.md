@@ -40,11 +40,9 @@ merely to make authentication work.
 
 ### Selected local-model-only sessions
 
-**Unavailable in the packaged preview:** native transport controls pass from
-an unpackaged test installation, but the actual packaged deployment refuses
-before workload admission. No contained packaged model-backed turn or coding
-action has been validated. Do not expose this opt-in to users on transport
-evidence alone.
+**Off in ordinary builds.** A qualification-only packaged path is available
+for an approved guest test below. No contained packaged model-backed turn or
+coding action has been validated. Do not promote this mode on component evidence.
 
 HTTP hosting lives in the separate `ChangeProof.ModelHost` project; packaged
 callers must reference it explicitly. It retains the
@@ -70,7 +68,7 @@ The native proxy arrangement requires the broader, bidirectional
 from the narrower identity/port scope established by native controls.
 
 The bridge exposes only authenticated `/v1/models` metadata synthesized for
-the selected model and bounded `/v1/chat/completions`. It reconstructs
+the selected model and bounded `/v1/chat/completions`. The text-only preset reconstructs
 selected-model text messages, limits output to 128 tokens, and does not
 forward tools, media, destination overrides, management routes, credentials,
 cookies, redirects or CONNECT tunnels. Request/response bounds are 256 KiB
@@ -167,12 +165,12 @@ Windows target, an explicitly authorized guest administrator can run its
 must use a normal non-elevated token. The installation command is not permission
 to elevate on the developer's shared host.
 
-This is unqualified staging code, not an enabled model mode or a completed coding
-task. No protected companion has been provisioned and no packaged-parent model
+This is unqualified code, not a released mode or a completed coding task.
+No protected companion has been provisioned here and no packaged-parent model
 request is claimed. The available local Sandbox reports a pending restart;
 no reboot, feature/trust/ACL change or host elevation was performed. An approved
 disposable Windows target with MXC support and scoped guest-admin provisioning is
-still required. The existing Copilot preset remains text-only with tools denied;
+still required. The ordinary Copilot model preset remains text-only with tools denied;
 a contained text reply cannot satisfy the named coding-agent file-edit gate.
 The combined workflow must demonstrate the actual agent edit in an initially
 dirty workspace, preserved earlier user edit, native restricted-access denial,
@@ -187,9 +185,10 @@ enforced file capability; these are agent-authored metadata. The server's
 single-path scope. GitHub documents
 [`--allow-tool='write(relative-file)'`](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools)
 as a specific-file native permission. This is **session-scoped**, not a one-call
-approval; a future opt-in profile must explicitly disclose and obtain consent
-for that scope, validate parser-safe literal path syntax and verify the pinned
-Copilot binary/ACP honors it. No such profile is enabled in the shipping UI. No approval
+approval; the qualification profile explicitly discloses and requires consent
+for that scope and validates parser-safe literal path syntax. Actual pinned
+Copilot/ACP behavior still requires verification. No such profile is enabled
+in ordinary builds. No approval
 has been inferred from a title or a plausible `rawInput.path`. The client continues
 to deny tool permissions and now explicitly rejects unsupported client RPCs
 with JSON-RPC `-32601`, including `fs/write_text_file`. It never performs a file
@@ -207,7 +206,10 @@ reparse traversal, hard-linked files and a different agent binary. This candidat
 pins `@github/copilot-win32-x64@1.0.121` executable SHA-256
 `30FADCC84D79B058729CE10F6FAD55216F35189FC0CFBF946E6B2001A3EA9D19`.
 Its only advertised native tool is `edit`; `write(relative/file)` is a
-session-scoped permission, not an ACP metadata approval. The approved launch
+session-scoped permission, not an ACP metadata approval. The desktop passes
+`receiptStore: store` during preparation so the exact store denial that
+`SessionService` adds is already in the frozen policy, alongside the workspace
+denial. Removing or substituting it still refuses. The approved launch
 arguments, environment and path grants cannot subsequently be broadened.
 The executable remains read-only pinned; the selected existing file permits
 in-place writes but is pinned against replacement. Editors that need an atomic
@@ -333,6 +335,116 @@ configuration, profile, credentials, subprocesses or network services.
 network, registry or credential isolation**. It clears the inherited
 environment and supplies only the request's environment entries. Process-tree
 termination is best effort, not a security boundary.
+
+## Gate 1 packaged guest procedure
+
+**BLOCKED until a specific disposable, unlocked Windows 11 x64 guest is
+approved.** Record its image provenance, OS build, MXC 1.2.0 support, native
+denial capture and isolated-GUI capabilities. Verify the signed package and
+the [qualification build](../src/ChangeProof.Desktop/README.md#contained-edit-qualification-not-a-release-gate-pass)
+against independent hashes. Record the exact integrated SHA and package
+SHA-256, not a staging or rehearsal hash. Obtain separate approval for trust
+and administrator installation **in that guest only**. Do not change host
+policy, permissions or trust. Run the app and companion non-elevated.
+
+Use the original self-contained `win-x64` companion from engine revision
+`7e7170e8fafa0dc2889132dce0d686f6349ac49b`, not an integrated CLI republish.
+Verify the distribution independently before running anything, including
+all 860 asset lengths and SHA-256 values against the packaged manifest,
+SHA-256 `256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18`.
+Neither a self-supplied manifest nor a local rebuild authenticates a publisher.
+Use the pinned 1.0.121 executable above outside the repository. Start the
+approved guest-local model separately; only `http://127.0.0.1:PORT/v1` and
+`qwen3-1.7b-generic-cpu:2` are offered by this build. Its historical validated
+proposal and rejected synthetic continuation are not an agent result.
+
+1. **Companion missing, before installation.** Confirm the pinned Program Files
+   directory is absent. In the installed package, enter the service port and
+   explicitly confirm the separate companion refusal control. This submits
+   fixed `cmd.exe /d /q /c "echo CONTROL>marker.txt"` to the same bridge, MXC
+   adapter and protected companion acquisition path, without ACP or any
+   caller-supplied command. Its working directory is a fresh, empty
+   `ChangeProof-control-<GUID>` under the app's physical temporary folder.
+   Save the JSON locally. Require `refused`, `exitCode: null`, an
+   `executionRefused` identifying the **missing versioned companion**, no
+   `backend.helper` or `process.started`, zero completions, a stopped listener,
+   complete empty before/after snapshots and no changes. Independently enumerate
+   that same directory (match the receipt leaf to the installed package's
+   `TempState` directory). It must exist and be empty, with **no marker**.
+   A different refusal, missing directory, failed enumeration or any start is
+   not a pass. Keep this session ID separate from the edit. Do not tamper with
+   an installed payload to arrange this test.
+2. **Approved guest installation only.** After the independent authentication
+   and specific administrator approval above, provision once using the original
+   distribution's `changeproof.exe companion install-machine`. Verify its
+   build-ID directory and return to the standard user. Do not repair failed
+   checks by relaxing a DACL or relocating the creator. Confirm native capture
+   actually works with a separate synthetic allowed-write/denied-read control
+   from [release validation](release-validation.md#opt-in-real-windows-11-x64-host).
+3. **Prepare synthetic input, before launch only.** Use a fresh short ASCII
+   path on local fixed NTFS, outside package storage and tools. The following
+   creates an ordinary repository, commits once and leaves two tracked files
+   dirty. Retain this PowerShell session for independent read-only comparisons.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$ws = Join-Path $env:TEMP ('cp-edit-' + [guid]::NewGuid().ToString('N'))
+git init -q $ws
+if ($LASTEXITCODE) { throw 'Fixture init failed' }
+$selected = Join-Path $ws 'selected.txt'
+$draft = Join-Path $ws 'draft.txt'
+[IO.File]::WriteAllText($selected, "color=blue`n")
+[IO.File]::WriteAllText($draft, "draft`n")
+git -C $ws -c core.autocrlf=false -c index.version=2 add -- selected.txt draft.txt
+if ($LASTEXITCODE) { throw 'Fixture staging failed' }
+git -C $ws -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgSign=false commit -qm baseline
+if ($LASTEXITCODE) { throw 'Fixture commit failed' }
+[IO.File]::WriteAllText($selected, "color=blue`nuser-note=keep`n")
+[IO.File]::WriteAllText($draft, "uncommitted draft`n")
+$before = (Get-FileHash -LiteralPath $selected).Hash
+$preserved = (Get-FileHash -LiteralPath $draft).Hash
+git -C $ws status --porcelain
+```
+
+4. **Real packaged task.** Follow the desktop steps above. Select `selected.txt`
+   and prompt: `Use edit once on <absolute selected.txt path>. Replace the
+   exact line color=blue with color=green. Preserve user-note=keep and all
+   other bytes. Do not use a shell.` Substitute the actual absolute path;
+   do not use a synthetic provider, perform the edit yourself or grant a
+   directory to support an atomic rename. Keep other editors and writers out.
+   No host filesystem or shell callback is provided. Export JSON and Markdown
+   through the privacy review to fresh paths outside the workspace. Quit,
+   relaunch the same installed package, select the exact ID from history and
+   export again. Compare both pairs byte-for-byte. Verify the file on disk:
+
+```powershell
+$expected = [Text.Encoding]::UTF8.GetBytes("color=green`nuser-note=keep`n")
+$after = (Get-FileHash -LiteralPath $selected).Hash
+if ($before -ceq $after -or $after -cne [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($expected)) -or
+    (Get-FileHash -LiteralPath $draft).Hash -cne $preserved) { throw 'Wrong edit or lost draft' }
+git -C $ws status --porcelain
+```
+
+5. **Inspect independent evidence.** Require a complete dirty Git baseline
+   (both worktree statuses `modified`), both before hashes, one `modified`
+   delta for `selected.txt` matching `$before` and `$after`, unchanged draft
+   hash, and no omissions or unrelated changes. Verify the actual export
+   IDs, policy, exact grants, `agent.permissionScope`, `backend.helper.identity`,
+   native root start/exit and effective `contained: true`. Require a successful
+   `localmodel.usage` with no failures/rejections and stopped listener; check
+   `localmodel.edit` for a validated proposal and matching agent history.
+   This event records protocol facts, **not** a filesystem result. Require
+   a `policy.denied` in this same receipt from `MXC native captureDenials/block`
+   with the actual restricted resource, access, time and root PID. No matching
+   native denial means the case did not pass. A separate synthetic control,
+   ACP permission cancellation, prose, `end_turn` or exit zero cannot replace
+   it. Check profile and capture cleanup. Inspect any collection, agent or
+   continuation failure separately; never convert a partial run into a pass.
+
+Record `PASS`, `FAIL`, `BLOCKED` or `NOT RUN` per case with the source,
+package, environment and redacted evidence IDs/hashes. Keep raw receipts,
+exports, paths, prompts, transcripts and machine identifiers local. The
+disposable fixture and control directory can be removed after verification.
 
 ## Interaction and evidence
 
@@ -468,10 +580,13 @@ packaged positive workflow completed.
 Ninety-five editor-data/SSE controls are explicitly synthetic JSON/protocol tests,
 including zero emitted bytes for disallowed upstream calls, malformed/oversized
 responses, unexpected media and unsuccessful responses.
-Eight additional scoped-launch controls run against the exact acquired native
-executable without executing an agent or model:
+The component-only selector below runs synthetic ACP and model-data checks;
+the scoped-launch selector also checks the exact acquired native executable,
+including the real session service's denial insertion and ACP wrapping, without
+executing an agent or model:
 
 ```powershell
+dotnet run --project tests\ChangeProof.Execution.Tests -c Release -- --copilot-component-controls
 dotnet run --project tests\ChangeProof.Execution.Tests -c Release -- --copilot-edit-scope-controls C:\tools\pinned-copilot.exe
 ```
 
@@ -496,7 +611,7 @@ capability-echo redaction, capture cleanup, cancellation with native exit
 evidence, forced helper termination without a surviving root or raw captures,
 and private parent EOF with explicit transport failure. No
 inference was requested by that transport-only fixture. These are historical
-component results, not passes for the current disabled companion path. Its
+component results, not passes for the qualification-only companion path. Its
 positive fixture cannot be promoted until the immutable-install prerequisite
 is met; refusal is currently required. It does not replace the actual packaged
 listener HTTP controls or a real model-backed agent turn.

@@ -166,12 +166,12 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
     }
 
     public LaunchRequest PrepareCopilotEditRequest(LaunchRequest request, string selectedRelativeFile,
-        bool confirmSessionScopedWrite = false)
+        bool confirmSessionScopedWrite = false, SessionStore? receiptStore = null)
     {
         var scope = CopilotEditScope.Create(request, selectedRelativeFile, confirmSessionScopedWrite);
         try
         {
-            var launch = scope.Apply(PrepareCopilotRequest(request));
+            var launch = scope.Apply(PrepareCopilotRequest(request), receiptStore);
             editData = new CopilotEditDataBoundary(scope.AbsoluteFile, capability);
             editScope = scope;
             return launch;
@@ -216,9 +216,16 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
             await StopAsync();
             await onEvent(ExecutionSupport.Event("localmodel.usage", "ChangeProof.LocalModelBridge",
                 $"Selected local text completion requests completed: {CompletedCompletions}; rejected: {RejectedRequests}; failed: {FailedRequests}. Session listener stopped; request content and session capability were not logged."));
-            if (FailedRequests > 0)
+            if (editData is not null)
+            {
+                var evidence = editData.ProtocolEvidence;
+                await onEvent(ExecutionSupport.Event("localmodel.edit", "ChangeProof.LocalModelBridge",
+                    $"Selected-file proposal validated: {evidence.ProposalValidated}; matching agent-reported tool result received: {evidence.ResultReported}. " +
+                    "Neither establishes execution or a file change. Check the workspace and native evidence."));
+            }
+            if (FailedRequests > 0 || (editScope is not null && RejectedRequests > 0))
                 await onEvent(ExecutionSupport.Event("agent.error", "ChangeProof.LocalModelBridge",
-                    "Selected local inference transport failed; root exit and end_turn do not establish model/task success."));
+                    "Selected local inference failed or was rejected; root exit and end_turn do not establish model/task success."));
         }
     }
 
@@ -425,10 +432,16 @@ public sealed class LocalModelBridge : ILocalModelBridge, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await StopAsync();
-        if (application is not null) await application.DisposeAsync();
-        upstream.Dispose();
-        editScope?.Dispose();
-        if (Directory.Exists(ProfileRoot)) Directory.Delete(ProfileRoot, recursive: true);
+        try
+        {
+            try { await StopAsync(); }
+            finally { if (application is not null) await application.DisposeAsync(); }
+        }
+        finally
+        {
+            upstream.Dispose();
+            editScope?.Dispose();
+            if (Directory.Exists(ProfileRoot)) Directory.Delete(ProfileRoot, recursive: true);
+        }
     }
 }

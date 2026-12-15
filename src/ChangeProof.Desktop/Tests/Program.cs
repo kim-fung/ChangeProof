@@ -1,4 +1,5 @@
 using ChangeProof.Core;
+using ChangeProof_Desktop;
 using ChangeProof_Desktop.ViewModels;
 
 var workspace = Path.Combine(Path.GetTempPath(), "ChangeProof-DesktopTests-" + Guid.NewGuid().ToString("N"));
@@ -46,12 +47,31 @@ try
         Workspace = workspace, Executable = Path.Combine(Path.GetTempPath(), "unverified-copilot.exe"),
         TaskDescription = "Edit the selected synthetic file.", UseCopilotAcp = true, AllowIsolatedGui = true
     };
-    Require(!edit.SelectedEditAvailable && !edit.UseSelectedCopilotEdit, "Unqualified selected-file mode must remain unavailable and off.");
+    Require(!edit.UseSelectedCopilotEdit, "Selected-file mode must always start off.");
+#if CONTAINED_COPILOT_QUALIFICATION
+    edit.RequireSelectedEditAvailable();
+    Require(QualificationSession.Endpoint("1234").AbsoluteUri == "http://127.0.0.1:1234/v1",
+        "Only the loopback port should be configurable.");
+    foreach (var port in new[] { "", "0", "65536", "http://example.org", "80/admin", "1234@host" })
+        Refuses(() => QualificationSession.Endpoint(port), "Invalid endpoint override accepted.");
+    var manifest = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "ChangeProof.Companion.json"));
+    QualificationSession.VerifyManifest(new MemoryStream(manifest));
+    manifest[^1] ^= 1;
+    Refuses(() => QualificationSession.VerifyManifest(new MemoryStream(manifest)), "Mismatched manifest accepted.");
+    var marker = QualificationSession.MarkerRequest(workspace);
+    Require(marker.Policy is { Mode: ExecutionMode.Enforced, AllowLocalModel: true, RequireDenialCapture: true, AllowNetwork: false } &&
+        marker.Environment.Count == 0 && marker.WorkingDirectory != QualificationSession.MarkerRequest(workspace).WorkingDirectory &&
+        !Directory.Exists(marker.WorkingDirectory), "Control must have a fresh, separate workspace and require native model-only execution.");
+#else
+    Require(!edit.SelectedEditAvailable, "Ordinary builds exposed qualification.");
+    Refuses(edit.RequireSelectedEditAvailable, "A draft bypassed the protected companion/model compatibility gate.");
+#endif
     edit.SelectEditFile(selectedPath);
     Require(edit.SelectedEditFile == "selected.txt" && edit.SelectedEditPolicy.Contains("ENTIRE SESSION") &&
         edit.SelectedEditPolicy.Contains(workspace) && edit.SelectedEditPolicy.Contains("INACTIVE"),
         "Selection must expose relative scope, repeated-session permission and inactive OS-policy preview.");
     Refuses(() => edit.CreateSelectedEditDraft(), "Selection was treated as write consent.");
+    Refuses(() => edit.CreateRequest(), "Selecting a file with the mode off fell back to ordinary execution.");
     var draft = edit.CreateSelectedEditDraft(confirmSessionScopedWrite: true);
     Require(draft.Arguments.Count == 0 && draft.Environment.Count == 0 &&
         draft.Policy.WritablePaths.Count == 0 && draft.Policy.ReadOnlyPaths.Count == 0 && draft.Policy.DeniedPaths.Count == 0 &&
@@ -59,15 +79,22 @@ try
         "The draft must match the dedicated native edit API, without an implicit whole-workspace write grant.");
     edit.UseSelectedCopilotEdit = true;
     Refuses(() => edit.CreateRequest(), "A forced selected-file toggle fell back to the ordinary workspace-write launch.");
-    Refuses(edit.RequireSelectedEditAvailable, "A draft bypassed the protected companion/model compatibility gate.");
     edit.Arguments = "[\"--allow-all-tools\"]";
     Refuses(() => edit.CreateSelectedEditDraft(true), "A custom agent permission flag was accepted.");
     edit.Arguments = "[]";
     edit.ObservationOnly = true;
     Refuses(() => edit.CreateSelectedEditDraft(true), "Selected-file policy was silently changed to observation-only.");
     edit.ObservationOnly = false;
+    edit.AllowNetwork = true;
+    Refuses(() => edit.CreateSelectedEditDraft(true), "Selected-file draft accepted general network access.");
+    edit.AllowNetwork = false;
+    edit.UseCopilotAcp = false;
+    Refuses(() => edit.CreateSelectedEditDraft(true), "Selected-file draft accepted a raw process.");
+    edit.UseCopilotAcp = true;
     edit.ClearSelectedEditFile();
-    Require(edit.SelectedEditFile == "" && !edit.UseSelectedCopilotEdit, "Clear retained a selected-file permission request.");
+    Require(edit.SelectedEditFile == "", "Clear retained a selected file.");
+    Refuses(() => edit.CreateRequest(), "Clearing a selected file silently switched to workspace-wide execution.");
+    Refuses(() => edit.CreateSelectedEditDraft(true), "Clear retained a selected-file permission request.");
     edit.SelectEditFile(selectedPath);
     edit.Workspace = workspace + Path.DirectorySeparatorChar;
     Require(edit.SelectedEditFile == "", "Workspace changes retained stale selected-file scope.");

@@ -32,29 +32,51 @@ Do not share a registered layout between configurations or architectures.
 - Appearance and retention preference are saved locally. Retention deletion
   requires explicit confirmation, as does deleting an individual receipt.
 
-## Current boundaries
+## Contained edit qualification (not a release gate pass)
 
-The separate selected-file staging revision contains a **collapsed, disabled**
-configuration panel, not a usable contained editor. Its native existing-file
-picker/clear/Cancel handlers and view-model draft expose the selected literal
-relative file and the proposed OS policy: deny the workspace root, allow only
-the selected existing file plus the disposable profile to be written, and grant
-the pinned executable read-only access. Session consent means repeated native
-`write(file)` permission for the entire session, **not one tool call**. ACP
-permissions and client filesystem/terminal callbacks remain denied. Selection,
-draft creation and policy text do not grant access or prove enforcement.
+Ordinary builds keep the panel collapsed and disabled, do not reference
+ModelHost and refuse a forced selection. Only the following **build-time**
+opt-in includes the live builder and ASP.NET Core 10 model bridge. Use clean,
+separate outputs; building does not register or install the app.
 
-The view model uses the runtime's public pure path validator and builds the
-empty-argument/environment/grant request required by
-`bridge.PrepareCopilotEditRequest(request, selectedRelativeFile,
-confirmSessionScopedWrite: true)`. The real builder must still validate/pin the
-exact executable and files; the draft is not a prepared execution request.
-The desktop neither starts a model listener nor calls the live builder for
-this unavailable feature. A forced selected-edit toggle is explicitly refused
-instead of falling through to ordinary whole-workspace write execution. Workspace
-changes, clear, picker cancel and scope-review cancel discard the selection.
-No consent is saved. The panel and launch remain unavailable pending actual
-protected installation, packaged transport and tool-capable-model qualification.
+```powershell
+$project = '.\src\ChangeProof.Desktop\ChangeProof.Desktop.csproj'
+dotnet build $project -c Release -p:Platform=x64 -r win-x64 -p:EnableContainedCopilotQualification=true
+dotnet run --project .\src\ChangeProof.Desktop\Tests\ChangeProof.Desktop.Tests.csproj -c Release -p:EnableContainedCopilotQualification=true
+winapp package $project --arch x64 --no-sign --self-contained -p SelfContained=true -p EnableContainedCopilotQualification=true
+```
+
+Check the actual package root for `ChangeProof.Desktop.dll`,
+`ChangeProof.ModelHost.dll` and the exact manifest below; verify the bundled
+ASP.NET runtime and `licenses\model-host` notices. Do not package a creator,
+agent, model or credentials. Record the clean SHA, switches, SDK and package
+and desktop DLL hashes. Signing and guest trust are separate approvals.
+
+On the specifically approved unlocked disposable Windows 11 x64 guest, use
+the **installed** non-elevated package. In New session expand **Selected-file
+Copilot edit**. Enter just the port of the already running guest-local
+`qwen3-1.7b-generic-cpu:2` service. Settings for post-run review are unrelated.
+Before installing the companion, run **Review companion refusal control**.
+Check the actual reason and empty marker directory as described in the
+[guest procedure](../../docs/windows-execution.md#gate-1-packaged-guest-procedure).
+An unavailable model, unsupported host or invalid parent is not this control.
+
+After separately approved guest provisioning, choose the disposable repository,
+enter the absolute pinned Copilot path and task, explicitly select ACP and
+isolated GUI, and leave observation, network and all custom options off.
+Pick an existing file, turn on **Selected-file mode**, and use **Review boundary
+and start**. Review the path, task and endpoint; Cancel is the default.
+Approval permits repeated `write(file)` for the **entire session**, not one
+tool call. Only the selected existing file and a disposable profile are writable;
+the workspace root and receipt store are denied. ACP permission requests and
+client filesystem/terminal callbacks remain denied. The single initial prompt
+runs with automatic EOF, Stop and a five-minute cancellation deadline.
+Selection, cancellation, workspace changes and launches never save consent.
+Clearing the file does not turn off selected-file mode: turn it off explicitly
+and clear the file to return to ordinary launches. No refusal retries a wider
+policy. Inspect both exports and reopen the same receipt after restarting.
+
+### Staging provenance
 
 Only the exact trusted **text manifest**, not the creator payload, is included
 in this separate stage: runtime `7e7170e8fafa0dc2889132dce0d686f6349ac49b`,
@@ -87,7 +109,10 @@ The matched final unsigned MSIX built from
 Its actual root manifest matches the final build ID/hash above; no creator,
 ModelHost or private-key payload is present. Both signed qualification package
 hashes were rechecked unchanged. This final staging pair was not installed or
-activated, and its selector remains unavailable.
+activated, and its selector remains unavailable. Those historical binaries
+are not the qualification-enabled build described above.
+
+## Current boundaries
 
 Agent names are command presets, **not certifications of compatibility**.
 Redirected line-oriented input/output is **not ConPTY or terminal emulation**.

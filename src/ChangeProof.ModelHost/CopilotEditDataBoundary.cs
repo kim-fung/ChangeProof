@@ -26,6 +26,11 @@ internal sealed class CopilotEditDataBoundary
     private string? selectedModel;
     private int requests;
 
+    internal (bool ProposalValidated, bool ResultReported) ProtocolEvidence
+    {
+        get { lock (gate) return (issuedCallId is not null, resultSeen); }
+    }
+
     internal CopilotEditDataBoundary(string selectedAbsoluteFile, string capability)
     {
         // Native edit explicitly requires an absolute path. Relative aliases are never admitted.

@@ -5,6 +5,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EnableContainedCopilotQualification)' == 'true'">
+    <DefineConstants>$(DefineConstants);CONTAINED_COPILOT_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EnableContainedCopilotQualification)' == 'true'">
+    <Compile Include="..\QualificationSession.cs" Link="QualificationSession.cs" />
+    <ProjectReference Include="..\..\ChangeProof.ModelHost\ChangeProof.ModelHost.csproj" />
+    <ProjectReference Include="..\..\ChangeProof.Review\ChangeProof.Review.csproj" />
+    <None Include="..\Companion\ChangeProof.Companion.json" Link="ChangeProof.Companion.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="..\ViewModels\MainPageViewModel.cs" Link="MainPageViewModel.cs" />
     <ProjectReference Include="..\..\ChangeProof.Core\ChangeProof.Core.csproj" />

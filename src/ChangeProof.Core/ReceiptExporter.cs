@@ -30,9 +30,13 @@ public static class ReceiptExporter
             ? "UNENFORCED: observation-only settings do not restrict host access."
             : "Requested MXC policy. Containment outcome and coverage must be reviewed separately.");
         Field("Network access", safe.Launch.Policy.AllowNetwork ? "Requested allow" : "Requested deny");
+        if (safe.Launch.Policy.AllowLocalModel)
+            Field("Local model", "Requested a packaged model peer only. See bridge usage and native coverage.");
         Field("Isolated GUI initialization", safe.Launch.Policy.AllowIsolatedGui ? "Explicitly requested" : "Disabled");
         Field("Denial capture required", safe.Launch.Policy.RequireDenialCapture.ToString());
-        Field("Workspace grant", "Selected workspace requested writable; see working directory and containment result.");
+        Field("Workspace grant", safe.Launch.Policy.DeniedPaths.Contains(safe.Launch.WorkingDirectory, StringComparer.OrdinalIgnoreCase)
+            ? "Workspace root explicitly denied. Review more specific writable grants and containment result."
+            : "Selected workspace requested writable; see working directory and containment result.");
         Field("Read-only paths", safe.Launch.Policy.ReadOnlyPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.ReadOnlyPaths));
         Field("Additional writable paths", safe.Launch.Policy.WritablePaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.WritablePaths));
         Field("Denied paths", safe.Launch.Policy.DeniedPaths.Count == 0 ? "None" : string.Join("; ", safe.Launch.Policy.DeniedPaths));

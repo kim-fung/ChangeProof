@@ -83,6 +83,23 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
+    public async Task ScopedModelReceiptDistinguishesRequestedAccessFromObservedUsage()
+    {
+        var result = await new SessionService(Store, new FakeBackend(true)).RunAsync(new()
+        {
+            Executable = "fixture", WorkingDirectory = Workspace,
+            Policy = new() { AllowLocalModel = true, DeniedPaths = [Workspace] }
+        });
+        var reopened = await Store.GetAsync(result.Id);
+        Assert.NotNull(reopened);
+        Assert.DoesNotContain("No AI model was used", reopened.Summary);
+        var markdown = ReceiptExporter.ToMarkdown(reopened);
+        Assert.Contains("Local model access was requested", markdown);
+        Assert.Contains("Workspace root explicitly denied", markdown);
+        Assert.DoesNotContain("Selected workspace requested writable", markdown);
+    }
+
+    [Fact]
     public async Task CancellationPreservesPartialReceiptAndFinalSnapshot()
     {
         using var cts = new CancellationTokenSource();

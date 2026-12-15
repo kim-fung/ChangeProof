@@ -88,7 +88,7 @@ public sealed class CopilotEditScope : IDisposable
         }
     }
 
-    internal LaunchRequest Apply(LaunchRequest profile)
+    internal LaunchRequest Apply(LaunchRequest profile, SessionStore? receiptStore = null)
     {
         if (prepared is not null) throw Refused("A scoped edit profile can be prepared only once.");
         var arguments = profile.Arguments.ToList();
@@ -97,6 +97,9 @@ public sealed class CopilotEditScope : IDisposable
             throw Refused("The base Copilot profile did not provide its fixed tool filter.");
         arguments[available + 1] = "edit";
         arguments.AddRange(["--allow-tool", "write(" + RelativeFile.Replace('\\', '/') + ")", "--deny-tool", "shell"]);
+        // SessionService appends this exact denial. Bind it before freezing the launch,
+        // rather than accepting arbitrary policy changes at execution time.
+        string[] denied = receiptStore is null ? [workspace] : [workspace, receiptStore.Root];
         prepared = profile with
         {
             Executable = executable, WorkingDirectory = workspace,
@@ -106,7 +109,7 @@ public sealed class CopilotEditScope : IDisposable
             {
                 ReadOnlyPaths = Array.AsReadOnly(new[] { executable }),
                 WritablePaths = Array.AsReadOnly(profile.Policy.WritablePaths.Append(AbsoluteFile).ToArray()),
-                DeniedPaths = Array.AsReadOnly(new[] { workspace }), RequireDenialCapture = true
+                DeniedPaths = Array.AsReadOnly(denied), RequireDenialCapture = true
             }
         };
         return prepared;
