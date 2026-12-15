@@ -27,7 +27,7 @@ of containment, authorship or a signed attestation.
 
 | Scope | Status |
 | --- | --- |
-| Preview on `main` | Workspace snapshots and bounded diffs, root-process evidence, supported MXC policy and denial capture, local history, receipts, optional local analysis, and [review, integrity and selective file tools](docs/review-integrity.md). |
+| Development preview | Workspace snapshots and bounded diffs, root-process evidence, supported MXC policy and denial capture, local history, receipts, optional local analysis, and [review, integrity and selective file tools](docs/review-integrity.md). |
 | Separate experiment | The [qualification-only build at `e21fa23`](https://github.com/kimttfung/ChangeProof/tree/e21fa2313375f8e46110f9235e2c0af84cdd3cc7) tests a path for contained Copilot edits. Its companion, model bridge and selected-file workflow are **not on `main`**. See the [guest procedure](https://github.com/kimttfung/ChangeProof/blob/e21fa2313375f8e46110f9235e2c0af84cdd3cc7/docs/windows-execution.md#gate-1-packaged-guest-procedure). |
 | Still to prove | A real contained coding task, signed install and upgrade, attended accessibility, model accuracy and distribution readiness. Agent discovery and passing component tests do not establish these outcomes. |
 
@@ -48,6 +48,11 @@ dotnet test ChangeProof.slnx --no-build
 dotnet run --project src\ChangeProof.Cli -- doctor
 dotnet run --project src\ChangeProof.Cli -- --help
 ```
+
+[`doctor`](docs/windows-execution.md#discovery) reports the Windows product
+type and build, OS and process architectures, and MXC prerequisites. Check
+denial capture and explicit path denial separately. A `null` capability is
+unknown, and even a positive host probe does not prove enforcement.
 
 For the packaged WinUI frontend, use the .NET 10 SDK/runtime and WinApp CLI 0.7+
 with Windows developer deployment enabled:
@@ -187,12 +192,23 @@ The 95% summary-quality target has not been established.
 | `ChangeProof.Desktop` | Windows WinUI 3 frontend and interactive line-oriented input |
 | `ChangeProof.Review` | Optional deterministic review, guarded workspace actions and receipt integrity |
 
-The receipt format is versioned in `schemas\receipt-0.1.schema.json`. Integrity can
+To check a completed or reopened receipt, use
+[Review receipt > Check evidence](src/ChangeProof.Desktop/README.md#check-a-receipt-against-a-task-or-claim)
+or the CLI examples below. Compare literal expected paths, or check one
+structured claim at a time. These are manual checks, not automatic extraction
+of claims from an agent's answer. An extra path is a reason to review, not
+proof of a violation.
+
+The [JSON receipt schema](schemas/receipt-0.1.schema.json) describes complete
+v0.1 exports, not the shortened sample. Markdown includes schema version,
+recorded agent version and its source when available, and before/after file
+hashes. Missing evidence stays explicit. Integrity can
 detect later modification of recorded data; it cannot establish complete capture
 or prove a workload's intent. Guarded file operations require explicit isolated
 and target roots and hash-matched current state; no automatic machine rollback exists.
 
 ```powershell
+dotnet run --project src\ChangeProof.Cli -- review SESSION_ID --expected-path example.txt
 dotnet run --project src\ChangeProof.Cli -- review SESSION_ID --claim FileChanged --subject example.txt
 dotnet run --project src\ChangeProof.Cli -- integrity seal SESSION_ID --output receipt.seal.json
 dotnet run --project src\ChangeProof.Cli -- integrity verify SESSION_ID --seal receipt.seal.json

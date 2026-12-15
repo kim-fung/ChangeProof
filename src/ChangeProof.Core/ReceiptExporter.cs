@@ -14,7 +14,9 @@ public static class ReceiptExporter
         var text = new StringBuilder("# ChangeProof receipt\n\n");
         void Field(string name, string? value) =>
             text.Append("**").Append(name).Append(":** ").Append(Escape(value ?? "Not recorded")).Append("\n\n");
+        static string? Recorded(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
         Field("Session", safe.Id);
+        Field("Schema version", safe.SchemaVersion);
         Field("Started", safe.StartedAt.ToString("O"));
         Field("Ended", safe.EndedAt?.ToString("O"));
         Field("Status", safe.Status.ToString());
@@ -22,6 +24,14 @@ public static class ReceiptExporter
         Field("Containment", safe.Contained ? "Reported contained" : "Not contained / not established");
         Field("Exit code", safe.ExitCode?.ToString());
         Field("Executable", safe.Launch.Executable);
+        var version = Recorded(safe.AgentVersion);
+        Field("Agent version", version);
+        if (version is not null)
+        {
+            var evidence = safe.Events.FirstOrDefault(e =>
+                (e.Kind is "agent.version" or "executable.version") && e.Message == version);
+            Field("Version evidence", evidence is null ? null : $"{evidence.Kind} from {evidence.Source} ({evidence.Id})");
+        }
         Field("Arguments", string.Join(" ", safe.Launch.Arguments));
         Field("Working directory", safe.Launch.WorkingDirectory);
         Field("Task", safe.Launch.Task);
@@ -92,6 +102,8 @@ public static class ReceiptExporter
             Field("Evidence ID", change.Id);
             Field("Change", $"{change.Kind}: {change.Path}");
             Field("Previous path", change.PreviousPath);
+            Field("Before SHA-256", Recorded(change.BeforeHash) ?? (change.Kind == "created" ? "Not applicable (created)" : null));
+            Field("After SHA-256", Recorded(change.AfterHash) ?? (change.Kind == "deleted" ? "Not applicable (deleted)" : null));
             Field("Attribution", change.Attribution);
             Field("Dependency manifest / lockfile", $"{change.DependencyManifest} / {change.Lockfile}");
             if (change.Diff is not null)

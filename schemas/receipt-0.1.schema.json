@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:changeproof:receipt:0.1",
   "title": "ChangeProof receipt 0.1",
+  "description": "Validate the complete JSON export locally against this Draft 2020-12 schema when schemaVersion is 0.1. All references are internal. Inspect status, limitations and snapshot errors before interpreting evidence: a valid receipt may be partial, refused or interrupted. Validation does not establish containment, completeness or authenticity.",
   "type": "object",
   "required": ["schemaVersion", "id", "startedAt", "status", "launch", "contained", "baseline", "events", "changes", "findings", "summary", "limitations"],
   "properties": {
@@ -12,7 +13,10 @@
     "status": { "enum": ["running", "completed", "failed", "cancelled", "refused", "interrupted"] },
     "contained": { "type": "boolean" },
     "exitCode": { "type": ["integer", "null"] },
-    "agentVersion": { "type": ["string", "null"] },
+    "agentVersion": {
+      "description": "Recorded version message, not an independent verification. See the corresponding agent.version or executable.version event for its source. Null or absent means not recorded.",
+      "type": ["string", "null"]
+    },
     "launch": {
       "type": "object",
       "required": ["executable", "arguments", "workingDirectory", "environment", "policy"],
@@ -60,7 +64,8 @@
         "properties": {
           "id": { "type": "string" }, "kind": { "enum": ["created", "modified", "deleted", "renamed"] },
           "path": { "type": "string" }, "previousPath": { "type": ["string", "null"] },
-          "beforeHash": { "type": ["string", "null"] }, "afterHash": { "type": ["string", "null"] },
+          "beforeHash": { "description": "Baseline SHA-256 when recorded. Not applicable to a creation.", "type": ["string", "null"] },
+          "afterHash": { "description": "Final SHA-256 when recorded. Not applicable to a deletion.", "type": ["string", "null"] },
           "diff": { "type": ["string", "null"] }, "attribution": { "type": "string" },
           "dependencyManifest": { "type": "boolean" }, "lockfile": { "type": "boolean" }
         }
@@ -72,7 +77,11 @@
         "type": "object", "required": ["title", "detail", "evidenceIds", "verified"],
         "properties": {
           "title": { "type": "string" }, "detail": { "type": "string" },
-          "evidenceIds": { "$ref": "#/$defs/strings" }, "verified": { "type": "boolean" }
+          "evidenceIds": {
+            "description": "Resolve each reference to an event or change ID in this receipt. A reference alone does not verify a finding.",
+            "$ref": "#/$defs/strings"
+          },
+          "verified": { "type": "boolean" }
         }
       }
     },

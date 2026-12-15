@@ -142,6 +142,7 @@ collection worked. No workload is launched or setting changed.
 | Field | Interpretation |
 | --- | --- |
 | `host` | `isWindows`, numeric version string `osVersion`, Windows `osBuild` (null elsewhere), `osArchitecture` and `processArchitecture`. An x64 process on ARM64 is not an x64 guest. |
+| `host.windowsProduct` | `client`, `server` (including domain controllers), `unknown` if Windows product type is unreadable or unrecognized, or `notWindows`. A build number alone cannot distinguish Windows client from Server. |
 | `mxcProbe.status` | `completed`, `windowsRequired`, `runtimeUnavailable`, `processContainerUnavailable` or `probeError`. Completion does not mean every prerequisite is present. |
 | `mxcProbe.processContainer` | Whether the SDK listed the ProcessContainer backend. |
 | `mxcProbe.baseContainerWithoutDaclAugmentation` | True only with a reported BaseContainer tier and an explicit negative DACL requirement. `baseContainer` and `needsDaclAugmentation` expose both facts separately. |

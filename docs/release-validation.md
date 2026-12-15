@@ -18,11 +18,16 @@ The tables distinguish code available here from validation still needed.
 P0 is the MVP focus; P1 and P2 describe the wider product, not additional
 conditions for every preview build.
 
+The [hosted Ubuntu and Windows checks for the previous preview](https://github.com/kimttfung/ChangeProof/actions/runs/49430842845)
+passed at `b3b6d35df95a9211403ba71ea13864d6fbcbfe99`. That run predates
+the new desktop review, diagnostics, summary and export checks. None of these
+component checks substitutes for testing the installed candidate.
+
 ### Two gates to clear first
 
 1. **Contained coding task — blocked.** The [separate qualification revision][qualification]
    adds a selected-file Copilot workflow, model bridge and protected companion
-   path. These are **not in this preview**. Three clean companion rebuilds
+   path. These are **not in this preview**. Four clean companion rebuilds
    each matched **859 of 860** assets; only `ChangeProof.Review.dll` differed.
    Recover and independently authenticate the exact distribution matching the
    required manifest SHA-256
@@ -69,16 +74,16 @@ dependency provenance gap](#distribution-notice-boundary).
 | Requirement | Available in the preview | Remaining work and evidence of completion |
 | --- | --- | --- |
 | FR-01 P0 · Launcher | [Presets](../src/ChangeProof.Execution.Windows/ExecutableDiscovery.cs) for Claude Code, Codex, Copilot CLI and OpenCode, custom commands, line input and [Copilot ACP](../src/ChangeProof.Execution.Windows/CopilotAcpBackend.cs). | Document terminal, authentication, cancellation and mode support per agent/version. Validate one real desktop coding integration for MVP; discovery or an observation-only conversation is not enough. |
-| FR-02 P0 · Policy | [MXC](windows-execution.md) requests filesystem grants, network deny by default and refusal on unsupported policy. Observation-only is explicit and unenforced. | Exercise every supported grant, denial, network choice and unavailable-host case. Compare requested and effective policy; reject unsupported combinations without launching. |
+| FR-02 P0 · Policy | [MXC](windows-execution.md) defaults to enforced filesystem grants and network denial. Observation-only is explicit and unenforced. [Doctor](windows-execution.md#discovery) reports client/server, build, architectures and nullable prerequisites. | Exercise each grant, denial, network choice and unavailable-host refusal. Verify requested vs effective policy in installed receipts; a host probe is not approval or enforcement. |
 | FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs) cover create/modify/delete, inferred renames, diffs and manifest/lockfile flags. [Git state](../src/ChangeProof.Core/GitMetadataReader.cs) requires an ordinary index v2 and loose objects; unknown is not clean. | Expand configuration classification and test dirty, staged, untracked, excluded and concurrent edits against known before-images. Report ambiguous attribution and unreadable paths as unknown. |
 | FR-04 P0 · Process evidence | [Launch and events](../src/ChangeProof.Core/Contracts.cs) retain executable, redacted arguments, root PID, exit, time and source. Parent PID is optional. | Correlate parent/child records where supported and test redaction and exit ordering. Label unobserved commands and shell builtins; never infer a complete trace from output. |
-| FR-05 P0 · Denials | [Native reports](../src/ChangeProof.Execution.Windows/DenialReportReader.cs) identify resource type, access, time and available PID; malformed or truncated capture raises warnings. | Test each supported category with known attempts and a missing-report control. Distinguish confirmed blocks, warnings and unknown coverage in live and saved views. |
-| FR-06 P0 · Local summary | [Optional loopback analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) uses the first 12 changes and last 8 denials for up to 3 unverified suggestions with checked references, not a full narrative. | Extend review to dependencies, unexpected actions and follow-up checks. Score facts against labeled evidence, reject invented references and retain deterministic results on failure. Never use model output to enforce policy. |
-| FR-07 P0 · Receipts | [JSON v0.1](../schemas/receipt-0.1.schema.json) and [Markdown](../src/ChangeProof.Core/ReceiptExporter.cs) cover policy, status, events, changes, findings and gaps. Agent version depends on available evidence. | Validate schema and readable export parity on the same session, including agent/version provenance or explicit absence, partial capture and history reopening. |
+| FR-05 P0 · Denials | [Probe fixtures](../tests/ChangeProof.Execution.Tests/HostProbeFixtures.cs) distinguish path denial from capture. [Native reports](../src/ChangeProof.Execution.Windows/DenialReportReader.cs) retain resource, access, time and available PID. Summaries distinguish native records from agent claims and warn about capture gaps. | Exercise each category, malformed, truncated and missing reports. Verify known attempts, warnings and unknown coverage in installed live and saved views. |
+| FR-06 P0 · Local summary | [Deterministic summaries](../src/ChangeProof.Core/SessionService.cs) cover policy outcome, changes, dependencies, native denials and gaps. [Optional analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) selects up to 12 changes (dependency files first) and the last 8 native denials for up to 3 cited, unverified suggestions. | Evaluate factual accuracy and useful follow-up on labeled real sessions, including unexpected actions. Keep missing, empty and failed inference distinct; never use model output to enforce policy or declare task success. |
+| FR-07 P0 · Receipts | [JSON v0.1](../schemas/receipt-0.1.schema.json) and [Markdown](../src/ChangeProof.Core/ReceiptExporter.cs) preserve policy, status, findings, gaps, version evidence and file hashes when recorded. [Schema and reopening fixtures](../tests/ChangeProof.Core.Tests/ReceiptExportTests.cs) cover completed, refused and interrupted sessions. | Confirm readable parity and resolvable evidence in both installed-app exports after restart and upgrade. A valid schema does not establish completeness or authenticity. |
 | FR-08 P0 · History | [Local SQLite](../src/ChangeProof.Core/SessionStore.cs) supports search, deletion and pruning; desktop retention is configurable and explicitly applied. | Verify restart, upgrade and retention cutoffs with old, active and interrupted receipts; confirm only selected or eligible records disappear. |
 | FR-09 P1 · Dependencies | [Declaration comparisons](review-integrity.md#what-changed-and-what-can-be-verified) cover supported npm, Python, NuGet and Cargo syntax. | Extend fixtures for unsupported syntax and lockfiles; show exact declaration deltas or limitations, never installation without independent evidence. |
-| FR-10 P1 · Intent | [Review](../src/ChangeProof.Review/ReceiptReview.cs) compares task path hints and explicit CLI `--expected-path` values with observed changes. | Let users review expected changes alongside missing and extra changes. Verify local-model suggestions cannot grant access or declare success. |
-| FR-11 P1 · Claims | Typed CLI/library checks distinguish supported, contradicted, insufficient evidence and not independently verifiable. | Split an agent summary into reviewable claims. Test all four verdicts with evidence references or a clear reason the claim cannot be checked. |
+| FR-10 P1 · Intent | [Review](../src/ChangeProof.Review/ReceiptReview.cs) compares task path hints and explicit CLI `--expected-path` values. [Desktop review](../src/ChangeProof.Desktop/README.md#check-a-receipt-against-a-task-or-claim) compares optional literal paths against expected, additional and unreported changes on the selected receipt. | Test the installed workflow with partial coverage and reopened receipts. Keep suggestions separate from permissions and completion verdicts. |
+| FR-11 P1 · Claims | Manual CLI and [desktop checks](../src/ChangeProof.Desktop/ViewModels/ReceiptChecks.cs) return supported, contradicted, insufficient evidence or not independently verifiable, with reasons and available IDs. [View-model fixtures](../src/ChangeProof.Desktop/Tests/Program.cs) cover reopened history and input isolation. | Validate installed keyboard and screen-reader review. Automatic decomposition of agent prose into reviewable claims remains proposed; preserve the source text and verify each claim independently. |
 | FR-12 P1 · CLI | [Standalone CLI](../src/ChangeProof.Cli/Program.cs) implements run, sessions list, inspect, export and doctor. | Keep [black-box acceptance](../eng/acceptance/smoke.py) green against the distributed CLI, including documented exits and fresh-process reads. |
 | FR-13 P1 · Selective acceptance | [Guarded preview/apply](review-integrity.md#selective-file-acceptance-and-rollback) works on explicit disjoint roots for supported NTFS creations and edits. | Complete isolated-copy selection and review UX; verify stale paths, replacements and conflicts never overwrite newer work. Keep unsupported operations preview-only. |
 | FR-14 P2 · Integrity | [Event chain and optional signatures](review-integrity.md#hash-chains-and-optional-receipt-signatures) protect the sealed receipt, not completeness before sealing. | Document trusted checkpoint/key handling and verify tampering, reordering and downgrade rejection with an independent verifier. |
@@ -97,9 +102,9 @@ and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as startin
 | AC2 · File changes | Synthetic create, modify and delete | Match all three categories and before/after bytes to disk in a controlled session. |
 | AC3 · Existing work | [Dirty baseline example](../samples/receipt-excerpt.json) | Preserve the user's draft and separate the earlier edit from the session delta on a second dirty file. |
 | AC4 · Restricted operation | Native allowed-write and denied-read controls | Observe the allowed effect, blocked restricted effect and matching native denial in the saved receipt. |
-| AC5 · Safe refusal | Unsupported-policy and unavailable-backend fixtures | On an unavailable target require explicit refusal, no process start, no marker and no fallback. |
-| AC6 · Model findings | [Reference and failure fixtures](../tests/ChangeProof.Core.Tests/StorageTests.cs) | Trace findings to real evidence, label interpretation unverified and disclose invalid or unavailable analysis. |
-| AC7 · Readable exports | CLI JSON and Markdown smoke | Compare both privacy-reviewed exports with the same receipt, including policy, limitations and resolvable IDs. |
+| AC5 · Safe refusal | [Real CLI diagnostics and no-launch controls](../eng/acceptance/smoke.py), unsupported-policy and unavailable-backend fixtures | On an unavailable target require explicit refusal, no process start, no marker and no fallback. |
+| AC6 · Model findings | [Loopback reference validation](../tests/ChangeProof.Core.Tests/StorageTests.cs) and [analysis outcome checks](../src/ChangeProof.Desktop/Tests/export-support-tests.ps1) | Trace real model findings to selected evidence and label them unverified. Skipped, empty and failed analyses do not count as observed suggestions. |
+| AC7 · Readable exports | CLI smoke and [Draft 2020-12 schema and Markdown checks](../tests/ChangeProof.Core.Tests/ReceiptExportTests.cs) | Compare both privacy-reviewed exports with the same receipt, including versions, hashes, policy, limitations and resolvable IDs. |
 | AC8 · Restart | Fresh CLI reads and earlier desktop history checks | Restart the installed app, search and reopen the same receipt; compare content and coverage. |
 | AC9 · Collector failure | [Locked-file fixture](../src/ChangeProof.Desktop/Tests/collector-ui-tests.ps1) and interrupted capture tests | Show omissions in UI, history and exports, preserve independent changes and never invent a deletion. |
 | AC10 · No model | Deterministic smoke without inference | Complete launch, review, history and export without an account, model download or running model service. |
@@ -109,7 +114,7 @@ and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as startin
 - **Workflow:** Bring session summaries, grouped findings and review priorities
   together. Add policy templates and advanced grant review, improve interactive
   terminal support and live policy feedback, and distinguish network policy from
-  observed network evidence. Make claim review and settings keyboard accessible.
+  observed network evidence. Verify keyboard access to claim review and settings.
 - **Settings:** The desktop shows the receipt storage path read-only and accepts
   a local model endpoint and name. Add a storage location picker, runtime and
   provider management, and saved agent configuration beyond launch presets.
@@ -252,8 +257,9 @@ into an issue, paste a terminal transcript into CI, or upload the receipt store.
 The following are separate cases, not alternatives that can satisfy one another:
 
 1. **Capability.** Run the built CLI's `doctor` command and inspect its report.
-   Record the reported availability and reason. A positive diagnostic is
-   permission to *test* an enforced session, not evidence that one ran. If the
+   Record Windows product, build, OS and process architectures, and `mxcProbe`
+   results. A positive diagnostic is neither approval nor evidence of an
+   enforced session. Unknown prerequisites still need verification. If the
    host reports enforcement unavailable, exercise the refusal case instead.
    Do not enable MXC, install a certificate, change organizational policy, or
    substitute observation-only mode to obtain a pass.

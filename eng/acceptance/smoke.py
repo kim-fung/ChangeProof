@@ -143,6 +143,45 @@ def built_cli(path):
     return [str(path)]
 
 
+def check_doctor(cli, root, env):
+    storage = root / "unused doctor store"
+    marker = root / "doctor-should-not-launch.txt"
+    result = execute("doctor", [
+        *cli, "doctor", "--storage", str(storage), "--", sys.executable, "-I", "-S", "-c",
+        "import pathlib,sys; pathlib.Path(sys.argv[1]).touch(exist_ok=False)", str(marker),
+    ], root, env)
+    require(not storage.exists() and not marker.exists(), "doctor created storage or ran a workload")
+    require(len(result.stdout) <= 16384 and root.name.encode() not in result.stdout,
+            "doctor returned excessive data or disclosed a fixture path")
+    report = decode_json("doctor", result.stdout)
+    require(isinstance(report, dict) and all(isinstance(report.get(key), dict)
+            for key in ("observation", "mxc", "host", "mxcProbe")), "missing doctor diagnostics")
+    mxc, host, probe = report["mxc"], report["host"], report["mxcProbe"]
+    require(report["observation"].get("available") is True and isinstance(mxc.get("available"), bool)
+            and mxc.get("supportsContainment") is mxc["available"] and isinstance(mxc.get("limitations"), list)
+            and all(isinstance(report.get(key), str) for key in ("localAnalysis", "storage", "probeScope")),
+            "doctor omitted legacy fields or diagnostic scope")
+    require(host.get("isWindows") is (os.name == "nt") and all(
+        isinstance(host.get(key), str) and host[key] for key in ("osVersion", "osArchitecture", "processArchitecture")),
+        "missing OS or process architecture")
+    if os.name == "nt":
+        windows = sys.getwindowsversion()
+        product = {1: "client", 2: "server", 3: "server"}.get(windows.product_type, "unknown")
+        require(host.get("osBuild") == windows.build and host.get("windowsProduct") in (product, "unknown"),
+                "incorrect Windows build or product type")
+        require(probe.get("status") in ("completed", "runtimeUnavailable", "processContainerUnavailable", "probeError"),
+                "invalid Windows probe status")
+    else:
+        require("osBuild" in host and host["osBuild"] is None and host.get("windowsProduct") == "notWindows"
+                and probe.get("status") == "windowsRequired" and not mxc["available"],
+                "non-Windows doctor misreported Windows support")
+    for key in ("processContainer", "baseContainer", "needsDaclAugmentation",
+                "baseContainerWithoutDaclAugmentation", "captureDenials",
+                "filesystemDeniedPaths", "isolatedGuiPrerequisites"):
+        require(key in probe and (probe[key] is None or isinstance(probe[key], bool)),
+                f"missing or invalid doctor flag: {key}")
+
+
 def observe(cli, root, env, workspace, store):
     worker = root / "synthetic worker.py"
     worker.write_text(WORKLOAD, encoding="utf-8")
@@ -294,7 +333,7 @@ def main():
     parser.add_argument("--sample-excerpt", type=Path,
                         help="create a sanitized, explicitly labeled excerpt from the successful run")
     args = parser.parse_args()
-    required = ["setup", "observed workload", "receipt evidence and coverage",
+    required = ["setup", "doctor diagnostics", "observed workload", "receipt evidence and coverage",
                 "reopened listing", "persisted inspect", "JSON and Markdown exports"]
     test_refusal = os.name != "nt" or args.expect_refusal
     refusal_cases = ["refusal exit and no-launch marker", "explicit refusal reason"]
@@ -336,6 +375,7 @@ def main():
         prepared = check("setup", setup)
         if prepared:
             cli, env, workspace = prepared
+            check("doctor diagnostics", check_doctor, cli, root, env)
             store = root / "observed store"
             receipt = check("observed workload", observe, cli, root, env, workspace, store)
             if receipt is not None:

@@ -83,6 +83,7 @@ internal static class Cli
                             isWindows = OperatingSystem.IsWindows(),
                             osVersion = Environment.OSVersion.Version.ToString(),
                             osBuild = OperatingSystem.IsWindows() ? Environment.OSVersion.Version.Build : (int?)null,
+                            windowsProduct = WindowsProduct(),
                             osArchitecture = RuntimeInformation.OSArchitecture,
                             processArchitecture = RuntimeInformation.ProcessArchitecture
                         },
@@ -252,6 +253,25 @@ internal static class Cli
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or JsonException
             or UnauthorizedAccessException or CryptographicException or FormatException or Microsoft.Data.Sqlite.SqliteException)
         { Console.Error.WriteLine(Redactor.Redact(ex.Message)); return 2; }
+    }
+
+    private static string WindowsProduct()
+    {
+        if (!OperatingSystem.IsWindows()) return "notWindows";
+        try
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\ProductOptions");
+            return key?.GetValue("ProductType", null, Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames) switch
+            {
+                "WinNT" => "client",
+                "ServerNT" or "LanmanNT" => "server",
+                _ => "unknown"
+            };
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return "unknown";
+        }
     }
 
     private static async Task<SessionReceipt> RequiredReceipt(SessionStore store, string id, CancellationToken ct) =>
