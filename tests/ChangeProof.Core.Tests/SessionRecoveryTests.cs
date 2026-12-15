@@ -42,11 +42,32 @@ public sealed class SessionRecoveryTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task LiveFailureKeepsLastRedactedCheckpointAndDrainsWithoutRetry()
+    [Theory]
+    [InlineData("coverage")]
+    [InlineData("backend.warning")]
+    public async Task PrelaunchEventSaveFailurePreventsAdmission(string kind)
     {
-        // Only the second event fails. Any later logging, final save or retry with more events would overwrite the checkpoint.
-        await FailWriteAsync("AFTER UPDATE", "json_array_length(NEW.receipt, '$.events') = 2");
+        await FailWriteAsync("AFTER UPDATE", $"json_extract(NEW.receipt, '$.events[#-1].kind') = '{kind}'");
+        var backend = new FixtureBackend(prelaunch: true);
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => new SessionService(Store, backend).RunAsync(Launch));
+
+        AssertDiskFull(error);
+        Assert.False(backend.Started);
+        Assert.Contains("before an observed process start", error.Message);
+        var checkpoint = Assert.Single(await Store.ListAsync());
+        AssertPartial(checkpoint);
+        Assert.NotNull(checkpoint.Baseline.RootPathHash);
+        if (kind == "coverage") Assert.Empty(checkpoint.Events);
+        else Assert.Equal("coverage", Assert.Single(checkpoint.Events).Kind);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task LiveFailureKeepsLastRedactedCheckpointAndDrainsWithoutRetry(int failedEvent)
+    {
+        // Only one event fails. A later save with more events would overwrite the checkpoint.
+        await FailWriteAsync("AFTER UPDATE", $"json_array_length(NEW.receipt, '$.events') = {failedEvent}");
         var backend = new FixtureBackend();
         var live = new List<EvidenceEvent>();
         var error = await Assert.ThrowsAnyAsync<IOException>(() => new SessionService(Store, backend).RunAsync(Launch,
@@ -59,9 +80,10 @@ public sealed class SessionRecoveryTests : IDisposable
         var checkpoint = Assert.Single(await Store.ListAsync());
         AssertPartial(checkpoint);
         Assert.Contains(checkpoint.Id, error.Message);
-        Assert.Equal("process.started", Assert.Single(checkpoint.Events).Kind);
+        if (failedEvent == 1) Assert.Empty(checkpoint.Events);
+        else Assert.Equal("process.started", Assert.Single(checkpoint.Events).Kind);
         Assert.Equal("[REDACTED]", checkpoint.Launch.Arguments[1]);
-        Assert.DoesNotContain("private-message", checkpoint.Events[0].Message);
+        Assert.DoesNotContain("private-message", ReceiptExporter.ToJson(checkpoint));
         Assert.NotNull(checkpoint.Baseline.RootPathHash);
         Assert.Equal(0, await Store.ApplyRetentionAsync(0));
         Assert.Equal(ReceiptExporter.ToJson(checkpoint), ReceiptExporter.ToJson((await Store.GetAsync(checkpoint.Id))!));
@@ -175,6 +197,25 @@ public sealed class SessionRecoveryTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task AnalysisCannotRecreateAnExplicitlyDeletedCheckpoint()
+    {
+        var request = Launch;
+        var backend = new FixtureBackend(() => File.WriteAllTextAsync(Path.Combine(request.WorkingDirectory, "package.json"), "{}"));
+        var analyzer = new InspectingAnalyzer(Store, deleteCheckpoint: true);
+        var error = await Assert.ThrowsAnyAsync<IOException>(() => new SessionService(Store, backend, analyzer).RunAsync(request));
+
+        var capture = Assert.IsType<SessionReceipt>(analyzer.DuringAnalysis);
+        Assert.Contains("pending or interrupted", capture.Summary);
+        Assert.Contains(capture.Id, error.Message);
+        Assert.Contains("Analysis update save failed", error.Message);
+        Assert.Contains("deleted", error.Message);
+        Assert.DoesNotContain(root.FullName, error.ToString());
+        Assert.DoesNotContain("private-argument", error.ToString());
+        Assert.Null(await Store.GetAsync(capture.Id));
+        Assert.Empty(await Store.ListAsync());
+    }
+
     private void AssertDiskFull(IOException error)
     {
         Assert.Matches("^Session [a-f0-9]{32}:", error.Message);
@@ -217,7 +258,7 @@ public sealed class SessionRecoveryTests : IDisposable
         await command.ExecuteNonQueryAsync();
     }
 
-    private sealed class FixtureBackend(Func<Task>? action = null) : IExecutionBackend
+    private sealed class FixtureBackend(Func<Task>? action = null, bool prelaunch = false) : IExecutionBackend
     {
         public bool Started { get; private set; }
         public BackendCapability GetCapability() => new("fixture", true, true, false, []);
@@ -225,6 +266,11 @@ public sealed class SessionRecoveryTests : IDisposable
         public async Task<ExecutionResult> ExecuteAsync(LaunchRequest request, Func<EvidenceEvent, Task> onEvent,
             TextReader? input = null, CancellationToken cancellationToken = default)
         {
+            if (prelaunch)
+            {
+                await onEvent(new() { Kind = "coverage", Source = "fixture" });
+                await onEvent(new() { Kind = "backend.warning", Source = "fixture" });
+            }
             Started = true;
             await onEvent(new() { Kind = "process.started", Source = "fixture", Message = "token=private-message" });
             if (action is not null) await action();
@@ -234,7 +280,7 @@ public sealed class SessionRecoveryTests : IDisposable
         }
     }
 
-    private sealed class InspectingAnalyzer(SessionStore store) : ILocalAnalyzer
+    private sealed class InspectingAnalyzer(SessionStore store, bool deleteCheckpoint = false) : ILocalAnalyzer
     {
         public bool Called { get; private set; }
         public SessionReceipt? DuringAnalysis { get; private set; }
@@ -243,6 +289,7 @@ public sealed class SessionRecoveryTests : IDisposable
         {
             Called = true;
             DuringAnalysis = await store.GetAsync(receipt.Id, cancellationToken);
+            if (deleteCheckpoint) await store.DeleteAsync(receipt.Id, cancellationToken);
             return [new("Review manifest", "Compare the declaration.", [receipt.Changes[0].Id])];
         }
     }

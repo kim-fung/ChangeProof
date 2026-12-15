@@ -36,6 +36,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         using var gate = new SemaphoreSlim(1);
         var lastCheckpoint = DateTimeOffset.MinValue;
         SessionSaveException? checkpointFailure = null;
+        var processStarted = false;
         var callbackFailed = false;
         var counts = new Dictionary<string, int>();
         var truncated = new HashSet<string>();
@@ -65,6 +66,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 }
                 else counts[bucket] = count + 1;
                 events.Add(item);
+                processStarted |= item.Kind == "process.started";
                 if (checkpointFailure is null && (events.Count <= 10 || item.Kind is not ("stdout" or "stderr" or "agent.protocol") ||
                     DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2)))
                 {
@@ -75,10 +77,11 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                             Events = events.ToArray(),
                             Limitations = limitations.ToArray(),
                             Status = receipt.Status == SessionStatus.Completed ? SessionStatus.Running : receipt.Status
-                        }, "Live checkpoint failed. Later evidence and the final receipt will not be saved.");
+                        }, processStarted ? "Live checkpoint failed. Later evidence and the final receipt will not be saved."
+                            : "Checkpoint save failed before an observed process start. The session cannot continue.");
                         lastCheckpoint = DateTimeOffset.UtcNow;
                     }
-                    catch (SessionSaveException error)
+                    catch (SessionSaveException error) when (processStarted)
                     {
                         // Failing an output callback can terminate the workload. Keep draining, but stop writing.
                         checkpointFailure = error;
@@ -108,7 +111,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             }
         }
         await store.SaveCheckpointAsync(receipt with { Limitations = limitations.ToArray() },
-            "Initial receipt save failed. The workload was not launched.");
+            "Initial receipt save failed. The workload was not launched.", initial: true);
         var scanner = new WorkspaceScanner();
         var baselineCaptured = false;
         try
@@ -142,7 +145,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         { receipt = receipt with { Status = SessionStatus.Cancelled }; }
-        catch (ExecutionRefusedException ex) when (!events.Any(e => e.Kind == "process.started"))
+        catch (ExecutionRefusedException ex) when (!processStarted)
         {
             receipt = receipt with { Status = SessionStatus.Refused, ExitCode = null,
                 Summary = $"Execution refused before launch: {ex.Message}" };

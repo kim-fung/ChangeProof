@@ -23,9 +23,10 @@ public sealed class SessionStore
         }.ToString();
     }
 
-    internal async Task SaveCheckpointAsync(SessionReceipt receipt, string impact)
+    internal async Task SaveCheckpointAsync(SessionReceipt receipt, string impact, bool initial = false)
     {
-        try { await SaveAsync(receipt, CancellationToken.None); }
+        int written;
+        try { written = await WriteAsync(receipt, updateOnly: !initial, CancellationToken.None); }
         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             // SQLite errors can contain paths or arbitrary text supplied by the database.
@@ -35,9 +36,18 @@ public sealed class SessionStore
             throw new SessionSaveException($"Session {receipt.Id}: {impact} {recovery} " +
                 "Reopen local history and search for this session ID. Check workload state before rerunning.");
         }
+        if (written != 1)
+            throw new SessionSaveException($"Session {receipt.Id}: {impact} The receipt may have been deleted or the write ignored. " +
+                "Check write access and review local history before rerunning.");
     }
 
     public async Task SaveAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
+    {
+        if (await WriteAsync(receipt, updateOnly: false, cancellationToken) != 1)
+            throw new IOException("The session store did not write the receipt.");
+    }
+
+    private async Task<int> WriteAsync(SessionReceipt receipt, bool updateOnly, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receipt);
         ValidateId(receipt.Id);
@@ -45,7 +55,11 @@ public sealed class SessionStore
         var json = JsonSerializer.Serialize(safe, ReceiptJson.Options);
         await using var connection = await OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
-        command.CommandText = """
+        // A later checkpoint must not recreate a session removed by deletion or retention.
+        command.CommandText = updateOnly ? """
+            UPDATE sessions SET ended_at = $ended, status = $status, receipt = $receipt
+            WHERE id = $id AND started_at = $started;
+            """ : """
             INSERT INTO sessions (id, started_at, ended_at, status, receipt)
             VALUES ($id, $started, $ended, $status, $receipt)
             ON CONFLICT(id) DO UPDATE SET started_at = excluded.started_at,
@@ -56,8 +70,7 @@ public sealed class SessionStore
         command.Parameters.AddWithValue("$ended", (object?)safe.EndedAt?.UtcTicks ?? DBNull.Value);
         command.Parameters.AddWithValue("$status", safe.Status.ToString());
         command.Parameters.AddWithValue("$receipt", json);
-        if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
-            throw new IOException("The session store did not write the receipt.");
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<SessionReceipt>> ListAsync(string? search = null,
