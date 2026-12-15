@@ -8,6 +8,129 @@ Optional local-model analysis is a separate evaluation. Neither a model with
 valid citations nor a passing deterministic smoke run establishes a 95%
 model-accuracy target.
 
+## PRD v0.1 gap assessment
+
+**2026-12-14: development preview, not a release.** The goal is a receipt that
+answers five questions: what ran, what changed relative to the user's edits,
+what was denied, what looks unexpected, and what needs review? The preview
+records evidence for a chosen session, not proof of who made every change.
+The tables distinguish code available here from validation still needed.
+P0 is the MVP focus; P1 and P2 describe the wider product, not additional
+conditions for every preview build.
+
+### Two gates to clear first
+
+1. **Contained coding task — blocked.** The [separate qualification revision][qualification]
+   adds a selected-file Copilot workflow, model bridge and protected companion
+   path. These are **not in this preview**. Three clean companion rebuilds
+   each matched **859 of 860** assets; only `ChangeProof.Review.dll` differed.
+   Recover and independently authenticate the exact distribution matching the
+   required manifest SHA-256
+   `256D834FE1C72D0A126C4E386084BDD31E721332C532AF7ECA5578F32F619D18`;
+   do not replace the pin or install a partial match. In a specifically approved
+   Windows 11 x64 guest, follow the [missing-companion control and edit procedure][guest].
+   Require refusal before launch when missing, then, after separately approved
+   guest provisioning, a real agent edit under containment, preserved earlier
+   work, native denial evidence, both exports and the reopened receipt.
+2. **Installer and accessibility — blocked.** The unsigned qualification-only
+   `0.1.0.1` x64 MSIX built from `e21fa2313375f8e46110f9235e2c0af84cdd3cc7`
+   has SHA-256 `53B6FB0D03D8F6B69B1BE707417ED1B1F2F9EDADA1BF64A85040AA770E40F96B`.
+   Its offline inventory passed. The [hosted Ubuntu and Windows checks][hosted]
+   also passed for that source revision, not for `main`. Neither result
+   qualifies the [older signed rehearsal](#installer-and-accessibility-qualification-2026-12-11).
+   Obtain a compatible, newly signed upgrade pair from an approved signer.
+   Follow the [integrated harness and attended checklist][installed] on a clean,
+   unlocked guest with explicit approval for that guest and any guest-only
+   certificate trust. Prove first launch, receipt creation, in-place upgrade
+   and byte-identical reopening. Before uninstall, test keyboard-only navigation,
+   visible focus, dialogs, actual Narrator or NVDA announcements, and Light,
+   Dark and High Contrast. UI Automation cannot certify speech or appearance.
+   Verify removal leaves the external workspace intact.
+
+Use the same signed candidate across relevant checks, with clean guest snapshots
+where needed. Record exact source and harness SHAs, signed package hashes,
+environment, commands, redacted observations and a result for each case. Never
+substitute a matching version number for a hash. Public distribution also needs
+approved release-publisher signing and resolution of the [exact MXC native
+dependency provenance gap](#distribution-notice-boundary).
+
+[qualification]: https://github.com/kimttfung/ChangeProof/tree/e21fa2313375f8e46110f9235e2c0af84cdd3cc7
+[guest]: https://github.com/kimttfung/ChangeProof/blob/e21fa2313375f8e46110f9235e2c0af84cdd3cc7/docs/windows-execution.md#gate-1-packaged-guest-procedure
+[installed]: https://github.com/kimttfung/ChangeProof/blob/e21fa2313375f8e46110f9235e2c0af84cdd3cc7/docs/release-validation.md#integrated-installer-and-accessibility-gate
+[hosted]: https://github.com/kimttfung/ChangeProof/actions/runs/49428901954
+
+### Functional coverage and finish conditions
+
+| Requirement | Available in the preview | Remaining work and evidence of completion |
+| --- | --- | --- |
+| FR-01 P0 · Launcher | [Presets](../src/ChangeProof.Execution.Windows/ExecutableDiscovery.cs) for Claude Code, Codex, Copilot CLI and OpenCode, custom commands, line input and [Copilot ACP](../src/ChangeProof.Execution.Windows/CopilotAcpBackend.cs). | Document terminal, authentication, cancellation and mode support per agent/version. Validate one real desktop coding integration for MVP; discovery or an observation-only conversation is not enough. |
+| FR-02 P0 · Policy | [MXC](windows-execution.md) requests filesystem grants, network deny by default and refusal on unsupported policy. Observation-only is explicit and unenforced. | Exercise every supported grant, denial, network choice and unavailable-host case. Compare requested and effective policy; reject unsupported combinations without launching. |
+| FR-03 P0 · File evidence | [Snapshots](../src/ChangeProof.Core/WorkspaceScanner.cs), [bounded Git state](../src/ChangeProof.Core/GitMetadataReader.cs), create/modify/delete, inferred renames, diffs and manifest/lockfile flags. | Expand configuration classification and test dirty, staged, untracked, excluded and concurrent edits against known before-images. Report ambiguous attribution and unreadable paths as unknown. |
+| FR-04 P0 · Process evidence | [Launch and events](../src/ChangeProof.Core/Contracts.cs) retain executable, redacted arguments, root PID, exit, time and source. Parent PID is optional. | Correlate parent/child records where supported and test redaction and exit ordering. Label unobserved commands and shell builtins; never infer a complete trace from output. |
+| FR-05 P0 · Denials | [Native reports](../src/ChangeProof.Execution.Windows/DenialReportReader.cs) identify resource type, access, time and available PID; malformed or truncated capture raises warnings. | Test each supported category with known attempts and a missing-report control. Distinguish confirmed blocks, warnings and unknown coverage in live and saved views. |
+| FR-06 P0 · Local summary | [Optional loopback analysis](../src/ChangeProof.Core/FoundryLocalAnalyzer.cs) checks references to selected changes and denials; model prose remains unverified. | Extend review to dependencies, unexpected actions and follow-up checks. Score facts against labeled evidence, reject invented references and retain deterministic results on failure. Never use model output to enforce policy. |
+| FR-07 P0 · Receipts | [JSON v0.1](../schemas/receipt-0.1.schema.json) and [Markdown](../src/ChangeProof.Core/ReceiptExporter.cs) cover policy, status, events, changes, findings and gaps. Agent version depends on available evidence. | Validate schema and readable export parity on the same session, including agent/version provenance or explicit absence, partial capture and history reopening. |
+| FR-08 P0 · History | [Local SQLite](../src/ChangeProof.Core/SessionStore.cs) supports search, deletion and pruning; desktop retention is configurable and explicitly applied. | Verify restart, upgrade and retention cutoffs with old, active and interrupted receipts; confirm only selected or eligible records disappear. |
+| FR-09 P1 · Dependencies | [Declaration comparisons](review-integrity.md#what-changed-and-what-can-be-verified) cover supported npm, Python, NuGet and Cargo syntax. | Extend fixtures for unsupported syntax and lockfiles; show exact declaration deltas or limitations, never installation without independent evidence. |
+| FR-10 P1 · Intent | [Review](../src/ChangeProof.Review/ReceiptReview.cs) compares task path hints and explicit CLI `--expected-path` values with observed changes. | Let users review expected changes alongside missing and extra changes. Verify local-model suggestions cannot grant access or declare success. |
+| FR-11 P1 · Claims | Typed CLI/library checks distinguish supported, contradicted, insufficient evidence and not independently verifiable. | Split an agent summary into reviewable claims. Test all four verdicts with evidence references or a clear reason the claim cannot be checked. |
+| FR-12 P1 · CLI | [Standalone CLI](../src/ChangeProof.Cli/Program.cs) implements run, sessions list, inspect, export and doctor. | Keep [black-box acceptance](../eng/acceptance/smoke.py) green against the distributed CLI, including documented exits and fresh-process reads. |
+| FR-13 P1 · Selective acceptance | [Guarded preview/apply](review-integrity.md#selective-file-acceptance-and-rollback) works on explicit disjoint roots for supported NTFS creations and edits. | Complete isolated-copy selection and review UX; verify stale paths, replacements and conflicts never overwrite newer work. Keep unsupported operations preview-only. |
+| FR-14 P2 · Integrity | [Event chain and optional signatures](review-integrity.md#hash-chains-and-optional-receipt-signatures) protect the sealed receipt, not completeness before sealing. | Document trusted checkpoint/key handling and verify tampering, reordering and downgrade rejection with an independent verifier. |
+| FR-15 P2 · Rollback | [Process-local undo](../src/ChangeProof.Review/WorkspaceAcceptance.cs) rechecks accepted files before restoring known bytes. | Expose explicit selection and conflict outcomes; support later undo only with sufficient durable evidence. Refuse missing state or intervening changes, never reverse blindly. |
+
+### MVP acceptance evidence
+
+These are checks to repeat against one candidate, not a combined pass assembled
+from different builds. Use the [synthetic fixture](#synthetic-acceptance),
+[Windows controls](#opt-in-real-windows-11-x64-host), [engine tests](../tests/ChangeProof.Core.Tests/EngineTests.cs)
+and [desktop checks](../src/ChangeProof.Desktop/README.md#validation) as starting points.
+
+| Criterion | Component evidence | Required candidate observation |
+| --- | --- | --- |
+| AC1 · Desktop coding session | Line I/O and observation-only ACP turns | Complete a supported real coding task in the installed desktop with effective containment and an independently observed edit. |
+| AC2 · File changes | Synthetic create, modify and delete | Match all three categories and before/after bytes to disk in a controlled session. |
+| AC3 · Existing work | [Dirty baseline example](../samples/receipt-excerpt.json) | Preserve the user's draft and separate the earlier edit from the session delta on a second dirty file. |
+| AC4 · Restricted operation | Native allowed-write and denied-read controls | Observe the allowed effect, blocked restricted effect and matching native denial in the saved receipt. |
+| AC5 · Safe refusal | Unsupported-policy and unavailable-backend fixtures | On an unavailable target require explicit refusal, no process start, no marker and no fallback. |
+| AC6 · Model findings | [Reference and failure fixtures](../tests/ChangeProof.Core.Tests/StorageTests.cs) | Trace findings to real evidence, label interpretation unverified and disclose invalid or unavailable analysis. |
+| AC7 · Readable exports | CLI JSON and Markdown smoke | Compare both privacy-reviewed exports with the same receipt, including policy, limitations and resolvable IDs. |
+| AC8 · Restart | Fresh CLI reads and earlier desktop history checks | Restart the installed app, search and reopen the same receipt; compare content and coverage. |
+| AC9 · Collector failure | [Locked-file fixture](../src/ChangeProof.Desktop/Tests/collector-ui-tests.ps1) and interrupted capture tests | Show omissions in UI, history and exports, preserve independent changes and never invent a deletion. |
+| AC10 · No model | Deterministic smoke without inference | Complete launch, review, history and export without an account, model download or running model service. |
+
+### Beyond the two gates
+
+- **Workflow:** Bring session summaries, grouped findings and review priorities
+  together. Add policy templates and advanced grant review, improve interactive
+  terminal support and live policy feedback, and distinguish network policy from
+  observed network evidence. Make claim review and settings keyboard accessible.
+- **Local models:** Explain acquisition, consent, storage, removal and provider
+  failures in settings. Evaluate Windows ML acceleration and alternative local
+  providers against the same privacy and evidence contract.
+- **Reliability and privacy:** Test redaction through logs, storage and export,
+  recovery from interruption and disk-full errors, cancellation and resource
+  limits. Benchmark large repositories and history; expose exclusions and
+  validate incremental processing against full scans before relying on it.
+- **Compatibility and handoff:** Test supported Windows 11 x64 builds and
+  upgrades first. Qualify ARM64 and portable backends separately. Keep a
+  reproducible demo, schema compatibility tests, troubleshooting and
+  [contributor extension contracts](../CONTRIBUTING.md); define plugin trust
+  and compatibility before loading third-party extensions.
+
+**Unmeasured PRD targets:** median install-to-first-success under five minutes
+excluding optional model downloads; at least 95% detection for supported file
+changes; 100% of defined policy fixtures and 100% disclosure of simulated
+collector failures; at least 95% factual summary accuracy; zero silent
+downgrades. Publish test populations, reference outcomes and denominators
+before claiming these targets. A small passing suite is not a measurement.
+
+**First 90 days after launch, not release criteria:** 1,000 stars, 10 external
+contributors, three community integrations and 100 substantive issues or
+discussions. **Outside MVP:** continuous monitoring, universal interception,
+autonomous remediation, full-machine rollback, enterprise administration,
+cloud sync, model training, packet inspection and macOS/Linux desktop apps.
+
 ## What counts as a result
 
 | Result | Meaning |
@@ -238,7 +361,7 @@ These are development-host results, not a clean-machine distribution certificati
 | Native CLI receipt | passed | Effective containment, exit zero, one changed file, 12 native denial records, valid JSON schema and unchanged receipt reopened in a new CLI process. |
 | Optional host post-run local analysis | passed, narrow fixture only | `qwen3.5-2b-text-generic-cpu:1` returned one finding that restated a cited native denial. It remained explicitly unverified and omitted the file change. This is not a contained agent/model conversation or a summary-quality evaluation. |
 | Dependency advisory audit | passed | Core and assembled desktop graphs reported no known vulnerable packages from the configured NuGet source after SQLite provider `10.0.16`. This is not proof that dependencies are vulnerability-free. |
-| Hosted Ubuntu and Windows checks | not-run | Both jobs failed admission before any step: enterprise policy disables GitHub Actions hosted runners for this repository. [Actual workflow attempt](https://github.com/kimfung_microsoft/ChangeProof/actions/runs/48767282397). No Linux or hosted-Windows pass is claimed. |
+| Hosted Ubuntu and Windows checks | not-run | Enterprise policy blocked both jobs before the first step at this historical checkpoint. This is not the status of the personal repository's [later qualification run][hosted]. |
 | Unavailable-host refusal on this host | not-run | This Windows host supports MXC; the separate deliberately unsupported policy control above passed instead. |
 | Attended terminal, contained real-agent model turn, final Dark/High Contrast visuals, Arm64 and clean-machine signed installation | not-run | Separate outstanding gates; line-oriented pipes, isolated GUI initialization, and package compilation do not establish these outcomes. |
 
@@ -388,8 +511,8 @@ Gate 2 remains **not qualified** for distribution. These are development-host
 checks and prepared test artifacts, not a clean installation, actual assistive
 technology run, or approved publisher signature.
 
-Product changes are represented by
-`3eb8e6cf3a52616cd730650b4222f2adf77ebb6d`, based on authoritative main
+The equivalent desktop changes in this preview are in
+`8dbc449d261b4ce0612dbe880ac221d76e88bc21`, based on
 `0764a6e6b84b9e98299bbd6b4d3ceba7a124d3a3`. The packages were assembled before
 committing the same product-file changes, not from an already-clean committed
 checkout. SDK `11.0.101` targeted .NET 10; host Windows x64 build `26300`.
@@ -439,8 +562,9 @@ thumbprint `65B33AA9F7CEB0181A25F933E2DAB4FAF223DCF1`, valid until
 `73FA7074628A70DE1AAABA65EDD2973642CD5D1349CAC62EF6187E1565EAD2D2`.
 The generated PFX/private key and its generated personal-store entry were deleted.
 Before/after personal and trust-store inventories matched; no Root or
-TrustedPeople certificate was installed. A fresh approved signing pair will
-be required after expiry; this certificate does not establish a release publisher.
+TrustedPeople certificate was installed. The deleted key cannot sign another
+candidate even before expiry. A new pair needs an approved signer; this test
+certificate does not establish a release publisher.
 
 ### Pending target handoff
 
@@ -453,8 +577,9 @@ An operator must supply an approved disposable Windows 11 x64 image and record
 its provenance, approve trust of the specific public test certificate **only in
 that guest** (or supply an approved publisher-signed pair), and provide an
 unlocked interactive desktop for keyboard/visual/High Contrast and attended AT.
-The coordinator owns that unanswered target/trust decision. Do not retry it by
-altering the shared development host.
+Do not alter a shared development host to obtain a pass. The example below
+applies only to the historical rehearsal pair while valid, not to the
+[integrated qualification harness][installed] or a later preview build.
 
 After that separate approval/provisioning, copy the exact package pair and
 repository test scripts to the target, verify their pins, and run in PowerShell 7:

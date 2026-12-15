@@ -1,18 +1,39 @@
 # ChangeProof
 
-**Know exactly what your AI agent did.**
+**Review what ran, what changed and what still needs your attention.**
 
-ChangeProof is an agent-independent, local-first Windows developer utility that
-records an execution interval, compares workspace snapshots, and produces
-evidence-backed JSON and Markdown receipts. The WinUI desktop and standalone CLI
-share the same portable .NET evidence engine.
+ChangeProof is a free, [MIT-licensed](LICENSE), agent-independent development
+preview for **Windows 11 x64**. Its WinUI desktop and standalone CLI share a
+local-first .NET engine. Start a session with a coding agent or a custom command,
+then check its claims against recorded evidence. No account or AI model is
+required for deterministic review.
 
-**Development preview, not a production security boundary.** A passing deterministic
-test suite does not establish that a real coding agent works interactively under
-MXC. See the [release validation notes](docs/release-validation.md) for observed
-and outstanding release gates and the [actual synthetic receipt excerpt](samples/receipt-excerpt.json)
-for a sanitized, deliberately uncontained example (not a signed attestation).
-No account or downloaded AI model is required for deterministic review.
+1. **Launch.** Choose a workspace, task, executable and permissions. MXC
+   containment is the default. If it is unavailable, ChangeProof refuses the
+   launch. Observation-only mode is a separate, explicitly uncontained choice.
+2. **Review.** Compare the result with the files already on disk, including
+   uncommitted edits. Inspect process events, native denials, unexpected paths,
+   dependency changes and gaps in what the collectors could observe.
+3. **Keep a receipt.** Reopen local history, follow a finding to its evidence
+   and review the JSON or Markdown export before sharing it.
+
+[See a real, sanitized receipt excerpt](samples/receipt-excerpt.json):
+`user-draft.txt` was already dirty and stayed out of the session changes;
+`modify.txt` was already dirty **and** changed again. The synthetic run also
+created `add.txt` and deleted `delete.txt`. It was observation-only, not proof
+of containment, authorship or a signed attestation.
+
+## What works today
+
+| Scope | Status |
+| --- | --- |
+| Preview on `main` | Workspace snapshots and bounded diffs, root-process evidence, supported MXC policy and denial capture, local history, receipts, optional local analysis, and [review, integrity and selective file tools](docs/review-integrity.md). |
+| Separate experiment | The [qualification-only build at `e21fa23`](https://github.com/kimttfung/ChangeProof/tree/e21fa2313375f8e46110f9235e2c0af84cdd3cc7) tests a path for contained Copilot edits. Its companion, model bridge and selected-file workflow are **not on `main`**. See the [guest procedure](https://github.com/kimttfung/ChangeProof/blob/e21fa2313375f8e46110f9235e2c0af84cdd3cc7/docs/windows-execution.md#gate-1-packaged-guest-procedure). |
+| Still to prove | A real contained coding task, signed install and upgrade, attended accessibility, model accuracy and distribution readiness. Agent discovery and passing component tests do not establish these outcomes. |
+
+This is **not a production security boundary or a finished release**. See the
+[PRD v0.1 assessment and remaining work](docs/release-validation.md#prd-v01-gap-assessment)
+for acceptance criteria, evidence and planned capabilities.
 
 ## Quick start
 
@@ -63,7 +84,9 @@ object in the storage directory can map additional names to executable paths.
 executable (for example `--agent copilot --copilot-acp --task "Explain this fixture"`).
 It appends ACP/stdio arguments, sends the task as an initial prompt and supports
 subsequent single-line prompts. Protocol-reported versions are labeled as such;
-permission requests are never auto-approved. Observation-only and enforced runs
+permission requests are declined. Unsupported client requests, including host
+file writes and terminal creation, receive a method-not-found response; the
+adapter does not perform those operations. Observation-only and enforced runs
 remain separate, and a completed observation-only conversation is not evidence
 of contained model access. Other agents' full-screen terminal UIs are not validated.
 
