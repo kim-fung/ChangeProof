@@ -35,11 +35,13 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         };
         using var gate = new SemaphoreSlim(1);
         var lastCheckpoint = DateTimeOffset.MinValue;
+        SessionSaveException? checkpointFailure = null;
         var callbackFailed = false;
         var counts = new Dictionary<string, int>();
         var truncated = new HashSet<string>();
         async Task Record(EvidenceEvent item)
         {
+            EvidenceEvent? warning = null;
             item = item with { Message = Redactor.Redact(item.Message) };
             if (item.Message.Length > 8192)
                 item = item with { Message = item.Message[..8192] + " [event text truncated at 8192 characters]" };
@@ -63,27 +65,50 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                 }
                 else counts[bucket] = count + 1;
                 events.Add(item);
-                if (events.Count <= 10 || item.Kind is not ("stdout" or "stderr" or "agent.protocol") ||
-                    DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2))
+                if (checkpointFailure is null && (events.Count <= 10 || item.Kind is not ("stdout" or "stderr" or "agent.protocol") ||
+                    DateTimeOffset.UtcNow - lastCheckpoint >= TimeSpan.FromSeconds(2)))
                 {
-                    receipt = receipt with { Events = events.ToArray() };
-                    await store.SaveAsync(receipt, CancellationToken.None);
-                    lastCheckpoint = DateTimeOffset.UtcNow;
+                    try
+                    {
+                        await store.SaveCheckpointAsync(receipt with
+                        {
+                            Events = events.ToArray(),
+                            Limitations = limitations.ToArray(),
+                            Status = receipt.Status == SessionStatus.Completed ? SessionStatus.Running : receipt.Status
+                        }, "Live checkpoint failed. Later evidence and the final receipt will not be saved.");
+                        lastCheckpoint = DateTimeOffset.UtcNow;
+                    }
+                    catch (SessionSaveException error)
+                    {
+                        // Failing an output callback can terminate the workload. Keep draining, but stop writing.
+                        checkpointFailure = error;
+                        warning = new() { Kind = "storage.failure", Source = "engine", Message = error.Message };
+                    }
                 }
             }
             finally { gate.Release(); }
             if (onEvent is not null && !callbackFailed)
             {
-                try { await onEvent(item); }
+                try
+                {
+                    if (warning is not null) await onEvent(warning);
+                    await onEvent(item);
+                }
                 catch (Exception ex)
                 {
                     callbackFailed = true;
-                    await Record(new() { Kind = "collector.failure", Source = "live-callback",
-                        Message = $"Live event delivery stopped: {ex.GetType().Name}: {ex.Message}. Evidence capture continues locally." });
+                    if (checkpointFailure is null)
+                        await Record(new()
+                        {
+                            Kind = "collector.failure",
+                            Source = "live-callback",
+                            Message = $"Live event delivery stopped: {ex.GetType().Name}: {ex.Message}. Evidence capture continues locally."
+                        });
                 }
             }
         }
-        await store.SaveAsync(receipt, CancellationToken.None);
+        await store.SaveCheckpointAsync(receipt with { Limitations = limitations.ToArray() },
+            "Initial receipt save failed. The workload was not launched.");
         var scanner = new WorkspaceScanner();
         var baselineCaptured = false;
         try
@@ -100,7 +125,8 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             {
                 receipt = receipt with { Baseline = await scanner.CaptureAsync(root, cancellationToken) };
                 baselineCaptured = true;
-                await store.SaveAsync(receipt, CancellationToken.None);
+                await store.SaveCheckpointAsync(receipt with { Limitations = limitations.ToArray() },
+                    "Baseline save failed. The workload was not launched. Only an initial checkpoint may be available.");
                 var result = await backend.ExecuteAsync(request, Record, input, cancellationToken);
                 receipt = receipt with { Contained = result.Contained, ExitCode = result.ExitCode,
                     Status = result.Cancelled ? SessionStatus.Cancelled :
@@ -123,12 +149,13 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             await Record(new() { Kind = "executionRefused", Source = backend.GetType().Name,
                 Message = receipt.Summary });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SessionSaveException)
         {
             receipt = receipt with { Status = SessionStatus.Failed };
             await Record(new() { Kind = "collectorError", Source = "engine",
                 Message = $"Execution or collection failed: {ex.GetType().Name}: {ex.Message}" });
         }
+        if (checkpointFailure is not null) throw checkpointFailure;
         if (baselineCaptured)
         {
             try
@@ -143,6 +170,7 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
             {
                 limitations.Add($"Final snapshot incomplete: {ex.GetType().Name}");
                 await Record(new() { Kind = "collectorError", Source = "snapshot", Message = limitations[^1] });
+                if (checkpointFailure is not null) throw checkpointFailure;
             }
         }
         if (events.Any(e => e.Kind == "agent.error"))
@@ -174,32 +202,40 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
                     $"Deterministic review unavailable: {Redactor.Redact(ex.Message)}").ToArray() };
             }
         }
-        receipt = await ApplyLocalAnalysisAsync(receipt);
-        await store.SaveAsync(receipt, CancellationToken.None);
-        return Redactor.RedactReceipt(receipt);
+        return Redactor.RedactReceipt(await FinalizeReceiptAsync(receipt));
     }
 
-    private async Task<SessionReceipt> ApplyLocalAnalysisAsync(SessionReceipt receipt)
+    private async Task<SessionReceipt> FinalizeReceiptAsync(SessionReceipt receipt)
     {
+        const string finalFailure = "Final receipt save failed. History may contain only an earlier checkpoint.";
         var summary = $"{receipt.Summary} ChangeProof local analysis: ";
-        if (analyzer is null) return receipt with { Summary = summary + "not configured." };
-        if (receipt.Status == SessionStatus.Refused) return receipt with { Summary = summary + "skipped (launch refused)." };
+        async Task<SessionReceipt> SaveCaptureAsync(string analysis)
+        {
+            var capture = receipt with { Summary = summary + analysis };
+            await store.SaveCheckpointAsync(capture, finalFailure);
+            return capture;
+        }
+
+        if (analyzer is null) return await SaveCaptureAsync("not configured.");
+        if (receipt.Status == SessionStatus.Refused) return await SaveCaptureAsync("skipped (launch refused).");
+        if (analyzer is FoundryLocalAnalyzer)
+        {
+            var selection = FoundryLocalAnalyzer.DescribeSelection(receipt);
+            if (selection is null)
+                return await SaveCaptureAsync("skipped (no recorded file changes or native MXC denials to review).");
+            receipt = receipt with { Limitations = receipt.Limitations.Append(selection).ToArray() };
+        }
+
+        await SaveCaptureAsync("no saved result (pending or interrupted).");
         try
         {
-            if (analyzer is FoundryLocalAnalyzer)
-            {
-                var selection = FoundryLocalAnalyzer.DescribeSelection(receipt);
-                if (selection is null)
-                    return receipt with { Summary = summary + "skipped (no recorded file changes or native MXC denials to review)." };
-                receipt = receipt with { Limitations = receipt.Limitations.Append(selection).ToArray() };
-            }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             var suggestions = await analyzer.AnalyzeAsync(Redactor.RedactReceipt(receipt), timeout.Token);
             var findings = suggestions.Select(f => f with { Verified = false, EvidenceIds = f.EvidenceIds.ToArray() }).ToArray();
             if (findings.Any(f => f.EvidenceIds.Count == 0))
                 throw new InvalidOperationException("Local analysis returned a finding without evidence references.");
             ValidateEvidenceIds(receipt, findings.SelectMany(f => f.EvidenceIds));
-            return receipt with
+            receipt = receipt with
             {
                 Findings = receipt.Findings.Concat(findings).ToArray(),
                 Summary = summary + (findings.Length == 0 ? "no suggestions returned." : $"unverified suggestions included: {findings.Length}.")
@@ -207,12 +243,15 @@ public sealed class SessionService(SessionStore store, IExecutionBackend backend
         }
         catch (Exception ex)
         {
-            return receipt with
+            receipt = receipt with
             {
                 Summary = summary + "unavailable (see limitations).",
                 Limitations = receipt.Limitations.Append($"Local analysis unavailable: {Redactor.Redact(ex.Message)}").ToArray()
             };
         }
+        await store.SaveCheckpointAsync(receipt,
+            "Analysis update save failed. The deterministic receipt was saved before local analysis.");
+        return receipt;
     }
 
     internal static bool IsNativeDenial(EvidenceEvent item) =>

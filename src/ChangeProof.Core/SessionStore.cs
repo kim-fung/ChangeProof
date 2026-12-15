@@ -3,6 +3,8 @@ using Microsoft.Data.Sqlite;
 
 namespace ChangeProof.Core;
 
+internal sealed class SessionSaveException(string message) : IOException(message) { }
+
 public sealed class SessionStore
 {
     private const string RunningDisclosure = "A persisted Running record may still be active or may have been interrupted. Completion and evidence coverage are not established.";
@@ -19,6 +21,20 @@ public sealed class SessionStore
             Mode = SqliteOpenMode.ReadWriteCreate,
             Pooling = false
         }.ToString();
+    }
+
+    internal async Task SaveCheckpointAsync(SessionReceipt receipt, string impact)
+    {
+        try { await SaveAsync(receipt, CancellationToken.None); }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // SQLite errors can contain paths or arbitrary text supplied by the database.
+            var recovery = error is SqliteException { SqliteErrorCode: 13 }
+                ? "Storage is full (SQLITE_FULL). Free space or check the storage quota."
+                : "Check available space and write access to session storage.";
+            throw new SessionSaveException($"Session {receipt.Id}: {impact} {recovery} " +
+                "Reopen local history and search for this session ID. Check workload state before rerunning.");
+        }
     }
 
     public async Task SaveAsync(SessionReceipt receipt, CancellationToken cancellationToken = default)
@@ -40,7 +56,8 @@ public sealed class SessionStore
         command.Parameters.AddWithValue("$ended", (object?)safe.EndedAt?.UtcTicks ?? DBNull.Value);
         command.Parameters.AddWithValue("$status", safe.Status.ToString());
         command.Parameters.AddWithValue("$receipt", json);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
+            throw new IOException("The session store did not write the receipt.");
     }
 
     public async Task<IReadOnlyList<SessionReceipt>> ListAsync(string? search = null,
@@ -133,10 +150,16 @@ public sealed class SessionStore
         JsonSerializer.Deserialize<SessionReceipt>(json, ReceiptJson.Options)
         ?? throw new InvalidDataException("Stored receipt is empty or invalid."));
 
-    private static SessionReceipt DisclosePartial(SessionReceipt receipt) =>
-        receipt.Status == SessionStatus.Running && !receipt.Limitations.Contains(RunningDisclosure)
-            ? receipt with { Limitations = receipt.Limitations.Append(RunningDisclosure).ToArray() }
-            : receipt;
+    private static SessionReceipt DisclosePartial(SessionReceipt receipt)
+    {
+        if (receipt.Status != SessionStatus.Running) return receipt;
+        return receipt with
+        {
+            Summary = string.IsNullOrWhiteSpace(receipt.Summary) ? RunningDisclosure : receipt.Summary,
+            Limitations = receipt.Limitations.Contains(RunningDisclosure) ? receipt.Limitations
+                : receipt.Limitations.Append(RunningDisclosure).ToArray()
+        };
+    }
 
     private static void ValidateId(string id)
     {
